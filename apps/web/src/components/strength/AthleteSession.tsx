@@ -29,7 +29,7 @@ import {
   statusFromSets,
   type SetSlot,
 } from "@wydolni/core/strength-session";
-import type { LoadedProgram } from "@wydolni/data/strength";
+import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { useAccount } from "@/lib/account";
@@ -74,7 +74,7 @@ async function loadAll(programId: string | null): Promise<Loaded> {
   const programs = await repo.listPrograms();
   const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
   const program = id ? await repo.load(id) : null;
-  return { programs, program, history: await repo.history() };
+  return { programs, program: program && programForAthlete(program), history: await repo.history() };
 }
 
 /** The athlete's current log of one prescription (null = nothing recorded yet). */

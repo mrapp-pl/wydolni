@@ -6,6 +6,7 @@ import { todayLocal } from "@wydolni/core/calendar";
 import { isFormDirty } from "@wydolni/core/form-dirty";
 import { warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
+import type { PlanLinks } from "@wydolni/data/plan-link";
 import { suggestShoeId } from "@wydolni/data/shoes";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -22,7 +23,7 @@ const SPORTS: ActivitySport[] = ["run", "trail_run", "treadmill", "walk", "hike"
 
 type Errors = Partial<Record<"date" | "time" | "distance" | "duration" | "hr" | "rpe", string>>;
 
-export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; onSaved: (id: string) => void; onCancel: () => void }) {
+export function ManualForm({ repo, links, onSaved, onCancel }: { repo: ActivitiesRepo; links?: Pick<PlanLinks, "afterSave">; onSaved: (id: string) => void; onCancel: () => void }) {
   const now = new Date().toISOString();
   const headingRef = useRef<HTMLHeadingElement>(null);
   // Formularz otwiera się po kliknięciu — przenieś fokus na jego nagłówek (czytnik i klawiatura).
@@ -116,6 +117,8 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
         catalog_unit_code: values.unit || null,
         shoe_id: shoeId,
       });
+      // The workout is saved; a plan that could not be read or written is no reason to ask for the entry again.
+      await links?.afterSave(row).catch(() => undefined);
     } catch {
       // Wpisane wartości zostają w formularzu — biegacz może spróbować ponownie.
       setSaveError(true);

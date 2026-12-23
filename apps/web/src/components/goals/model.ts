@@ -74,13 +74,16 @@ export interface GoalsData {
   races: RaceRow[];
 }
 
-export async function loadGoals(today: string): Promise<GoalsData> {
+/** The consents for reads of meals and health data. A failed answer counts as no consent. */
+export function readGrantedConsents(): Promise<GrantedConsents> {
+  return createConsentsRepo(getStore()).states().then(grantedFrom, () => ({}));
+}
+
+/** The consents are asked together with the reads that need none; only meals, wellness and the food week wait for the answer. */
+export async function loadGoals(today: string, consents: Promise<GrantedConsents> = readGrantedConsents()): Promise<GoalsData> {
   const r = goalRepos();
   const monday = startOfWeek(today);
   const p = planRepos();
-  // Asked first, together with the reads that need no consent; only meals, wellness and the food week wait for the answer.
-  // A failed answer counts as no consent.
-  const consents: Promise<GrantedConsents> = createConsentsRepo(getStore()).states().then(grantedFrom, () => ({}));
   const [data, week, active, habits, executed, races] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today, consents),
     loadGoalWeek(getStore(), today, {}, consents.then((g) => g.health_data === true && g.nutrition_data === true)),

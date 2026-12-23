@@ -3,6 +3,7 @@
 // the database (RLS, triggers) is the real gate, this only keeps the screens honest.
 
 import { addDays, isIsoDate, startOfWeek } from "./calendar";
+import { CATALOG, getUnit } from "./catalog";
 import { parseDecimalInRange } from "./calculators";
 import { formatKm } from "./plan-week";
 
@@ -37,6 +38,13 @@ export function readWorkoutAmount(form: Pick<WorkoutForm, "kind" | "amount">): {
 /** Same unit and amount? Compared as shown, so 14.25 km displayed as "14,3" is not a change when nobody touched it. */
 export function sameWorkout(a: WorkoutForm, b: WorkoutForm): boolean {
   return a.unit === b.unit && a.kind === b.kind && a.amount.trim().replace(".", ",") === b.amount.trim().replace(".", ",");
+}
+
+/** Unit for a code typed on the keyboard: "e1" is E1, not E10; an unfinished code takes the first unit that starts with it. */
+export function unitForTyped(typed: string): string | null {
+  const code = typed.toUpperCase();
+  if (code === "") return null;
+  return getUnit(code)?.code ?? CATALOG.find((u) => u.code.startsWith(code))?.code ?? null;
 }
 
 // --- coach -------------------------------------------------------------------------------------

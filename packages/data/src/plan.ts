@@ -7,7 +7,8 @@ import type { PlanDayEntry } from "@wydolni/core/meals";
 import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm, isFittedDay, parseWorkKm } from "@wydolni/core/plan-week";
 import { easyPacesOnly, shortenWarmUp } from "@wydolni/core/plan-paces";
 import type { HrZone } from "@wydolni/core/zones";
-import { readWorkoutAmount, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
+import { resizeFittedSession, type ResizedSession } from "@wydolni/core/fitted-session";
+import { readWorkoutAmount, sameWorkout, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
 import type { Tables } from "@wydolni/db";
 import { type CollectionOptions, type NewRow, RowChangedError, type RowPatch, type WriteGuard, localCollection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -168,6 +169,29 @@ export function workoutFormFields(form: WorkoutForm, athlete: WorkoutAthlete, ti
 }
 
 /**
+ * New km for a session of a level-based plan (same unit): the session with a longer or shorter easy part, or why it
+ * does not fit. null = nothing changed, another workout, or not such a day.
+ */
+export function resizedPlanDay(form: WorkoutForm, row: Pick<PlanDayRow, "catalog_unit_id" | "planned_distance_m" | "planned_duration_s" | "title" | "description" | "intensity">): ResizedSession | null {
+  const saved = workoutFormOfRow(row);
+  const amount = readWorkoutAmount(form);
+  if (!isFittedDay(row.intensity) || form.unit !== saved.unit || sameWorkout(form, saved) || !amount || !("km" in amount)) return null;
+  return resizeFittedSession({ title: row.title, description: row.description, km: planDayKm(row) }, amount.km);
+}
+
+/**
+ * Columns to save when the workout of an existing day was edited; null = the amount cannot be read. A session of a
+ * level-based plan stays that session, with its paces, as long as the new km hold it; any other change takes the
+ * catalog's workout (`workoutFormFields`).
+ */
+export function editedWorkoutFields(form: WorkoutForm, row: PlanDayRow, athlete: WorkoutAthlete, timeTitle: (seconds: number) => string): RowPatch<PlanDayRow> | null {
+  const resized = resizedPlanDay(form, row);
+  const fields = workoutFormFields(form, athlete, timeTitle);
+  if (!resized?.fits || !fields) return fields;
+  return { title: resized.title, description: resized.description, planned_distance_m: fields.planned_distance_m, planned_duration_s: null };
+}
+
+/**
  * Does the day carry a coach's work: added or last changed by someone else than the athlete, or with a coach note?
  * (`created_by` / `updated_by` are set by the database from the session.) A new block never deletes such a day.
  */
@@ -204,7 +228,7 @@ export interface ExecutedRun {
   avgCadence?: number | null;
 }
 
-const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
+export const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
 
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const days = localCollection<PlanDayRow>(store, "plan_days", options);
@@ -308,6 +332,19 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
       return [...map.values()]
         .map((e) => ({ ...e, distanceKm: round2(e.distanceKm) }))
         .sort((a, b) => a.date.localeCompare(b.date));
+    },
+
+    /**
+     * Plan dates in [from, to] covered by a logged run: its own day, or the day of the session it is linked to. A run
+     * linked to Monday's session but done on Tuesday covers Monday only, so Tuesday's own session stays open.
+     */
+    async runDates(from: string, to: string): Promise<string[]> {
+      const [runs, planned] = await Promise.all([activities.list((a) => a.user_id === LOCAL_USER_ID && RUN_SPORTS.has(a.sport)), days.list((d) => d.user_id === LOCAL_USER_ID)]);
+      const dayOf = new Map(planned.map((d) => [d.id, d.day]));
+      const dates = runs
+        .filter((a) => (a.distance_m ?? 0) > 0 || (a.duration_s ?? 0) > 0)
+        .map((a) => (a.plan_day_id ? dayOf.get(a.plan_day_id) : undefined) ?? a.local_date);
+      return [...new Set(dates)].filter((d) => d >= from && d <= to).sort();
     },
 
     /** Biegi z dziennika jako osobne wpisy (bez sumowania po dniu). */

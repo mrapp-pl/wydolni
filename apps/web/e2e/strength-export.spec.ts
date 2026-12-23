@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Download a strength program as .xlsx in the import layout (#2096). Screenshots go to test-results/strength/
 // when STRENGTH_SHOTS=1 (light and dark, 390 px).

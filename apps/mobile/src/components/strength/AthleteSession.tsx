@@ -9,7 +9,7 @@ import { parsePastedRows, setsToNumber } from "@wydolni/core/strength-paste";
 import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, setSlots, slotLog, statusFromSets, type SetSlot } from "@wydolni/core/strength-session";
 import type { LibraryEntry } from "@wydolni/core/strength-library";
 import { sessionAsText } from "@wydolni/core/strength-session-text";
-import type { LoadedProgram } from "@wydolni/data/strength";
+import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Chips } from "@/components/nutrition/parts";
@@ -61,7 +61,7 @@ async function loadAll(programId: string | null): Promise<Loaded> {
   const programs = await strengthRepo.listPrograms();
   const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
   const program = id ? await strengthRepo.load(id) : null;
-  return { programs, program, history: await strengthRepo.history(), library: await strengthRepo.library() };
+  return { programs, program: program && programForAthlete(program), history: await strengthRepo.history(), library: await strengthRepo.library() };
 }
 
 async function currentLog(prescriptionId: string): Promise<StrengthExerciseLog | null> {
