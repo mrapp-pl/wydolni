@@ -26,9 +26,11 @@ export function Field({
   marker,
   className,
   onFocus,
+  id: ownId,
   ...props
 }: FieldProps) {
-  const id = useId();
+  const autoId = useId();
+  const id = ownId ?? autoId;
   const [shown, setShown] = useState(false);
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;

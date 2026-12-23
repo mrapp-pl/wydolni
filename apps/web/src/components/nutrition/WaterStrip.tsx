@@ -18,11 +18,8 @@ export function WaterStrip({ data, model }: Props) {
   return (
     <section
       className="flex flex-col gap-2"
-      aria-labelledby="water-strip-title"
+      aria-label={t("nutrition.water.strip.title")}
     >
-      <h3 id="water-strip-title" className="text-sm font-semibold text-ink">
-        {t("nutrition.water.strip.title")}
-      </h3>
       {!hasAny ? (
         <p
           className="rounded-card bg-lane px-3 py-2 text-xs text-muted"
