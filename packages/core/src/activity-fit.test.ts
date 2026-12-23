@@ -4,6 +4,7 @@ import { detectIntervals } from "./activity-analysis";
 import { fitRpe, parseFit, fitSport } from "./activity-fit";
 import { syntheticSamples } from "./activity-fixtures";
 import { mergeActivities } from "./activity-merge";
+import { peekFit } from "./activity-fit-peek";
 import { ActivityParseError, prepareImport, summarizeActivity } from "./activity-model";
 import { applyStravaMeta } from "./strava-export";
 
@@ -116,6 +117,31 @@ function syntheticFit(options: { type?: string } = {}): Uint8Array {
   put(MESG.ACTIVITY, { timestamp: at(600), numSessions: 1, type: "manual", totalTimerTime: 598 });
   return encoder.close();
 }
+
+describe("peekFit", () => {
+  it("agrees with the full decoder on start, distance and effort rating", () => {
+    for (const bytes of [syntheticFit(), workoutFit({ rpe: 70, laps: [{ s: 60, m: 200 }, { s: 60, m: 201 }] })]) {
+      const parsed = parseFit(bytes);
+      expect(peekFit(bytes)).toEqual({ type: 4, startedAt: parsed.startedAt, distanceM: parsed.device.distanceM, rpe: parsed.rpe ?? null });
+    }
+  });
+
+  it("recognises a file that is not a workout, and one that is not FIT", () => {
+    expect(peekFit(syntheticFit({ type: "monitoringB" }))?.type).toBe(32);
+    expect(peekFit(new TextEncoder().encode("<gpx>nothing like a FIT file</gpx>"))).toBeNull();
+    expect(peekFit(new Uint8Array())).toBeNull();
+  });
+
+  it("never throws on a cut or damaged file", () => {
+    const bytes = syntheticFit();
+    for (let cut = 0; cut < 400; cut += 7) expect(() => peekFit(bytes.subarray(0, cut))).not.toThrow();
+    for (let at = 12; at < 400; at += 3) {
+      const damaged = bytes.slice();
+      damaged[at] = damaged[at]! ^ 0xff;
+      expect(() => peekFit(damaged)).not.toThrow();
+    }
+  });
+});
 
 describe("parseFit", () => {
   it("dekoduje rekordy, okrążenia i podsumowanie sesji", () => {
