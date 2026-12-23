@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { addDays } from "@wydolni/core/calendar";
 import type { AdaptDay } from "@wydolni/core/plan-adapt";
 import { proposeStrengthMove, STRENGTH_MOVE_WINDOW_DAYS, type StrengthMoveProposal, type StrengthSessionWithItems } from "@wydolni/core/strength-adapt";
@@ -18,7 +17,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { dismissKey, dismissMissed, readMissedDismissed } from "@/lib/strength-missed-dismissed";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { strengthRepo } from "./data";
 
 /** Running days from today through the move window (+1 for "the day before a key run"); none when there is no plan. */
@@ -48,7 +47,7 @@ async function load(today: string) {
  * `readiness`: dzisiejszy werdykt gotowości (tylko ze zgodą na dane o zdrowiu) — przy ciężkiej sesji dziś dodaje podpowiedź.
  */
 export function StrengthTodayCard({ readiness = null }: { readiness?: ReadinessVerdict | null }) {
-  const on = isModuleOn(useModules(), "strength");
+  const on = useStrengthOn();
   const { data, reload } = useLocalData(load, on ? "on" : "off");
   if (!on || data === null) return null;
   if (data.empty) {

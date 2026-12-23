@@ -87,12 +87,6 @@ export async function coachEditorScope(athleteId: string): Promise<EditorScope |
   return { source, athleteId };
 }
 
-/** Does the signed-in coach have `strength_write` on this athlete? (false for a read-only link or no link) */
-export async function canEditAthletePlan(athleteId: string): Promise<boolean> {
-  const state = await loadCoachAthletes();
-  return state.kind === "ok" && state.athletes.some((a) => a.athleteId === athleteId && a.canEditPlan);
-}
-
 /**
  * Every exercise log in the plan sessions of one linked athlete (all programs), for the "new notes" badge on the list.
  * Null when the plan cannot be read (no link, revoked, offline): the list then shows no badge rather than a wrong zero.

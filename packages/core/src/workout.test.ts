@@ -34,6 +34,12 @@ describe("workoutFromPlanDay", () => {
     expect(workoutStepCount(w)).toBe(5);
   });
 
+  it("own description: no intervals from the catalogue next to different ones in words; one easy step stays", () => {
+    expect(workoutFromPlanDay({ ...base, unitCode: "P4", title: "5×2 km", distanceKm: 15, ownText: true })).toBeNull();
+    expect(workoutFromPlanDay({ ...base, unitCode: "E1", title: "8 km easy", distanceKm: 8, ownText: true })?.steps).toHaveLength(1);
+    expect(workoutFromPlanDay({ ...base, unitCode: null, title: null, distanceKm: 0, ownText: true })).toBeNull();
+  });
+
   it("S3 przerwa w miejscu na czas (3'), poziom A krótsza rozgrzewka", () => {
     const w = workoutFromPlanDay({ ...base, level: "A", unitCode: "S3", title: "3×2 km", distanceKm: 10 })!;
     const rep = w.steps[1]!;

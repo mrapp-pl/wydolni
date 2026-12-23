@@ -35,8 +35,7 @@ import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { runLoadStatus } from "@wydolni/core/training-load";
-import { isModuleOn } from "@wydolni/core/app-modules";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { ReadinessCard } from "./ReadinessCard";
 import { readinessView } from "./readiness-model";
 import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
@@ -178,7 +177,7 @@ export function DashboardScreen() {
     nutritionRepos,
     wantFood ? today : null,
     states ? states.health_data.granted : null,
-    isModuleOn(useModules(), "strength"),
+    useStrengthOn(),
   );
 
   if (!data || !today || !states)

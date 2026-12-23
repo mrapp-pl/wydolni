@@ -6,6 +6,7 @@
 // `invite_coach` / `invite_athlete` / `accept_invite_as_coach` / `accept_invite_as_athlete` / `coach_invite_details` /
 // `coach_invite_preview` (podgląd także bez sesji). Profil drugiej strony widać przy aktywnym połączeniu.
 
+import { isIsoDate } from "@wydolni/core/calendar";
 import { sha256Hex } from "@wydolni/core/sha256";
 import type { WydolniClient } from "../supabase";
 
@@ -33,6 +34,10 @@ const DEFAULT_UNIQUE: Record<string, string[][]> = {
   nutrition_days: [["user_id", "day"]],
   race_results: [["race_id"]],
 };
+
+const DATE_SHAPED = /^\d{4}-\d{2}-\d{2}$/;
+/** Would PostgreSQL refuse this text as a day? It has no year 0 and no 30 February (error 22008). */
+const refusedDay = (value: unknown): value is string => typeof value === "string" && DATE_SHAPED.test(value) && (value < "0001-01-01" || !isIsoDate(value));
 
 /** `max_rows` of the project (supabase/config.toml). */
 const MAX_ROWS = 1000;
@@ -145,6 +150,8 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     private filters: [string, (value: unknown) => boolean][] = [];
     private orders: [string, boolean][] = [];
     private window: [number, number] | null = null;
+    /** A day the database cannot read: the whole statement fails, whatever rows there are. */
+    private badDay: string | null = null;
     private mode: "many" | "single" | "maybe" = "many";
 
     constructor(private readonly table: string) {}
@@ -156,12 +163,14 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     }
     insert(values: Row | Row[]) {
       this.op = "insert";
+      this.checkDays([values].flat().flatMap((row) => Object.values(row)));
       if (Array.isArray(values)) this.bulk = values;
       else this.payload = values;
       return this;
     }
     update(values: Row) {
       this.op = "update";
+      this.checkDays(Object.values(values));
       this.payload = values;
       return this;
     }
@@ -169,12 +178,27 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
       this.op = "delete";
       return this;
     }
+    private checkDays(values: readonly unknown[]) {
+      this.badDay ??= values.find(refusedDay) ?? null;
+    }
     eq(column: string, value: unknown) {
+      this.checkDays([value]);
       this.filters.push([column, (v) => v === value]);
       return this;
     }
     in(column: string, values: readonly unknown[]) {
+      this.checkDays(values);
       this.filters.push([column, (v) => values.includes(v)]);
+      return this;
+    }
+    gte(column: string, value: string) {
+      this.checkDays([value]);
+      this.filters.push([column, (v) => String(v) >= value]);
+      return this;
+    }
+    lte(column: string, value: string) {
+      this.checkDays([value]);
+      this.filters.push([column, (v) => String(v) <= value]);
       return this;
     }
     order(column: string, opts: { ascending?: boolean } = {}) {
@@ -229,6 +253,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
 
     private run(): Result {
       if (!userId) return denied("no session");
+      if (this.badDay !== null) return { data: null, error: { code: "22008", message: `date/time field value out of range: "${this.badDay}"` } };
       const list = rows(this.table === "linked_profiles" ? "profiles" : this.table);
       if (this.op === "insert") {
         if (failing.delete(this.table)) return { data: null, error: { code: "08006", message: "connection lost" } };

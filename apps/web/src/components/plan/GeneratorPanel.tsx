@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { Level } from "@wydolni/core/catalog";
 import { blockLink, parseBlockHash } from "@wydolni/core/block-link";
 import { blockPeakKm, generateBlock, MIN_BASE_KM, type GeneratedBlock } from "@wydolni/core/generator";
-import { generateLevelPlan, levelKind, type LevelPlan, type RunningDays } from "@wydolni/core/level-plan";
+import { generateLevelPlan, levelKind, missingRaces, type LevelPlan, type RunningDays } from "@wydolni/core/level-plan";
 import { raceTimeFor } from "@wydolni/core/plan-levels";
 import { formatPlanPaces } from "@wydolni/core/plan-paces";
 import { dayHrLimit, formatKm, formatWorkKm } from "@wydolni/core/plan-week";
@@ -159,7 +159,9 @@ export function GeneratorPanel({
         })
       : null;
   const shown = plan ?? block;
-  const otherInBlock = shown ? others.some((r) => r.date >= shown.start && r.date < shown.raceDate) : false;
+  // races in this time that the plan has no day for, each with the reason
+  const missing = shown ? missingRaces(shown, others) : [];
+  const otherInBlock = shown ? others.some((r) => r.date >= shown.start && r.date <= shown.end && !missing.some((m) => m.race === r)) : false;
   const dayOptions = (byLevel ? (["3", "4", "5", "6", "7"] as const) : (["4", "5", "6"] as const)).map((value) => ({ value, label: value }));
 
   async function save() {
@@ -321,6 +323,13 @@ export function GeneratorPanel({
           {plan ? <LevelPlanPreview plan={plan} /> : null}
           {block ? <BlockPreview block={block} /> : null}
           {otherInBlock ? <p className="text-md text-ink">{t("plan.generator.otherRaces")}</p> : null}
+          {missing.length > 0 ? (
+            <Notice tone="warn">
+              {missing.map(({ race: r, reason }) => (
+                <p key={r.id}>{t(`plan.generator.missingRace.${reason}`, { name: r.name, date: dayMonth(r.date) })}</p>
+              ))}
+            </Notice>
+          ) : null}
           {shown.violations.length > 0 ? (
             <Notice title={t("plan.week.violations")} tone="warn">
               <ul className="flex list-disc flex-col gap-1 pl-5">

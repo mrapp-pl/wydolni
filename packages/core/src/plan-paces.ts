@@ -88,6 +88,37 @@ export function parsePlanPaces(text: string | null | undefined): PlanPaces | nul
   return Object.keys(paces).length > 0 ? paces : null;
 }
 
+/** The `intensity` text with its km of work but without paces; null when nothing is left. For a day a person rewrote. */
+export function dropPlanPaces(text: string | null | undefined): string | null {
+  const parts = (text ?? "").split(" · ").map((part) => part.replace(/ @\d{1,2}:\d{2}(–\d{1,2}:\d{2})?/, "").trim());
+  return parts.filter((part) => / /.test(part)).join(" · ") || null;
+}
+
+/**
+ * What stays of a day's own paces when it becomes easy (eased, shortened): its easy pace, never the hard one.
+ * null for days without paces of their own.
+ */
+export function easyPacesOnly(text: string | null | undefined, zone: "E" | "L"): string | null {
+  const paces = parsePlanPaces(text);
+  const easy = paces?.[zone] ?? paces?.E ?? paces?.L;
+  return easy ? formatPlanPaces({}, { [zone]: easy }) : null;
+}
+
+/** Shortest warm-up and cool-down (km) with which a hard session still makes sense. */
+const MIN_WARM_KM = 1;
+
+/**
+ * Description of a hard session from a level-based plan done on fewer km: repetitions, rest and paces stay, only the
+ * warm-up and the cool-down get shorter. null when they would be under 1 km, or the text has none (long and easy runs).
+ */
+export function shortenWarmUp(description: string | null | undefined, lessKm: number): string | null {
+  const part = /(Rozgrzewka|Schłodzenie) ok\. (\d+(?:,\d+)?) km/g;
+  const parts = [...(description ?? "").matchAll(part)];
+  const shorter = (km: string) => Number(km.replace(",", ".")) - Math.max(0, lessKm) / 2;
+  if (parts.length !== 2 || parts.some((m) => shorter(m[2]!) < MIN_WARM_KM)) return null;
+  return description!.replace(part, (_, name: string, km: string) => `${name} ok. ${kmText(shorter(km))} km`);
+}
+
 /** "THM 4:16 · L 5:13–5:56" for the day card; null when the day has no paces of its own. */
 export function planPacesText(intensity: string | null | undefined): string | null {
   const paces = parsePlanPaces(intensity);

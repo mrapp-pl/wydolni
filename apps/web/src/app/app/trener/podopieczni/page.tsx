@@ -9,8 +9,7 @@ export const metadata: Metadata = { title: t("coachHub.list.title") };
 export default function CoachAthletesPage() {
   return (
     <PanelPage title={t("coachHub.list.title")} lead={t("coachHub.list.lead")} backToMore>
-      <InviteAthleteCard />
-      <CoachAthleteList />
+      <CoachAthleteList invite={<InviteAthleteCard />} />
     </PanelPage>
   );
 }

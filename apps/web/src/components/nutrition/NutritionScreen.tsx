@@ -35,8 +35,7 @@ import { WeekSummaryCard } from "./WeekSummaryCard";
 import { WellnessCard, wellnessSummary } from "./WellnessCard";
 import { CARD_SURFACE } from "@/components/ui/Card";
 import { usePendingDelete } from "@/lib/usePendingDelete";
-import { isModuleOn } from "@wydolni/core/app-modules";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 
 /** Long enough to find the button with a keyboard or a screen reader. */
 const UNDO_WINDOW_MS = 8000;
@@ -74,7 +73,7 @@ function NutritionDay() {
   const repos = useRepos();
   const consents = useConsents();
   const { states } = consents;
-  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null, isModuleOn(useModules(), "strength"));
+  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null, useStrengthOn());
   // A request to add a meal belongs to the day it was made on.
   const [addRequest, setAddRequest] = useState<{ day: string; n: number } | null>(null);
   const [wellnessOpen, setWellnessOpen] = useState(false);

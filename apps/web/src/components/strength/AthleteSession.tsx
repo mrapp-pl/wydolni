@@ -32,10 +32,13 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { Field } from "@/components/ui/Field";
 import { FilterChip } from "@/components/ui/FilterChip";
+import { LinkedText } from "@/components/ui/LinkedText";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { SaveError } from "@/components/ui/SaveError";
 import { Select } from "@/components/ui/Select";
 import { TextButton } from "@/components/ui/StepButton";
+import { attemptSave, useSave } from "@/components/ui/useSave";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { readSeenReplies, writeSeenReplies } from "@/lib/strength-reply-seen";
 import { StrengthTonnageStrip } from "./StrengthTonnageStrip";
@@ -352,7 +355,7 @@ function ExerciseCard({
       {rx.coachComment.trim() !== "" ? (
         <div className="rounded-control bg-zebra px-3 py-2">
           <p className="text-sm font-medium text-muted">{t("strength.athlete.coachComment")}</p>
-          <p className="text-md text-ink whitespace-pre-line">{rx.coachComment}</p>
+          <p className="text-md text-ink whitespace-pre-line break-words"><LinkedText text={rx.coachComment} /></p>
         </div>
       ) : null}
       {isHttpUrl(rx.videoUrl) ? <ExternalLink href={rx.videoUrl.trim()}>{t("strength.athlete.video")}</ExternalLink> : null}
@@ -396,7 +399,7 @@ function ExerciseCard({
             {t("strength.athlete.coachReply")}
             {replyIsNew ? <Badge tone="accent" size="xs">{t("strength.athlete.newReply")}</Badge> : null}
           </p>
-          <p className="text-md text-ink whitespace-pre-line">{log.coachReply}</p>
+          <p className="text-md text-ink whitespace-pre-line break-words"><LinkedText text={log.coachReply} /></p>
         </div>
       ) : null}
     </Card>
@@ -443,17 +446,23 @@ function SlotRow({
     }
   }, [focusKey, done, editing]);
 
+  // One write at a time: a double tap logs one set, and a set that could not be saved says so instead of staying open silently.
+  const saving = useSave();
+
   async function save(values: { reps: number | null; distance: number | null; load: number | null; rir: number | null }) {
-    await strengthRepo().logSet(rx.id, {
-      set_no: slot.setNo,
-      side: slot.side,
-      reps_done: values.reps,
-      distance_m: values.distance,
-      load_kg: values.load,
-      rir: values.rir,
-      done: true,
+    const ok = await saving.run(async () => {
+      await strengthRepo().logSet(rx.id, {
+        set_no: slot.setNo,
+        side: slot.side,
+        reps_done: values.reps,
+        distance_m: values.distance,
+        load_kg: values.load,
+        rir: values.rir,
+        done: true,
+      });
+      await syncStatus(rx);
     });
-    await syncStatus(rx);
+    if (!ok) return;
     setEditing(false);
     setFocusAfter("done");
     reload();
@@ -461,8 +470,11 @@ function SlotRow({
   }
 
   async function undo() {
-    await strengthRepo().unlogSet(rx.id, slot.setNo, slot.side);
-    await syncStatus(rx);
+    const ok = await saving.run(async () => {
+      await strengthRepo().unlogSet(rx.id, slot.setNo, slot.side);
+      await syncStatus(rx);
+    });
+    if (!ok) return;
     setFocusAfter("open");
     reload();
   }
@@ -524,6 +536,7 @@ function SlotRow({
           }}
         />
       ) : null}
+      <SaveError show={saving.error} />
     </div>
   );
 }
@@ -612,7 +625,9 @@ function SkipForm({ rx, onDone, onCancel }: { rx: StrengthPrescription; onDone: 
   const [reason, setReason] = useState<Reason | null>(null);
   const [substitute, setSubstitute] = useState("");
 
-  async function submit() {
+  const saving = useSave();
+
+  async function write() {
     const repo = strengthRepo();
     const name = substitute.trim();
     if (name !== "") {
@@ -625,7 +640,10 @@ function SkipForm({ rx, onDone, onCancel }: { rx: StrengthPrescription; onDone: 
       const line = t("strength.athlete.skippedReason", { reason: t(`strength.athlete.${reason}`) });
       if (!current.includes(line)) await repo.setAthleteNote(rx.id, current.trim() === "" ? line : `${line}\n${current}`);
     }
-    onDone();
+  }
+
+  async function submit() {
+    if (await saving.run(write)) onDone();
   }
 
   return (
@@ -639,8 +657,9 @@ function SkipForm({ rx, onDone, onCancel }: { rx: StrengthPrescription; onDone: 
         ))}
       </div>
       <Field label={t("strength.athlete.substitute")} placeholder={t("strength.athlete.substitutePlaceholder")} value={substitute} onChange={(e) => setSubstitute(e.target.value)} />
+      <SaveError show={saving.error} />
       <div className="flex flex-wrap gap-2">
-        <Button type="submit">{t("strength.athlete.skipConfirm")}</Button>
+        <Button type="submit" disabled={saving.busy}>{t("strength.athlete.skipConfirm")}</Button>
         <Button type="button" variant="ghost" onClick={onCancel}>{t("strength.athlete.cancel")}</Button>
       </div>
     </form>
@@ -650,13 +669,15 @@ function SkipForm({ rx, onDone, onCancel }: { rx: StrengthPrescription; onDone: 
 function NoteField({ rx, log }: { rx: StrengthPrescription; log: StrengthExerciseLog | null }) {
   const [value, setValue] = useState(log?.athleteNote ?? "");
   const [saved, setSaved] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(() => (log?.athleteNote ?? "") !== "");
   const [id] = useState(() => `note-${rx.id}`);
 
   async function save() {
     if (value === (log?.athleteNote ?? "")) return;
-    await strengthRepo().setAthleteNote(rx.id, value);
-    setSaved(true);
+    const ok = await attemptSave(() => strengthRepo().setAthleteNote(rx.id, value));
+    setSaved(ok);
+    setFailed(!ok);
   }
 
   if (!open) {
@@ -680,6 +701,7 @@ function NoteField({ rx, log }: { rx: StrengthPrescription; log: StrengthExercis
         autoFocus={(log?.athleteNote ?? "") === ""}
       />
       <p className="min-h-5 text-sm text-muted" aria-live="polite">{saved ? t("strength.athlete.noteSaved") : ""}</p>
+      <SaveError show={failed} />
     </div>
   );
 }
