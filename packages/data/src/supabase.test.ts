@@ -149,6 +149,16 @@ describe("supabaseCollection", () => {
     expect(fake.reads).toEqual([]);
   });
 
+  it("column reads one column of every own row, past the 1000-row cut and whatever the page size of the table", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push(...Array.from({ length: 2300 }, (_, i) => dayRow(i)), { ...dayRow(5000, OTHER), id: "x" });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { pageSize: 40 });
+    const found = await days.column("day");
+    expect(new Set(found).size).toBe(2300);
+    expect(found).not.toContain("day-5000");
+    expect(fake.reads).toHaveLength(3);
+  });
+
   it("insertMany and removeIn write many rows; a refused part saves none of its rows", async () => {
     const fake = fakeSupabase({ userId: ME });
     fake.rows("wellness_days").push({ ...dayRow(1, OTHER), id: "x" });

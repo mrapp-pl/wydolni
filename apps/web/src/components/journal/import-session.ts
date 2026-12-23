@@ -57,7 +57,7 @@ const warnBeforeClose = (event: BeforeUnloadEvent) => event.preventDefault();
  * The journal writes to whoever is signed in at that moment. An import that outlives a sign-out must not go on into the
  * browser's storage or into the next person's account, so every write first checks that the account is still the same.
  */
-export async function guardedRepo(repo: ActivitiesRepo, account: () => Promise<string | null>): Promise<Pick<ActivitiesRepo, "list" | "unfinishedImports" | "addImported" | "addImportedAgain" | "update">> {
+export async function guardedRepo(repo: ActivitiesRepo, account: () => Promise<string | null>): Promise<Pick<ActivitiesRepo, "list" | "unfinishedImports" | "addImported" | "addImportedAgain" | "completeImport" | "mergeUnfinished" | "update">> {
   const owner = await account();
   const same = async () => {
     if ((await account()) !== owner) throw new AccountDataError("activities", "401", "account changed during the import");
@@ -67,6 +67,8 @@ export async function guardedRepo(repo: ActivitiesRepo, account: () => Promise<s
     unfinishedImports: () => repo.unfinishedImports(),
     addImported: async (data) => (await same(), repo.addImported(data)),
     addImportedAgain: async (data) => (await same(), repo.addImportedAgain(data)),
+    completeImport: async (id, data) => (await same(), repo.completeImport(id, data)),
+    mergeUnfinished: async (unfinishedId, wholeId) => (await same(), repo.mergeUnfinished(unfinishedId, wholeId)),
     update: async (id, patch) => (await same(), repo.update(id, patch)),
   };
 }

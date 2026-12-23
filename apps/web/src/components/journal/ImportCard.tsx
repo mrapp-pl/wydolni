@@ -144,7 +144,7 @@ function ImportProgress({ progress }: { progress: NonNullable<ImportSession["pro
 function ImportSummary({ batch, undone }: { batch: BatchResult; undone: number | null }) {
   const lines =
     undone !== null
-      ? [t("journal.import.batch.undone", { count: String(undone) })]
+      ? [undone > 0 ? t("journal.import.batch.undone", { count: String(undone) }) : t("journal.import.batch.undoneFilled")]
       : [
           t("journal.import.batch.summary", {
             imported: String(batch.added.length),
@@ -153,6 +153,7 @@ function ImportSummary({ batch, undone }: { batch: BatchResult; undone: number |
           }) + ".",
           batch.rated > 0 ? tp("journal.import.batch.rated", batch.rated) : null,
           batch.filled.length > 0 ? tp("journal.import.batch.filled", batch.filled.length) : null,
+          batch.completed.length > 0 ? tp("journal.import.batch.completed", batch.completed.length) : null,
           batch.skipped > 0 ? tp("journal.import.batch.skipped", batch.skipped) : null,
           batch.stopped === "user" ? t("journal.import.batch.stopped") : null,
         ];
@@ -178,7 +179,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
   useEffect(() => {
     if (!batch || batch === reported.current) return;
     reported.current = batch;
-    if (batch.added.length > 0 || batch.filled.length > 0) onImported();
+    if (batch.added.length + batch.filled.length + batch.completed.length > 0) onImported();
   }, [batch, onImported]);
   useEffect(() => clearImport, []);
 
@@ -223,7 +224,12 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     setFailed(false);
     try {
       await repo.removeMany(batch.added);
-      for (const { id, fields } of batch.filled) await repo.update(id, Object.fromEntries(fields.map((f) => [f, null])));
+      const now = new Map((batch.filled.length > 0 ? await repo.list() : []).map((a) => [a.id, a]));
+      for (const { id, values } of batch.filled) {
+        // Only what this import wrote: a name or rating the user has changed since is theirs.
+        const patch = Object.fromEntries((["title", "rpe"] as const).filter((f) => values[f] !== undefined && now.get(id)?.[f] === values[f]).map((f) => [f, null]));
+        if (Object.keys(patch).length > 0) await repo.update(id, patch);
+      }
       setUndone(batch.added.length);
       onImported();
     } catch {
@@ -379,7 +385,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
           {t(`journal.import.batch.stoppedBy.${batch.stopped}`)}
         </p>
       ) : null}
-      {batch && !busy && undone === null && batch.added.length > 0 ? (
+      {batch && !busy && undone === null && batch.added.length + batch.filled.length > 0 ? (
         <div>
           <Button variant="secondary" size="sm" onClick={() => void undoBatch()}>
             {t("journal.import.batch.undo")}

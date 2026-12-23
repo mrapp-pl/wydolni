@@ -8,14 +8,14 @@ describe("guardedRepo", () => {
   it("writes nothing after a sign-out or a change of account during the import", async () => {
     const writes: string[] = [];
     const write = (name: string) => async () => void writes.push(name);
-    const repo = { list: async () => [], addImported: write("add"), addImportedAgain: write("again"), update: write("update") } as unknown as ActivitiesRepo;
+    const repo = { list: async () => [], addImported: write("add"), addImportedAgain: write("again"), completeImport: write("complete"), mergeUnfinished: write("merge"), update: write("update") } as unknown as ActivitiesRepo;
     let account: string | null = "a";
     const guarded = await guardedRepo(repo, async () => account);
     const data = {} as ActivityImport;
     await guarded.addImported(data);
     for (const next of [null, "b"]) {
       account = next;
-      for (const attempt of [() => guarded.addImported(data), () => guarded.addImportedAgain(data), () => guarded.update("1", {})]) {
+      for (const attempt of [() => guarded.addImported(data), () => guarded.addImportedAgain(data), () => guarded.completeImport("1", data), () => guarded.mergeUnfinished("1", "2"), () => guarded.update("1", {})]) {
         const error = await attempt().then(() => null, (e: unknown) => e);
         expect(saveErrorKind(error)).toBe("session");
       }

@@ -114,12 +114,46 @@ export const DUPLICATE_TOLERANCE_S = 60;
  */
 export const isOwnFile = (a: Pick<ActivityRow, "source">): boolean => a.source !== "manual" && a.source !== "strava";
 
-/** More than the import keeps open at once, few enough to read their samples. */
-const NEWEST_CHECKED = 20;
+/** The columns that come from the file's measurements. */
+const measured = ({ totals: t }: ActivityImport) => ({
+  duration_s: t.durationS,
+  elapsed_s: t.elapsedS,
+  distance_m: t.distanceM,
+  elevation_gain_m: t.elevationGainM,
+  elevation_loss_m: t.elevationLossM,
+  avg_hr: t.avgHr,
+  max_hr: t.maxHr,
+  avg_power: t.avgPower,
+  avg_cadence: t.avgCadence,
+});
+
+/** What the user may have added to a workout; kept when two copies of it become one. */
+const USER_FIELDS = ["title", "rpe", "notes", "shoe_id", "plan_day_id", "catalog_unit_code"] as const;
 
 export function createActivitiesRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const activities = localCollection<ActivityRow>(store, "activities", options);
   const streams = localCollection<ActivityStreamRow>(store, "activity_streams", options);
+
+  const insertStream = (activityId: string, data: ActivityImport): Promise<ActivityStreamRow> =>
+    streams.insert({
+      user_id: LOCAL_USER_ID,
+      activity_id: activityId,
+      format: "json",
+      source_format: data.format,
+      storage_bucket: "local",
+      storage_path: `${LOCAL_USER_ID}/${activityId}/stream.json`,
+      size_bytes: null,
+      sha256: null,
+      sample_count: data.samples.length,
+      has_gps: data.hasGps,
+      has_hr: data.hasHr,
+      has_power: data.hasPower,
+      laps: data.laps,
+      samples: data.samples,
+      step_s: data.stepS,
+      route_endpoints: data.endpoints,
+      privacy_zone_pending: data.endpoints !== null,
+    });
 
   const repo = {
     activities,
@@ -173,42 +207,15 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
 
     /** Zapis wyniku importu (z core `prepareImport`): wiersz aktywności + zredukowany strumień. */
     async addImported(data: ActivityImport): Promise<{ activity: ActivityRow; stream: ActivityStreamRow }> {
-      const t = data.totals;
       const activity = await activities.insert({
         ...baseRow(importSource(data.format), data.startedAt, data.localDate),
         sport: data.sport,
         title: data.title,
         rpe: data.rpe,
-        duration_s: t.durationS,
-        elapsed_s: t.elapsedS,
-        distance_m: t.distanceM,
-        elevation_gain_m: t.elevationGainM,
-        elevation_loss_m: t.elevationLossM,
-        avg_hr: t.avgHr,
-        max_hr: t.maxHr,
-        avg_power: t.avgPower,
-        avg_cadence: t.avgCadence,
+        ...measured(data),
       });
       try {
-        const stream = await streams.insert({
-          user_id: LOCAL_USER_ID,
-          activity_id: activity.id,
-          format: "json",
-          source_format: data.format,
-          storage_bucket: "local",
-          storage_path: `${LOCAL_USER_ID}/${activity.id}/stream.json`,
-          size_bytes: null,
-          sha256: null,
-          sample_count: data.samples.length,
-          has_gps: data.hasGps,
-          has_hr: data.hasHr,
-          has_power: data.hasPower,
-          laps: data.laps,
-          samples: data.samples,
-          step_s: data.stepS,
-          route_endpoints: data.endpoints,
-          privacy_zone_pending: data.endpoints !== null,
-        });
+        const stream = await insertStream(activity.id, data);
         return { activity, stream };
       } catch (error) {
         // bez strumienia nie zostawiamy połowy importu
@@ -217,14 +224,40 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
       }
     },
 
+    /** Workouts from files that have no samples: the connection was lost between the two writes (and before the cleanup). */
+    async unfinishedImports(): Promise<ActivityRow[]> {
+      const rows = await activities.list((a) => a.source === "fit" || a.source === "gpx");
+      if (rows.length === 0) return [];
+      const whole = new Set(await streams.column("activity_id"));
+      return rows.filter((a) => !whole.has(a.id));
+    },
+
     /**
-     * Workouts of the last import that were saved without their samples, because the connection was lost between the two
-     * writes (and before the cleanup). Only the newest rows are checked: an import that ends that way ends with them.
+     * Gives an unfinished import its samples and the matching measurements. The row stays, with its id and everything the
+     * user has added since. Safe to repeat after a lost connection. A row deleted meanwhile is saved as a new workout.
      */
-    async unfinishedImports(): Promise<string[]> {
-      const newest = (await activities.list(isOwnFile)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, NEWEST_CHECKED);
-      const whole = new Set((await streams.listIn("activity_id", newest.map((a) => a.id))).map((s) => s.activity_id));
-      return newest.filter((a) => !whole.has(a.id)).map((a) => a.id);
+    async completeImport(id: string, data: ActivityImport): Promise<{ activity: ActivityRow; stream: ActivityStreamRow }> {
+      const row = await activities.get(id);
+      if (!row) return repo.addImported(data);
+      await streams.removeIn("activity_id", [id]);
+      const stream = await insertStream(id, data);
+      const activity = await activities.update(id, {
+        ...measured(data),
+        started_at: data.startedAt,
+        local_date: data.localDate,
+        title: row.title ?? data.title,
+        rpe: row.rpe ?? data.rpe,
+      });
+      return { activity, stream };
+    },
+
+    /** Removes an unfinished import whose workout is also saved whole; what the user has added to it fills blanks there. */
+    async mergeUnfinished(unfinishedId: string, wholeId: string): Promise<void> {
+      const [half, whole] = await Promise.all([activities.get(unfinishedId), activities.get(wholeId)]);
+      if (!half || !whole || half.id === whole.id) return;
+      const patch = Object.fromEntries(USER_FIELDS.filter((f) => whole[f] === null && half[f] !== null).map((f) => [f, half[f]])) as ActivityPatch;
+      if (Object.keys(patch).length > 0) await activities.update(wholeId, patch);
+      await repo.removeMany([unfinishedId]);
     },
 
     /**

@@ -61,8 +61,12 @@ const MAX_ZIP_DEPTH = 2;
 const MAX_RATE_RETRIES = 10;
 /** Pauses before trying again after a lost connection, s. */
 const CONNECTION_RETRY_S = [2, 5, 15];
-/** Files that failed on the connection with no save in between: the network is gone, the rest waits for the next run. */
-const MAX_CONNECTION_FAILURES = 3;
+/**
+ * Connection failures with no save in between that mean the network is gone, so the rest waits for the next run. A server
+ * that does answer, only with an error, may simply not cope with these files, so the others get more of a chance.
+ */
+const MAX_LOST = 6;
+const MAX_SERVER_ERRORS = 20;
 
 async function blobBytes(blob: Blob): Promise<Uint8Array> {
   if (typeof blob.arrayBuffer === "function") return new Uint8Array(await blob.arrayBuffer());
@@ -151,9 +155,12 @@ export class RateLimitedError extends Error {
 
 /** The server could not be reached, or failed on its side. */
 export class ConnectionError extends Error {
-  constructor() {
+  /** true = the server did answer, with an error of its own */
+  readonly answered: boolean;
+  constructor(answered = false) {
     super("CONNECTION");
     this.name = "ConnectionError";
+    this.answered = answered;
   }
 }
 
@@ -163,6 +170,8 @@ interface QueuedFile {
   kind: ActivityFileKind | null;
   meta: StravaActivityMeta | null;
   load(): Promise<Uint8Array>;
+  /** failed on the connection once and went to the end of the queue */
+  again?: boolean;
 }
 
 /** FIT goes through the rate-limited server, so browser-parsed GPX/TCX go first and nobody waits for them. */
@@ -288,7 +297,8 @@ export interface BatchProgress {
 /** A saved workout that got its missing name or effort rating from a second copy of the file. */
 export interface FilledWorkout {
   id: string;
-  fields: ("title" | "rpe")[];
+  /** the values written, so that undoing the import can tell them from what the user has typed since */
+  values: { title?: string; rpe?: number };
 }
 
 /** Why the import ended before the last file: the user, the network, the session or a full browser storage. */
@@ -299,6 +309,8 @@ export interface BatchResult {
   duplicates: number;
   /** duplicates that filled a blank in the saved workout */
   filled: FilledWorkout[];
+  /** workouts an earlier import had left without samples, now complete; they stay when this import is undone */
+  completed: string[];
   /** files that hold no workout: daily monitoring and settings from the watch */
   skipped: number;
   /** added workouts that came with the runner's effort rating from the watch */
@@ -311,7 +323,7 @@ export interface BatchResult {
 }
 
 export interface BatchDeps {
-  repo: Pick<ActivitiesRepo, "list" | "unfinishedImports" | "addImported" | "addImportedAgain" | "update">;
+  repo: Pick<ActivitiesRepo, "list" | "unfinishedImports" | "addImported" | "addImportedAgain" | "completeImport" | "mergeUnfinished" | "update">;
   /** file → activity; throws ActivityParseError, RateLimitedError when the server asks to wait, or ConnectionError */
   parse(input: ImportInput): Promise<ParsedActivity>;
   inflate?: InflateRaw;
@@ -343,6 +355,13 @@ interface KnownWorkout extends ActivityFingerprint {
   rpe: number | null;
 }
 
+/** A saved workout without samples. */
+interface UnfinishedWorkout extends ActivityFingerprint {
+  id: string;
+  title: string | null;
+  rpe: number | null;
+}
+
 /**
  * Imports files and archives. Duplicates (same start ± 60 s and distance ± 5 %, against the journal and earlier files of
  * the batch) are skipped, but may fill a missing name or effort rating; the lists in the Strava and Garmin archives give
@@ -354,19 +373,49 @@ export async function runBatchImport(picked: readonly PickedFile[], deps: BatchD
   const inflate = deps.inflate ?? browserInflateRaw;
   const gunzip = deps.gunzip ?? browserGunzip;
   const sleep = deps.sleep ?? wait;
-  const result: BatchResult = { added: [], duplicates: 0, filled: [], skipped: 0, rated: 0, unreadable: [], stopped: null, health: false };
+  const result: BatchResult = { added: [], duplicates: 0, filled: [], completed: [], skipped: 0, rated: 0, unreadable: [], stopped: null, health: false };
   const stop = (): boolean => {
     if (result.stopped === null && deps.shouldStop?.()) result.stopped = "user";
     return result.stopped !== null;
   };
 
-  const saved = await deps.repo.list();
-  // Left without samples by an import that lost the connection: not a duplicate, the file replaces it.
-  const unfinishedIds = new Set(await deps.repo.unfinishedImports());
-  const unfinished = createDuplicateIndex(saved.filter((a) => unfinishedIds.has(a.id)).map((a) => ({ startedAt: a.started_at, distanceM: a.distance_m ?? 0 })));
-  const seen = createDuplicateIndex<KnownWorkout>(
-    saved.filter((a) => isOwnFile(a) && !unfinishedIds.has(a.id)).map((a) => ({ startedAt: a.started_at, distanceM: a.distance_m ?? 0, id: a.id, saving: null, title: a.title ?? null, rpe: a.rpe ?? null })),
-  );
+  const seen = createDuplicateIndex<KnownWorkout>();
+  const seenIds = new Set<string>();
+  /** Workouts without samples, left by an import that lost the connection: a file completes them instead of being a duplicate. */
+  let unfinished = createDuplicateIndex<UnfinishedWorkout>();
+  let stale = true;
+  let reading: Promise<void> | null = null;
+
+  /** Reads the journal at the start, and again after a failed write: it may have saved the workout, or half of it. */
+  function readJournal(): Promise<void> {
+    reading ??= (async () => {
+      stale = false;
+      try {
+        // The list first: a workout that another file is writing meanwhile is then either whole or not listed yet.
+        const saved = await deps.repo.list();
+        const half = new Set((await deps.repo.unfinishedImports()).map((a) => a.id));
+        const next = createDuplicateIndex<UnfinishedWorkout>();
+        for (const a of saved) {
+          if (!isOwnFile(a) || seenIds.has(a.id)) continue;
+          const row = { startedAt: a.started_at, distanceM: a.distance_m ?? 0, id: a.id, title: a.title ?? null, rpe: a.rpe ?? null };
+          if (seen.find(row)?.id === null) continue; // being written right now by another file of this batch
+          if (half.has(a.id)) next.add(row);
+          else {
+            seen.add({ ...row, saving: null });
+            seenIds.add(a.id);
+          }
+        }
+        unfinished = next;
+      } catch (error) {
+        stale = true;
+        throw error;
+      }
+    })().finally(() => {
+      reading = null;
+    });
+    return reading;
+  }
+  await readJournal();
 
   let done = 0;
   let total = 0;
@@ -409,14 +458,17 @@ export async function runBatchImport(picked: readonly PickedFile[], deps: BatchD
     }
   }
 
-  async function save(data: ActivityImport): Promise<string> {
-    const replaces = unfinished.find({ startedAt: data.startedAt, distanceM: data.totals.distanceM ?? 0 }) !== null;
+  async function save(data: ActivityImport, half: UnfinishedWorkout | null): Promise<string> {
     for (let failures = 0; ; failures++) {
       try {
-        const { activity } = await (failures === 0 && !replaces ? deps.repo.addImported(data) : deps.repo.addImportedAgain(data));
+        const { activity } = await (half ? deps.repo.completeImport(half.id, data) : failures === 0 ? deps.repo.addImported(data) : deps.repo.addImportedAgain(data));
         return activity.id;
       } catch (error) {
-        if (saveErrorKind(error) !== "connection" || failures >= CONNECTION_RETRY_S.length) throw error;
+        if (saveErrorKind(error) !== "connection") throw error;
+        if (failures >= CONNECTION_RETRY_S.length) {
+          stale = true;
+          throw error;
+        }
         await sleep(CONNECTION_RETRY_S[failures]! * 1000);
       }
     }
@@ -435,22 +487,48 @@ export async function runBatchImport(picked: readonly PickedFile[], deps: BatchD
   total = queue.length;
   progress();
 
-  /** A second copy of a known workout: only blanks are filled, nothing the user can already see changes. */
-  async function duplicate(known: KnownWorkout, title: string | null, rpe: number | null): Promise<void> {
+  /**
+   * Before looking a workout up. Between the look-up and `seen.add` nothing may be awaited, or two copies handled at the
+   * same time would both be saved.
+   */
+  async function journalRead(): Promise<void> {
+    while (stale || reading) await readJournal();
+  }
+  const lookUp = (fingerprint: ActivityFingerprint) => ({ known: seen.find(fingerprint), half: unfinished.find(fingerprint) });
+
+  /**
+   * A second copy of a known workout: only blanks are filled, nothing the user can already see changes. When the journal
+   * also has an unfinished copy, it goes away.
+   */
+  async function duplicate(known: KnownWorkout, half: UnfinishedWorkout | null, title: string | null, rpe: number | null): Promise<void> {
+    if (half) {
+      unfinished.remove(half);
+      try {
+        await known.saving;
+        if (known.id === null) unfinished.add(half);
+        else {
+          await deps.repo.mergeUnfinished(half.id, known.id);
+          known.title ??= half.title;
+          known.rpe ??= half.rpe;
+        }
+      } catch (error) {
+        unfinished.add(half);
+        throw error;
+      }
+    }
     result.duplicates++;
     if ((known.title !== null || title === null) && (known.rpe !== null || rpe === null)) return;
     await known.saving;
-    const patch: { title?: string; rpe?: number } = {};
+    const patch: FilledWorkout["values"] = {};
     if (known.title === null && title !== null) patch.title = title;
     if (known.rpe === null && rpe !== null) patch.rpe = rpe;
-    const fields = Object.keys(patch) as FilledWorkout["fields"];
-    if (known.id === null || fields.length === 0) return;
+    if (known.id === null || Object.keys(patch).length === 0) return;
     await deps.repo.update(known.id, patch);
     Object.assign(known, patch);
-    result.filled.push({ id: known.id, fields });
+    result.filled.push({ id: known.id, values: patch });
   }
 
-  /** Files that failed on the connection since the last successful save. */
+  /** Connection failures since the last successful save. */
   let lost: ImportFailure[] = [];
 
   /** false = stopped before this file was handled. */
@@ -467,11 +545,14 @@ export async function runBatchImport(picked: readonly PickedFile[], deps: BatchD
         result.skipped++;
         return true;
       }
-      const known = peek?.startedAt ? seen.find({ startedAt: peek.startedAt, distanceM: peek.distanceM ?? 0 }) : null;
-      if (peek?.startedAt && known) {
-        const meta = listed(peek.startedAt);
-        await duplicate(known, meta.name, peek.rpe ?? meta.rpe);
-        return true;
+      if (peek?.startedAt) {
+        await journalRead();
+        const { known, half } = lookUp({ startedAt: peek.startedAt, distanceM: peek.distanceM ?? 0 });
+        if (known) {
+          const meta = listed(peek.startedAt);
+          await duplicate(known, half, meta.name, peek.rpe ?? meta.rpe);
+          return true;
+        }
       }
     }
     const parsed = await parseWithWait(input);
@@ -479,23 +560,27 @@ export async function runBatchImport(picked: readonly PickedFile[], deps: BatchD
     const meta = listed(parsed.startedAt);
     const data = prepareImport({ ...applyStravaMeta(parsed, meta), rpe: parsed.rpe ?? meta.rpe });
     const fingerprint = { startedAt: data.startedAt, distanceM: data.totals.distanceM ?? 0 };
-    const known = seen.find(fingerprint);
+    await journalRead();
+    const { known, half } = lookUp(fingerprint);
     if (known) {
-      await duplicate(known, data.title, data.rpe);
+      await duplicate(known, half, data.title, data.rpe);
       return true;
     }
-    const writing = save(data);
-    const entry: KnownWorkout = { ...fingerprint, id: null, saving: writing.catch(() => null), title: data.title, rpe: data.rpe };
+    if (half) unfinished.remove(half);
+    const writing = save(data, half);
+    const entry: KnownWorkout = { ...fingerprint, id: null, saving: writing.catch(() => null), title: half?.title ?? data.title, rpe: half?.rpe ?? data.rpe };
     seen.add(entry);
     try {
       entry.id = await writing;
     } catch (error) {
       seen.remove(entry);
+      if (half) unfinished.add(half);
       throw error;
     }
-    result.added.push(entry.id);
+    seenIds.add(entry.id);
+    (entry.id === half?.id ? result.completed : result.added).push(entry.id);
     lost = []; // only a real save proves the network is back; skipped files never touch it
-    if (data.rpe !== null) result.rated++;
+    if (data.rpe !== null && entry.id !== half?.id) result.rated++;
     return true;
   }
 
@@ -514,12 +599,17 @@ export async function runBatchImport(picked: readonly PickedFile[], deps: BatchD
         if (isConnection(error)) {
           const failure = { name: item.name, code: "CONNECTION" };
           lost.push(failure);
-          result.unreadable.push(failure);
-          if (lost.length >= MAX_CONNECTION_FAILURES) {
+          if (item.again) result.unreadable.push(failure);
+          if (lost.length >= (error instanceof ConnectionError && error.answered ? MAX_SERVER_ERRORS : MAX_LOST)) {
             // The network is gone, so these files are not bad: they wait for the next run with all the others.
             result.unreadable = result.unreadable.filter((f) => !lost.includes(f));
             result.stopped ??= "connection";
             return;
+          }
+          if (!item.again) {
+            // The others first: files the server cannot cope with must not keep the rest of the history out.
+            queue.push({ ...item, again: true });
+            continue;
           }
         } else if (error instanceof ActivityParseError && error.code === "NOT_ACTIVITY") result.skipped++;
         else result.unreadable.push({ name: item.name, code: failureCode(error) });

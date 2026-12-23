@@ -1,9 +1,10 @@
 import { deflateRawSync, gunzipSync, gzipSync, inflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import type { ActivityImport, ParsedActivity } from "@wydolni/core/activity-model";
-import { ActivityParseError } from "@wydolni/core/activity-model";
+import { ActivityParseError, prepareImport } from "@wydolni/core/activity-model";
 import { ZipError, crc32 } from "@wydolni/core/activity-zip";
-import type { ActivitiesRepo, ActivityRow } from "@wydolni/data/activities";
+import { createActivitiesRepo, type ActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
+import { memoryStore } from "@wydolni/data/store";
 import { AccountDataError } from "@wydolni/data/supabase";
 import { ConnectionError, RateLimitedError, pickedFromBytes, runBatchImport, unwrapGzip, zipErrorCode, type BatchDeps, type BatchProgress, type ImportInput, type PickedFile } from "./batch-import";
 
@@ -84,6 +85,8 @@ function fakeRepo(existing: Partial<ActivityRow>[] = []) {
       again.push(data);
       return repo.addImported(data);
     }) as unknown as ActivitiesRepo["addImportedAgain"],
+    completeImport: (async (id: string) => ({ activity: { id }, stream: {} })) as unknown as ActivitiesRepo["completeImport"],
+    mergeUnfinished: async () => {},
     update: (async (id: string, patch: Record<string, unknown>) => void updates.push({ id, patch })) as unknown as ActivitiesRepo["update"],
   };
   return { repo, saved, again, updates };
@@ -265,7 +268,7 @@ describe("runBatchImport", () => {
     ];
     const out = await runBatchImport(files, d);
     expect(parsedNames).toEqual(["unknown.fit"]);
-    expect(out).toMatchObject({ added: [], skipped: 2, duplicates: 1, unreadable: [], filled: [{ id: "old", fields: ["rpe"] }] });
+    expect(out).toMatchObject({ added: [], skipped: 2, duplicates: 1, unreadable: [], filled: [{ id: "old", values: { rpe: 6 } }] });
     expect(saved).toEqual([]);
   });
 
@@ -292,7 +295,7 @@ describe("runBatchImport", () => {
     const files = [pickedFromBytes("1.gpx", act("2026-12-01T07:00:00Z", 8000)), pickedFromBytes("2.gpx", act("2026-12-02T07:00:00Z", 8000))];
     const out = await runBatchImport(files, d);
     expect(updates).toEqual([{ id: "blank", patch: { title: "Ze Stravy" } }]);
-    expect(out).toMatchObject({ added: [], duplicates: 2, filled: [{ id: "blank", fields: ["title"] }] });
+    expect(out).toMatchObject({ added: [], duplicates: 2, filled: [{ id: "blank", values: { title: "Ze Stravy" } }] });
   });
 
   it("two copies handled at the same time are saved once", async () => {
@@ -323,16 +326,83 @@ describe("runBatchImport", () => {
       return fake;
     };
 
-    it("a workout left without its samples by the last import is replaced, not taken for a duplicate", async () => {
-      const { repo, again, saved } = fakeRepo([
-        { id: "half", source: "gpx", started_at: "2026-12-01T07:00:00Z", distance_m: 5000 },
-        { id: "whole", source: "gpx", started_at: "2026-12-02T07:00:00Z", distance_m: 5000 },
-      ]);
-      repo.unfinishedImports = async () => ["half"];
-      const out = await runBatchImport(files.slice(0, 2), deps(repo).d);
-      expect(out).toMatchObject({ added: ["id1"], duplicates: 1 });
-      expect(again.map((a) => a.startedAt)).toEqual(["2026-12-01T07:00:00Z"]);
-      expect(saved).toHaveLength(1);
+    /** The real repository on a device store; `cut` = a workout saved without its samples. */
+    async function journal() {
+      const repo = createActivitiesRepo(memoryStore());
+      const run = (startedAt: string, distance: number, name = "run.gpx", extra: Partial<BatchDeps> = {}) => runBatchImport([pickedFromBytes(name, act(startedAt, distance))], deps(repo, extra).d);
+      const cut = async (startedAt: string, distance: number) => {
+        const [id] = (await run(startedAt, distance)).added;
+        await repo.streams.removeIn("activity_id", [id!]);
+        return id!;
+      };
+      return { repo, run, cut };
+    }
+
+    it("a workout left without its samples is completed by another copy of the same run (+2 s, +1 %)", async () => {
+      const { repo, run, cut } = await journal();
+      const id = await cut("2026-12-01T07:00:00Z", 10_000);
+      await repo.update(id, { title: "Moja nazwa", notes: "wiatr" });
+      const other = await run("2026-12-01T07:00:02Z", 10_100);
+      expect(other).toMatchObject({ added: [], completed: [id], duplicates: 0 });
+      expect(await repo.list()).toMatchObject([{ id, title: "Moja nazwa", notes: "wiatr", distance_m: 10_100 }]);
+      expect(await repo.getStream(id)).not.toBeNull();
+      expect(await run("2026-12-01T07:00:00Z", 10_000)).toMatchObject({ added: [], completed: [], duplicates: 1 });
+      expect(await repo.list()).toHaveLength(1);
+    });
+
+    it("an unfinished copy next to a whole one goes away, and its title is kept", async () => {
+      const { repo, run, cut } = await journal();
+      const half = await cut("2026-12-01T07:00:00Z", 10_000);
+      await repo.update(half, { title: "Moja nazwa" });
+      const { activity: whole } = await repo.addImported(prepareImport(parsedFrom({ name: "x.gpx", bytes: act("2026-12-01T07:00:02Z", 10_100) })));
+      expect(await run("2026-12-01T07:00:00Z", 10_000)).toMatchObject({ added: [], completed: [], duplicates: 1 });
+      expect(await repo.list()).toMatchObject([{ id: whole.id, title: "Moja nazwa" }]);
+    });
+
+    it("an old unfinished workout is found among many newer ones", async () => {
+      const { repo, run, cut } = await journal();
+      const id = await cut("2026-10-01T07:00:00Z", 10_000);
+      for (let day = 1; day <= 25; day++) await run(`2026-11-${String(day).padStart(2, "0")}T07:00:00Z`, 8000);
+      expect(await run("2026-10-01T07:00:00Z", 10_000)).toMatchObject({ completed: [id], duplicates: 0 });
+      expect(await repo.unfinishedImports()).toEqual([]);
+    });
+
+    it("a workout whose samples were lost in this very import is completed by the next copy in it", async () => {
+      const { repo } = await journal();
+      const insert = repo.streams.insert;
+      const remove = repo.activities.remove;
+      let offline = true;
+      repo.streams.insert = (row) => (offline ? Promise.reject(dbError("")) : insert(row));
+      repo.activities.remove = (id) => (offline ? Promise.reject(dbError("")) : remove(id));
+      const copies = [pickedFromBytes("garmin.gpx", act("2026-12-01T07:00:00Z", 10_000)), pickedFromBytes("strava.gpx", act("2026-12-01T07:00:02Z", 10_100))];
+      const { d } = deps(repo, {
+        parse: async (input) => {
+          if (input.name === "strava.gpx") offline = false;
+          return parsedFrom(input);
+        },
+      });
+      const out = await runBatchImport(copies, d);
+      expect(out).toMatchObject({ stopped: null, unreadable: [], duplicates: 1 });
+      expect(await repo.list()).toHaveLength(1);
+      expect(await repo.unfinishedImports()).toEqual([]);
+    });
+
+    it.each([false, true])("files that never get through do not keep new ones out (server answered: %s)", async (answered) => {
+      const { repo } = await journal();
+      const parse = async (input: { name: string; bytes: Uint8Array }) => {
+        if (input.name.startsWith("bad")) throw new ConnectionError(answered);
+        return parsedFrom(input);
+      };
+      const day = (n: number) => act(`2026-12-0${n}T07:00:00Z`, 5000);
+      const bad = [1, 2, 3].map((n) => pickedFromBytes(`bad${n}.gpx`, day(n)));
+      const first = [...bad, ...[4, 5, 6].map((n) => pickedFromBytes(`${n}.gpx`, day(n)))];
+      const failed = ["bad1.gpx", "bad2.gpx", "bad3.gpx"].map((name) => ({ name, code: "CONNECTION" }));
+      const one = await runBatchImport(first, deps(repo, { parse }).d);
+      expect(one).toMatchObject({ stopped: null, unreadable: failed });
+      expect(one.added).toHaveLength(3);
+      const two = await runBatchImport([...first, pickedFromBytes("7.gpx", day(7)), pickedFromBytes("8.gpx", day(8))], deps(repo, { parse }).d);
+      expect(two).toMatchObject({ stopped: null, duplicates: 3, unreadable: failed });
+      expect(two.added).toHaveLength(2);
     });
 
     it("a refused row is one bad file, the rest goes on", async () => {
@@ -363,7 +433,7 @@ describe("runBatchImport", () => {
     it("files skipped without the network do not hide an outage", async () => {
       const { repo } = failing(dbError(""), Infinity);
       const mixed = files.flatMap((f, i) => [f, pickedFromBytes(`${i}-monitoring.gpx`, fit({ type: 32 }))]);
-      expect(await runBatchImport(mixed, deps(repo).d)).toMatchObject({ stopped: "connection", unreadable: [], skipped: 2 });
+      expect(await runBatchImport(mixed, deps(repo).d)).toMatchObject({ stopped: "connection", unreadable: [], skipped: 5 });
     });
 
     it("a server that cannot be reached stops the import too", async () => {

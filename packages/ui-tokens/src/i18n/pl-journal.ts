@@ -97,6 +97,12 @@ export const plJournal = {
         many: "Uzupełniliśmy nazwę lub ocenę wysiłku w {count} wcześniejszych treningach.",
         other: "Uzupełniliśmy nazwę lub ocenę wysiłku w {count} wcześniejszych treningach.",
       },
+      completed: {
+        one: "Dokończyliśmy {count} trening, który przerwany import zapisał bez wykresów i okrążeń.",
+        few: "Dokończyliśmy {count} treningi, które przerwany import zapisał bez wykresów i okrążeń.",
+        many: "Dokończyliśmy {count} treningów, które przerwany import zapisał bez wykresów i okrążeń.",
+        other: "Dokończyliśmy {count} treningu, które przerwany import zapisał bez wykresów i okrążeń.",
+      },
       skipped: {
         one: "Pominęliśmy {count} plik bez treningu (np. dane dobowe z zegarka).",
         few: "Pominęliśmy {count} pliki bez treningu (np. dane dobowe z zegarka).",
@@ -116,6 +122,7 @@ export const plJournal = {
       },
       undo: "Cofnij import",
       undone: "Cofnięto import — usunięto z dziennika: {count}.",
+      undoneFilled: "Cofnięto import — usunęliśmy uzupełnione nazwy i oceny wysiłku.",
       failures: "Pliki, których nie udało się wczytać ({count})",
       waiting: "Czekam na limit serwera… (wznowienie za {seconds} s)",
       stop: "Zatrzymaj import",

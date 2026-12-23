@@ -43,15 +43,19 @@ export function GarminImportCard() {
     setState({ kind: "reading" });
     try {
       const texts: { name: string; text: string }[] = [];
+      const damaged: string[] = [];
       for (const file of files) {
         if (!/\.zip$/i.test(file.name)) texts.push({ name: file.name, text: await readText(file) });
         else {
           const [{ garminTextsFromZip }, { pickedFromFile }] = await Promise.all([import("./garmin-archive"), import("../journal/batch-import")]);
-          texts.push(...(await garminTextsFromZip(pickedFromFile(file))));
+          const archive = await garminTextsFromZip(pickedFromFile(file));
+          texts.push(...archive.texts);
+          damaged.push(...archive.unreadable);
         }
       }
       const existing = await repo.range("0000-01-01", "9999-12-31");
-      setState({ kind: "preview", ...previewGarminTexts(texts, existing) });
+      const read = previewGarminTexts(texts, existing);
+      setState({ kind: "preview", ...read, unreadable: [...damaged, ...read.unreadable] });
     } catch {
       setState({ kind: "error", message: t("settings.connections.garminImport.readError") });
     }

@@ -23,10 +23,10 @@ async function parseFitOnServer(input: ImportInput): Promise<ParsedActivity> {
     // Limit serwera (FIT: 200 na minutę na konto, 20 bez logowania): import wielu plików czeka tyle, ile każe nagłówek Retry-After.
     if (res.status === 429) throw new RateLimitedError(retryAfterSeconds(res.headers.get("Retry-After"), Date.now()));
     if (isTooBigForServer(res)) throw new ActivityParseError("SERVER_TOO_BIG");
-    if (res.status >= 500) throw new ConnectionError();
+    if (res.status >= 500) throw new ConnectionError(true);
     body = (await res.json()) as ParsedActivity | { error: ActivityParseErrorCode };
   } catch (error) {
-    if (error instanceof RateLimitedError || error instanceof ActivityParseError) throw error;
+    if (error instanceof RateLimitedError || error instanceof ActivityParseError || error instanceof ConnectionError) throw error;
     throw new ConnectionError();
   }
   if ("error" in body) throw new ActivityParseError(body.error);
