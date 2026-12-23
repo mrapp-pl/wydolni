@@ -48,7 +48,8 @@ describe("mobile accessibility guards", () => {
     const screen = readFileSync(join(ROOT, "components/ui/Screen.tsx"), "utf8");
     const dismiss = screen.indexOf("keyboardDismissMode=");
     expect(dismiss).toBeGreaterThan(-1);
-    expect(screen).toContain('Platform.OS === "ios" ? "interactive" : "on-drag"');
+    // phones only: on the web build RN-web would blur the focused field on every scroll (#2244)
+    expect(screen).toContain('Platform.OS === "ios" ? "interactive" : Platform.OS === "android" ? "on-drag" : "none"');
     // `{...props}` comes after the default, so a prop on <Screen> wins.
     expect(screen.indexOf("{...props}")).toBeGreaterThan(dismiss);
   });

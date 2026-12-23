@@ -9,6 +9,7 @@ import { matchRaceActivity, raceBlockStart, RACE_BLOCK_WEEKS } from "@wydolni/co
 import { summarizeShoes, type ShoeSummary } from "@wydolni/core/shoes";
 import { createActivitiesRepo, type ActivityRow } from "./activities";
 import type { CollectionOptions } from "./collection";
+import { createConsentsRepo } from "./consents";
 import { createFuelRepo, type FuelProductRow } from "./fuel";
 import { createPlanRepo, type PlanDayRow } from "./plan";
 import { createRacesRepo, raceKm, readPacing, type RacePacingData, type RaceResultRow, type RaceRow } from "./races";
@@ -40,6 +41,8 @@ export interface RaceHubData {
   samples: ActivitySample[] | null;
   /** ostatnia masa ciała z regeneracji (do fuelingu), jeśli wpisana w ostatnich 60 dniach */
   latestWeightKg: number | null;
+  /** noce z ostatnich 60 dni (dzień przebudzenia) do `raceWeekSleep`; puste bez zgody na dane o zdrowiu */
+  sleepNights: { day: string; sleepHours: number }[];
   /** biegi z ostatnich 6 tygodni (wejście dla `longRunReadiness`; filtrowanie długich i Stravy robi core) */
   recentRuns: LongRunInput[];
   /** lekcje z wcześniejszych startów (najnowsze pierwsze) */
@@ -59,7 +62,7 @@ export async function loadRaceHub(store: KeyValueStore, raceId: string, today: s
   const wellness = createWellnessRepo(store, options);
   const from = raceBlockStart(race.race_date, today, BLOCK_WINDOW_WEEKS);
 
-  const [races, results, history, products, ownProducts, shoes, planDays, executed, allActivities, weights] = await Promise.all([
+  const [races, results, history, products, ownProducts, shoes, planDays, executed, allActivities, weights, healthGranted] = await Promise.all([
     racesRepo.list(),
     racesRepo.allResults(),
     racesRepo.calibrationHistory(),
@@ -70,6 +73,7 @@ export async function loadRaceHub(store: KeyValueStore, raceId: string, today: s
     plan.executed(from, addDays(race.race_date, -1)),
     activities.list(),
     wellness.range(addDays(today, -60), today),
+    createConsentsRepo(store).isGranted("health_data"),
   ]);
   const result = results.find((r) => r.race_id === race.id) ?? null;
   const previousRaceDate =
@@ -107,6 +111,7 @@ export async function loadRaceHub(store: KeyValueStore, raceId: string, today: s
     activity,
     samples: stream?.samples ?? null,
     latestWeightKg: latest?.weight_kg ?? null,
+    sleepNights: healthGranted ? weights.flatMap((w) => (w.sleep_minutes ? [{ day: w.day, sleepHours: w.sleep_minutes / 60 }] : [])) : [],
     recentRuns: allActivities.flatMap((a) =>
       a.distance_m && a.duration_s
         ? [{ date: a.local_date, distanceKm: a.distance_m / 1000, durationS: a.duration_s, elapsedS: a.elapsed_s, sport: a.sport, source: a.source, elevationGainM: a.elevation_gain_m }]

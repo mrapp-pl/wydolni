@@ -45,7 +45,7 @@ describe("MealsCard quick templates", () => {
     expect(buttons).toHaveLength(QUICK_TEMPLATE_LIMIT);
 
     await act(async () => buttons[0]!.click());
-    expect(applyTemplateTracked).toHaveBeenCalledWith("t1", "2026-12-08");
+    expect(applyTemplateTracked).toHaveBeenCalledWith("t1", "2026-12-08", null, 1, null);
     expect(onSaved).toHaveBeenCalledTimes(1);
     expect(host.textContent).toContain(t("nutrition.add.templateAdded", { name: "Szablon 1" }));
 

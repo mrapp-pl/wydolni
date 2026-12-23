@@ -7,6 +7,7 @@ import { raceGoalCards } from "@wydolni/core/race-goal-cards";
 import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
 import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
 import { raceTaperCard } from "@wydolni/core/taper";
+import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration } from "@wydolni/core/time";
 import { courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
 import { loadRaceHub } from "@wydolni/data/race-hub";
@@ -28,7 +29,7 @@ import { CourseCard } from "./CourseCard";
 import { FuelCard } from "./FuelCard";
 import { downloadCalendar } from "./ical";
 import { productName } from "./labels";
-import { AfterRaceSplits, BlockCard, GoalCheckCard, LessonsCard, PacingCard, RaceDayCard, ReadinessCard, ShoesCard, TaperCard } from "./sections";
+import { AfterRaceSplits, BlockCard, GoalCheckCard, LessonsCard, PacingCard, RaceDayCard, RaceSleepCard, ReadinessCard, ShoesCard, TaperCard } from "./sections";
 import { Notice } from "@/components/ui/Notice";
 
 async function load(id: string, today: string) {
@@ -82,6 +83,7 @@ export function RaceHub({ id }: { id: string }) {
     executedKm: hub.executedKm,
     previousRaceDate: hub.previousRaceDate,
   });
+  const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   // Marathon: "dress rehearsal"; other distances up to 25 km: "is the goal realistic?" (gate in core, shared with the phone).
   const { readiness, goalCheck: goalCheckResult } = raceGoalCards({
@@ -240,6 +242,8 @@ export function RaceHub({ id }: { id: string }) {
         onChanged={reload}
         vsTraining={finished || days < 0 ? null : courseVsTrainingClimb({ distanceKm: km, gainM: pacing.elevationGainM }, hub.recentRuns, today)}
       />
+
+      {sleep ? <RaceSleepCard sleep={sleep} /> : null}
 
       {strategy.pacing ? <PacingCard plan={strategy.pacing} /> : null}
 

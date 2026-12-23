@@ -2514,6 +2514,14 @@ export type Database = {
       }
     }
     Views: {
+      linked_profiles: {
+        Row: {
+          display_name: string | null
+          id: string | null
+          level: Database["public"]["Enums"]["athlete_level"] | null
+        }
+        Relationships: []
+      }
       public_ideas: {
         Row: {
           body: string | null

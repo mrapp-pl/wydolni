@@ -18,6 +18,8 @@ export function targetReasonLine(r: TargetReason): string {
       return r.runKcal > 0 ? t("nutrition.target.why.energy", { tdee: fmt(r.tdeeKcal, 0), run: fmt(r.runKcal, 0) }) : t("nutrition.target.why.energyNoRun", { tdee: fmt(r.tdeeKcal, 0) });
     case "run":
       return t(`nutrition.target.why.run.${r.source}`, { km: fmt(r.km, 1) });
+    case "strength":
+      return t(r.planned ? "nutrition.target.why.strength.planned" : "nutrition.target.why.strength.logged", { minutes: fmt(r.minutes, 0), kcal: fmt(r.kcal, 0) });
     case "dayKind":
       return t(`nutrition.target.why.dayKind.${r.source}`, { kind: t(`nutrition.dayKind.${r.kind}`).toLowerCase() });
     case "deficit":

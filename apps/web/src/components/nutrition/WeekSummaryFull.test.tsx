@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeeklyNutritionSummary } from "@wydolni/core/nutrition-week";
+import type { WeekSummaryResult } from "@wydolni/data/nutrition-week-load";
 import { WeekPendingLine, WeekSummaryFull } from "./WeekSummaryCard";
 
 const summary: WeeklyNutritionSummary = {
@@ -44,6 +45,17 @@ describe("week summary print", () => {
     expect(renderToStaticMarkup(<WeekSummaryFull s={{ ...summary, energyLeft: left }} current={null} />)).toMatch(/zostało 5\s?000 kcal \(zapisane dni: 4 z 7\)/);
     const over = { ...left, eatenKcal: 14600, leftKcal: -600 };
     expect(renderToStaticMarkup(<WeekSummaryFull s={{ ...summary, energyLeft: over }} current={null} />)).toContain("o 600 kcal więcej niż tygodniowy cel");
+  });
+});
+
+describe("carbs by day type (#2241)", () => {
+  const current = { fuel: [], strengthFuel: [], observations: [], carbsByDayType: { hardDays: 2, otherDays: 3, hardGPerKg: 5.8, otherGPerKg: 3.9 } } as unknown as WeekSummaryResult;
+  const text = "5,8 g/kg w dni mocnych treningów, 3,9 g/kg w pozostałe (2 i 3 dni";
+  it("is shown on the user's own card", () => {
+    expect(renderToStaticMarkup(<WeekSummaryFull s={summary} current={current} own />)).toContain(text);
+  });
+  it("is hidden by default, as in the coach hub", () => {
+    expect(renderToStaticMarkup(<WeekSummaryFull s={summary} current={current} />)).not.toContain("w dni mocnych treningów");
   });
 });
 

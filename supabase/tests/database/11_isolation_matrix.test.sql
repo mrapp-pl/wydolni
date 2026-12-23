@@ -190,8 +190,8 @@ select set_eq($$ select tbl from pg_temp.visible(current_setting('tests.a')::uui
         'athlete_zones', 'wellness_days', 'comments'],
   'trener z pełnym zakresem: tylko trening, starty, strefy, regeneracja i wątek aktywności');
 select set_eq($$ select tbl || ':' || op from pg_temp.writable(current_setting('tests.a')::uuid) where n > 0 $$,
-  array['coach_links:update', 'plan_days:update', 'plan_days:delete'],
-  'trener z pełnym zakresem: zmienia i usuwa tylko plan (oraz odwołuje swoje zaproszenie)');
+  array['coach_links:update', 'plan_days:update'],
+  'trener z pełnym zakresem: zmienia tylko plan, nie usuwa dnia startu (oraz odwołuje swoje zaproszenie)');
 select is((select count(*)::int from public.coach_links), 1, 'trener nie widzi zaproszeń innych trenerów biegacza');
 select lives_ok(
   format('insert into public.athlete_zones (user_id, valid_from, source, hr_max) values (%L, current_date, %L, 188)',

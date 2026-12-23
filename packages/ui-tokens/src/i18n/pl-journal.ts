@@ -18,11 +18,19 @@ export const plJournal = {
     searchPlaceholder: "np. zawody, kontuzja, trasa",
     searchClear: "Wyczyść wyszukiwanie",
     empty: "Zmień sport, okres albo szukaną frazę, żeby zobaczyć treningi.",
+    /** Hilly terrain (#2221); the threshold comes from core. */
+    hilly: "Pagórkowate (od {min} m/km)",
+    emptyHilly: "Pagórkowate są treningi, które mają co najmniej {min} m w górę na kilometr. Liczą się tylko te z zapisanym przewyższeniem. Zegarek bez barometru podaje je w przybliżeniu.",
     shown: { one: "Pokazano {count} trening.", few: "Pokazano {count} treningi.", many: "Pokazano {count} treningów.", other: "Pokazano {count} treningu." },
   },
   week: {
     label: "{from} – {to}",
     total: "{km} km · {time}",
+    /** Weekly climb (#2211). "min." when some outdoor training has no height data. */
+    climb: "↗ {m}\u00a0m",
+    climbPartial: "↗ min. {m}\u00a0m",
+    climbSpoken: "{m} m w górę",
+    climbPartialSpoken: "co najmniej {m} m w górę, część treningów nie ma zapisanej wysokości",
     current: "Ten tydzień",
     showEarlier: "Pokaż wcześniejsze tygodnie",
     revealed: { one: "Pokazano jeszcze {count} wcześniejszy tydzień.", few: "Pokazano jeszcze {count} wcześniejsze tygodnie.", many: "Pokazano jeszcze {count} wcześniejszych tygodni.", other: "Pokazano jeszcze {count} wcześniejszego tygodnia." },
@@ -191,6 +199,9 @@ export const plJournal = {
     avgHr: "Tętno śr.",
     maxHr: "Tętno maks.",
     elevation: "Przewyższenie",
+    /** Under the elevation gain (#2218); the second one when it clearly differs from similar runs (#2227). */
+    climbPerKm: "{m}\u00a0m w górę na km",
+    climbVsUsual: "{m}\u00a0m w górę na km, na podobnym dystansie zwykle ok.\u00a0{usual}",
     cadence: "Kadencja",
     power: "Moc",
     elapsed: "Czas całkowity",

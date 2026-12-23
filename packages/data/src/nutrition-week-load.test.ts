@@ -4,6 +4,7 @@ import { createActivitiesRepo } from "./activities";
 import { createNutritionRepo } from "./nutrition";
 import { loadWeekSummary } from "./nutrition-week-load";
 import { memoryStore } from "./store";
+import { createStrengthRepo } from "./strength";
 
 const input = (day: string) => ({ day, settings: null, profile: null, planDays: null, wellness: [], week: null, goalFrom: null });
 
@@ -92,7 +93,7 @@ describe("meal time field (#2199)", () => {
     expect((await loadWeekSummary(plain, memoryStore(), input("2026-11-05"), false)).eatingWindow).toBeNull();
   });
 
-  it("an edit without a time keeps the stored one, an edit with a time or null changes it; copies carry no time", async () => {
+  it("an edit without a time keeps the stored one, an edit with a time or null changes it; copies keep the clock time (#2208)", async () => {
     const repo = createNutritionRepo(memoryStore());
     const day = "2026-11-02";
     const eaten = mealTimeToIso(day, "07:30");
@@ -105,7 +106,7 @@ describe("meal time field (#2199)", () => {
     expect((await repo.mealsForDay(day))[0]!.eaten_at).toBeNull();
     await repo.updateMeal(meal.id, { day, meal_type: "breakfast", name: "Owsianka", kcal: 500, eaten_at: eaten });
     await repo.copyMeals(day, "2026-11-03");
-    expect((await repo.mealsForDay("2026-11-03"))[0]!.eaten_at).toBeNull();
+    expect((await repo.mealsForDay("2026-11-03"))[0]!.eaten_at).toBe(mealTimeToIso("2026-11-03", "07:30"));
   });
 });
 
@@ -127,6 +128,18 @@ describe("protein on strength days (#2104)", () => {
     const r = await loadWeekSummary(repo, store, data, false, { strength: true });
     expect(r.fuel).toEqual([]);
     expect(r.strengthFuel).toMatchObject([{ day: "2026-11-03", status: "low", protein: { loggedG: 40 } }]);
+  });
+
+  it("a session only planned for the day is not a strength day", async () => {
+    const { store, repo, data } = await week();
+    await repo.addMeal({ day: "2026-11-04", meal_type: "lunch", name: "Obiad", kcal: 1500, protein_g: 40, carbs_g: 200, fat_g: 40 });
+    const strength = createStrengthRepo(store);
+    const program = await strength.createProgram({ title: "Siła", weeks: 1 });
+    const session = await strength.addSession(program.id, 1, "A");
+    await strength.addPrescription(session.id, { exercise: "hip thrust", reps_text: "8", sets: 2 });
+    await strength.updateSession(session.id, { planned_on: "2026-11-04" });
+    const r = await loadWeekSummary(repo, store, data, false, { strength: true });
+    expect(r.strengthFuel.map((row) => row.day)).toEqual(["2026-11-03"]);
   });
 
   it("has none by default, so neither the module being off nor the coach hub shows strength days", async () => {

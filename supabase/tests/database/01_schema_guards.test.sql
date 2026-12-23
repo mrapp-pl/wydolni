@@ -16,7 +16,8 @@ select tables_are('public', array[
 ], 'lista tabel public jest znana (nowa tabela = polityki + test)');
 
 select views_are('public', array[
-  'public_profiles', 'public_races', 'public_race_results', 'public_shoes', 'public_post_comments', 'public_ideas'
+  'public_profiles', 'public_races', 'public_race_results', 'public_shoes', 'public_post_comments', 'public_ideas',
+  'linked_profiles'
 ], 'tylko znane widoki publiczne');
 
 select is_empty($$

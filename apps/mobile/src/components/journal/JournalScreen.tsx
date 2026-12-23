@@ -5,6 +5,7 @@ import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { todayLocal } from "@wydolni/core/calendar";
+import { climbTotal, HILLY_MIN_CLIMB_PER_KM, isHilly, type ClimbRow } from "@wydolni/core/climb";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -26,13 +27,33 @@ import { useToast } from "@/components/ui/Toast";
 import { useStorageNote } from "@/lib/account";
 import { usePendingDelete } from "@/lib/usePendingDelete";
 import { useAppTheme } from "@/theme";
-import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
+import { activityTitle, durationText, formatDecimal, kmText, paceText, shortDate, weekLabel } from "./format";
 import { pickAndImport, type ConfirmMerge, type ImportResult } from "./importFile";
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ManualForm } from "./ManualForm";
 import { useActivities } from "./useJournal";
 
 const WEEKS_PER_PAGE = 8;
+
+/** Weekly climb for the week header (#2211); null when no training of the week has height data. */
+function weekClimb(items: readonly ClimbRow[]): { text: string; spoken: string } | null {
+  const climb = climbTotal(items);
+  if (!climb) return null;
+  const m = formatDecimal(climb.gainM, 0);
+  return climb.partial
+    ? { text: t("journal.week.climbPartial", { m }), spoken: t("journal.week.climbPartialSpoken", { m }) }
+    : { text: t("journal.week.climb", { m }), spoken: t("journal.week.climbSpoken", { m }) };
+}
+
+function WeekTotals({ week }: { week: { distanceM: number; durationS: number; count: number; items: readonly ClimbRow[] } }) {
+  const climb = weekClimb(week.items);
+  const base = `${t("journal.week.total", { km: kmText(week.distanceM) ?? "0", time: durationText(week.durationS) ?? "0:00" })} · ${tp("journal.workouts", week.count)}`;
+  return (
+    <AppText variant="caption" tone="muted" accessibilityLabel={climb ? `${base} · ${climb.spoken}` : undefined}>
+      {climb ? `${base} · ${climb.text}` : base}
+    </AppText>
+  );
+}
 
 function ActivityItem({ a, onPress }: { a: ActivityRow; onPress: () => void }) {
   const { c } = useAppTheme();
@@ -121,13 +142,16 @@ export function JournalScreen() {
   const [query, setQuery] = useState("");
   const [sport, setSport] = useState<ActivitySport | null>(null);
   const [period, setPeriod] = useState<JournalPeriod>("all");
-  const filterActive = sport !== null || period !== "all" || journalQuery(query) !== null;
+  const [hilly, setHilly] = useState(false);
+  const filterActive = sport !== null || period !== "all" || hilly || journalQuery(query) !== null;
   const matching = useMemo(
-    () => (visibleRows ? filterActivities(visibleRows, { sports: sport ? [sport] : [], query, ...periodRange(period, todayLocal()) }) : null),
-    [visibleRows, query, sport, period],
+    () => (visibleRows ? filterActivities(visibleRows, { sports: sport ? [sport] : [], query, hilly, ...periodRange(period, todayLocal()) }) : null),
+    [visibleRows, query, sport, period, hilly],
   );
   const sports = useMemo(() => sportsInRows(visibleRows ?? []), [visibleRows]);
+  const anyHilly = useMemo(() => (visibleRows ?? []).some(isHilly), [visibleRows]);
   const clearFilter = () => {
+    setHilly(false);
     setSport(null);
     setPeriod("all");
     setQuery("");
@@ -250,6 +274,18 @@ export function JournalScreen() {
               setVisibleWeeks(WEEKS_PER_PAGE);
             }}
           />
+          {anyHilly ? (
+            <View style={{ flexDirection: "row" }}>
+              <FilterChip
+                label={t("journal.filter.hilly", { min: HILLY_MIN_CLIMB_PER_KM })}
+                selected={hilly}
+                onPress={() => {
+                  setHilly(!hilly);
+                  setVisibleWeeks(WEEKS_PER_PAGE);
+                }}
+              />
+            </View>
+          ) : null}
           {filterActive ? (
             <View accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
               <AppText variant="caption" tone="muted">
@@ -261,7 +297,7 @@ export function JournalScreen() {
         </View>
         {filterActive && matching?.length === 0 ? (
           <Card>
-            <EmptyState variant="page" title={t("journal.filter.emptyTitle")} icon="journal" text={t("journal.filter.empty")} action={<Button label={t("journal.filter.clear")} variant="secondary" onPress={clearFilter} />} />
+            <EmptyState variant="page" title={t("journal.filter.emptyTitle")} icon="journal" text={hilly ? t("journal.filter.emptyHilly", { min: HILLY_MIN_CLIMB_PER_KM }) : t("journal.filter.empty")} action={<Button label={t("journal.filter.clear")} variant="secondary" onPress={clearFilter} />} />
           </Card>
         ) : null}
         {weeks.map((week) => (
@@ -281,10 +317,7 @@ export function JournalScreen() {
               <AppText variant="label" accessibilityRole="header">
                 {week.weekStart === thisWeek ? t("journal.week.current") : weekLabel(week.weekStart, week.weekEnd)}
               </AppText>
-              <AppText variant="caption" tone="muted">
-                {t("journal.week.total", { km: kmText(week.distanceM) ?? "0", time: durationText(week.durationS) ?? "0:00" })} ·{" "}
-                {tp("journal.workouts", week.count)}
-              </AppText>
+              <WeekTotals week={week} />
             </View>
             {week.items.map((a, i) => (
               <View key={a.id} style={i ? { borderTopWidth: borderWidth.hairline, borderTopColor: c.line } : undefined}>

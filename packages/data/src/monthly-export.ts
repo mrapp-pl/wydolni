@@ -3,6 +3,7 @@
 // (nazwy arkuszy, kolumn, typów) podaje aplikacja z plików tłumaczeń — warstwa danych nie ma tekstów UI.
 // Plik powstaje na urządzeniu; nic nie jest wysyłane.
 
+import { mealTimeInputOf } from "@wydolni/core/eating-window";
 import { isBeforeQualityMeal, dayQuality, dayScore } from "@wydolni/core/meal-score";
 import { round1 } from "@wydolni/core/round";
 import { mealTotals, type DayKind } from "@wydolni/core/meals";
@@ -26,6 +27,7 @@ export type ExportSheet = (typeof EXPORT_SHEETS)[number];
 export const EXPORT_COLUMNS = [
   "date",
   "meal",
+  "mealTime",
   "name",
   "amount",
   "grams",
@@ -193,7 +195,16 @@ export async function monthlyExportSheets(
     });
 
   // --- 1. Dziennik kalorii (wpis po wpisie, ocena posiłku = cała pora dnia) --------------
-  const monthMeals = meals.filter((m) => inMonth(m.day)).sort((a, b) => a.day.localeCompare(b.day) || MEAL_TYPES.indexOf(a.meal_type) - MEAL_TYPES.indexOf(b.meal_type));
+  // Within a day and meal type: meals with an eating time (#2205) by time, then the untimed ones in their saved order.
+  const timeOf = (m: Meal) => mealTimeInputOf(m.day, m.eaten_at);
+  const byTime = (a: Meal, b: Meal) => {
+    const ta = timeOf(a);
+    const tb = timeOf(b);
+    return ta === tb ? 0 : ta === "" ? 1 : tb === "" ? -1 : ta.localeCompare(tb);
+  };
+  const monthMeals = meals
+    .filter((m) => inMonth(m.day))
+    .sort((a, b) => a.day.localeCompare(b.day) || MEAL_TYPES.indexOf(a.meal_type) - MEAL_TYPES.indexOf(b.meal_type) || byTime(a, b));
   const kindByDay = new Map<string, DayKind>();
   const kindOf = (day: string) => {
     let k = kindByDay.get(day);
@@ -217,6 +228,7 @@ export async function monthlyExportSheets(
     columns: [
       { header: col("date"), width: 12 },
       { header: col("meal"), width: 18 },
+      { header: col("mealTime"), width: 9 },
       { header: col("name"), width: 32 },
       { header: col("amount"), width: 14 },
       { header: col("grams") },
@@ -232,6 +244,7 @@ export async function monthlyExportSheets(
     rows: monthMeals.map((m) => [
       dateCell(m.day),
       labels.mealType(m.meal_type),
+      timeOf(m) || null,
       m.name,
       m.amount_unit === "serving" || m.amount_unit === "piece"
         ? labels.amountUnit(m.amount_unit, String(m.servings ?? ""))

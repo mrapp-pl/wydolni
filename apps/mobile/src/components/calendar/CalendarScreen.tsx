@@ -31,6 +31,8 @@ import { Segmented } from "@/components/ui/Segmented";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { useModules } from "@/lib/modules";
 import { cellLabel, dayLines } from "./calendarText";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -44,12 +46,13 @@ function useMonth(month: string, health: boolean | null, today: string) {
   const [version, setVersion] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
+  const strengthOn = isModuleOn(useModules().modules, "strength");
   // Reload whenever the tab gets focus again (a meal may have been logged on another tab).
   useFocusEffect(useCallback(() => setVersion((v) => v + 1), []));
   useEffect(() => {
     if (health === null) return;
     let cancelled = false;
-    loadMonth(repos, month, health, today).then(
+    loadMonth(repos, month, health, today, strengthOn).then(
       (data) => {
         if (cancelled) return;
         setRefreshFailed(false);
@@ -61,13 +64,13 @@ function useMonth(month: string, health: boolean | null, today: string) {
     return () => {
       cancelled = true;
     };
-  }, [repos, month, health, today, version]);
+  }, [repos, month, health, today, version, strengthOn]);
   /** Pull-to-refresh: reloads the month; on error the old data stays and only `refreshFailed` is set. */
   const refresh = useCallback(async () => {
     if (health === null) return;
     setRefreshing(true);
     try {
-      const data = await loadMonth(repos, month, health, today);
+      const data = await loadMonth(repos, month, health, today, strengthOn);
       setRefreshFailed(false);
       setState({ month, data, failed: false, updatedAt: Date.now() });
     } catch {
@@ -75,7 +78,7 @@ function useMonth(month: string, health: boolean | null, today: string) {
     } finally {
       setRefreshing(false);
     }
-  }, [repos, month, health, today]);
+  }, [repos, month, health, today, strengthOn]);
   const current = state && state.month === month ? state : null;
   return { data: current?.data ?? null, failed: current?.failed ?? false, updatedAt: current?.updatedAt ?? null, refreshing, refreshFailed, refresh, retry: () => { setState(null); setVersion((v) => v + 1); } };
 }
