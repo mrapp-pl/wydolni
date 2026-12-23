@@ -70,7 +70,7 @@ export function todayAdvice({ readiness, session: planned, runLogged = false, lo
   const open = session === "planned";
   const lower = verdict === "easy" || verdict === "rest";
   let context: AdviceContext = session;
-  // Moving or shortening a long run needs a baseline to stand on.
+  // Moving or shortening a long run needs a baseline to stand on; the phone's `longRunDayHint` follows the same rule (tested together).
   if (open && lower && longRun && readiness?.confidence === "ok") context = "long";
   if (open && verdict === "normal" && easierPlanProposed) context = "changing";
   return {

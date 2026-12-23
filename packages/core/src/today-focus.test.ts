@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { longRunDayHint } from "./long-run-day-hint";
 import { todayActions, todayAdvice, todaySession, weighInDue, type TodayActionsInput, type TodaySession } from "./today-focus";
 
 const ok = (verdict: "easy" | "normal" | "rest") => ({ verdict, confidence: "ok" as const });
@@ -42,6 +43,15 @@ describe("todayAdvice: one voice on the screen", () => {
     expect(todayAdvice({ readiness: ok("normal"), session: "planned", longRun: true }).sentence?.context).toBe("planned");
     expect(todayAdvice({ readiness: { verdict: "easy", confidence: "low" }, session: "planned", longRun: true }).sentence?.context).toBe("planned");
     expect(todayAdvice({ readiness: ok("rest"), session: "done", longRun: true }).sentence?.context).toBe("done");
+  });
+
+  it("speaks about the long run exactly when the phone's hint does", () => {
+    for (const verdict of ["normal", "easy", "rest"] as const)
+      for (const confidence of ["ok", "low"] as const) {
+        const context = todayAdvice({ readiness: { verdict, confidence }, session: "planned", longRun: true }).sentence?.context;
+        const hint = longRunDayHint({ kind: "run", unit: "D1" }, { verdict, confidence, reasons: [] });
+        expect(context === "long").toBe(hint !== null);
+      }
   });
 
   it("mentions the coach only when the open session would change", () => {
