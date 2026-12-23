@@ -103,7 +103,7 @@ describe("trendsObservations", () => {
   it("notes a volume jump and consistency from runs only", () => {
     const runs = [run("2026-11-30", 5), run("2026-12-02", 10), run("2026-12-04", 10), run("2026-12-06", 5), run("2026-11-25", 10), run("2026-11-27", 10)];
     const found = trendsObservations({ days: [], runs, today });
-    expect(found.map((o) => o.rule)).toEqual(expect.arrayContaining(["VOLUME_UP", "CONSISTENT"]));
+    expect(found.map((o) => o.rule)).toEqual(expect.arrayContaining(["VOLUME_UP", "CONSISTENT_7D"]));
     expect(found.find((o) => o.rule === "VOLUME_UP")?.params).toMatchObject({ km: "30", prevKm: "20", pct: 50 });
   });
 

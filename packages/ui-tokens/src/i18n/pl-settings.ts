@@ -35,6 +35,7 @@ export const plSettings = {
       races: "Starty",
       profile: "Profil i strefy",
       nutrition: "Jedzenie",
+      strength: "Siłownia",
       shoes: "Buty",
       wellness: "Waga i regeneracja",
       goals: "Cele i nawyki",
@@ -78,7 +79,7 @@ export const plSettings = {
     },
     delete: {
       title: "Usuń dane",
-      lead: "Usuwa z tego urządzenia wszystkie dane Wydolni: dziennik, plan, starty, profil, żywienie, buty i ustawienia. Tego nie da się cofnąć — najpierw pobierz kopię.",
+      lead: "Usuwa z tego urządzenia wszystkie dane Wydolni: dziennik, plan, starty, profil, żywienie, siłownię, buty, wagę i regenerację, cele i ustawienia. Tego nie da się cofnąć — najpierw pobierz kopię.",
       action: "Usuń wszystkie dane z tego urządzenia",
       confirmLabel: "Aby potwierdzić, wpisz USUŃ",
       confirmWord: "USUŃ",

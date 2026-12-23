@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import type { ChartPoint } from "@wydolni/core/activity-analysis";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { activityChartLabel, activityChartRows } from "./chart-label";
-import { formatDecimal, formatKm, formatPace } from "./format";
+import { formatDecimal, formatKm, rate } from "./format";
 import { nextChartIndex } from "@/lib/chart-keys";
 
 // Wykres przebiegu: trzy małe panele (tempo, tętno, wysokość) na wspólnej osi dystansu — każdy ma własną skalę,
@@ -33,7 +33,7 @@ function quantile(sorted: number[], q: number): number {
   return sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))))]!;
 }
 
-function buildPanel(points: ChartPoint[], key: PanelKey): Panel | null {
+function buildPanel(points: ChartPoint[], key: PanelKey, sport: string): Panel | null {
   const values = points.map((p) => p[key]).filter((v): v is number => v !== null && Number.isFinite(v));
   if (values.length < 2) return null;
   const sorted = [...values].sort((a, b) => a - b);
@@ -43,13 +43,14 @@ function buildPanel(points: ChartPoint[], key: PanelKey): Panel | null {
   const pad = Math.max((max - min) * 0.1, key === "ele" ? 5 : key === "hr" ? 3 : 5);
   min -= pad;
   max += pad;
+  const paceAs = (v: number) => rate({ sport, duration_s: v, distance_m: 1000 });
   const labels: Record<PanelKey, string> = {
-    pace: t("journal.detail.chartPace"),
+    pace: paceAs(sorted[0]!)?.label ?? t("journal.detail.chartPace"),
     hr: t("journal.detail.chartHr"),
     ele: t("journal.detail.chartEle"),
   };
   const formats: Record<PanelKey, (v: number) => string> = {
-    pace: (v) => `${formatPace(v)}${t("journal.unitSuffix.pace")}`,
+    pace: (v) => paceAs(v)?.text ?? "",
     hr: (v) => `${Math.round(v)} ${t("journal.unitSuffix.bpm")}`,
     ele: (v) => `${Math.round(v)} ${t("journal.unitSuffix.meter")}`,
   };
@@ -86,10 +87,10 @@ function areaPath(points: ChartPoint[], panel: Panel, maxKm: number): string {
   return `${line.join("")}L${lastX},${H}L${firstX},${H}Z`;
 }
 
-export function ActivityChart({ points }: { points: ChartPoint[] }) {
+export function ActivityChart({ points, sport = "run" }: { points: ChartPoint[]; sport?: string }) {
   const [hover, setHover] = useState<number | null>(null);
   const maxKm = points[points.length - 1]?.km ?? 0;
-  const panels = (["pace", "hr", "ele"] as const).map((k) => buildPanel(points, k)).filter((p): p is Panel => p !== null);
+  const panels = (["pace", "hr", "ele"] as const).map((k) => buildPanel(points, k, sport)).filter((p): p is Panel => p !== null);
   if (!panels.length || maxKm <= 0) return <EmptyState icon="trends" text={t("journal.detail.chartEmpty")} />;
 
   const indexAt = (km: number) => {

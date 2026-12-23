@@ -4,6 +4,7 @@ import {
   downsampleSamples,
   elevationChange,
   groupByWeek,
+  weekDistance,
   haversineM,
   hideRouteNear,
   normalizeRunCadence,
@@ -212,5 +213,17 @@ describe("prepareImport", () => {
     expect(imp.totals.durationS).toBe(1800);
     expect(imp).toMatchObject({ hasGps: true, hasHr: true, hasPower: false, stepS: 5 });
     expect(imp.endpoints).not.toBeNull();
+  });
+});
+
+describe("weekDistance", () => {
+  const a = (sport: string, km: number | null) => ({ sport, distance_m: km === null ? null : km * 1000 });
+  it("a week with runs and a ride shows the running km, so it agrees with the plan and the trends", () => {
+    expect(weekDistance([a("run", 12), a("treadmill", 8), a("ride", 24.3), a("strength", null)])).toEqual({ distanceM: 20000, runsOnly: true });
+  });
+  it("a week of runs or a week without runs shows everything", () => {
+    expect(weekDistance([a("run", 12), a("strength", null)])).toEqual({ distanceM: 12000, runsOnly: false });
+    expect(weekDistance([a("ride", 40), a("walk", 5)])).toEqual({ distanceM: 45000, runsOnly: false });
+    expect(weekDistance([])).toEqual({ distanceM: 0, runsOnly: false });
   });
 });

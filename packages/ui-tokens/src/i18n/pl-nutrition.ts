@@ -61,7 +61,9 @@ export const plNutrition = {
     },
     weekEmpty: "W tym tygodniu nie ma jeszcze zapisanych posiłków. Dotknij dnia, żeby dodać pierwszy.",
     emptyAction: "Dodaj posiłek na dziś",
-    weekSummary: "Ten tydzień — zapisane dni: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
+    weekSummary: "Zapisane dni w tygodniu: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
+    /** Only today is logged so far: no closed day to average or to compare with the target. */
+    summaryToday: "Na razie zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
     weekSessions: "Zaplanowane treningi: {count}.",
     keyDay: { met: "dzień kluczowy: węglowodany w zalecanym zakresie", low: "dzień kluczowy: węglowodany poniżej zalecanego zakresu" },
     keyDayMark: { met: "W✓", low: "W↓" },
@@ -196,6 +198,8 @@ export const plNutrition = {
     runPlanHint: "W planie: {value} km.",
     needsSettings: "Uzupełnij dane do wyliczeń, żeby zobaczyć cel dnia.",
     needsWeight: "Dodaj wagę w „Waga i regeneracja” albo w danych do wyliczeń.",
+    addSettings: "Uzupełnij dane",
+    addWeight: "Wpisz wagę",
   },
   macros: {
     protein: "Białko",
@@ -599,6 +603,7 @@ export const plNutrition = {
   },
   quality: {
     title: "Jakość dnia",
+    noScoreShort: "Brak oceny",
     dayScore: "Średnia ocena posiłków",
     dayScoreValue: "{value}/10",
     noteTitle: "Jak liczymy ocenę",
@@ -704,6 +709,7 @@ export const plNutrition = {
       VOLUME_UP: "Biegowych km o {pct}% więcej niż tydzień wcześniej ({km} km wobec {prevKm} km)",
       VOLUME_DOWN: "Biegowych km o {pct}% mniej niż tydzień wcześniej ({km} km wobec {prevKm} km)",
       CONSISTENT: "Dni z bieganiem w tym tygodniu: {runs}",
+      CONSISTENT_7D: "Dni z bieganiem w ostatnich 7 dniach: {runs}",
       NUTRITION_UNDER: "Średnio o {pct}% poniżej celu kcal",
       NUTRITION_OVER: "Średnio o {pct}% powyżej celu kcal",
       NUTRITION_ON_TARGET: "Średnio blisko celu kcal",
@@ -947,6 +953,7 @@ export const plNutrition = {
   },
   settings: {
     title: "Dane do wyliczeń",
+    missing: "Do uzupełnienia",
     lead: "Potrzebne do zapotrzebowania (wzór Mifflina–St Jeora).",
     sex: "Płeć (do wzoru)",
     male: "Mężczyzna",
@@ -990,6 +997,9 @@ export const plNutrition = {
     readinessLow: "Gotowość {value}/10 — poniżej {min}/10.",
     suggestEasy: "Propozycja: zamień najbliższy akcent na easy albo odpoczynek.",
     noEntry: "Zapisz pomiary z tego dnia, żeby ocenić regenerację.",
+    summaryNone: "Brak wpisu",
+    summarySleep: "sen {h} h",
+    summarySignals: "sygnały: {count}",
     baseline: "Twoja bazowa linia: {value}.",
     baselineRhr: "tętno spoczynkowe {value}",
     baselineHrv: "HRV {value} ms",
