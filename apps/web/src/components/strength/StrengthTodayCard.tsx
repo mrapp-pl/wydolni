@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { addDays } from "@wydolni/core/calendar";
 import type { AdaptDay } from "@wydolni/core/plan-adapt";
 import { proposeStrengthMove, STRENGTH_MOVE_WINDOW_DAYS, type StrengthMoveProposal, type StrengthSessionWithItems } from "@wydolni/core/strength-adapt";
@@ -44,14 +44,34 @@ async function load(today: string) {
   return chosen ? { ...base, session: chosen.session, progress: sessionProgress(chosen.items) } : { ...base, session: null, progress: null };
 }
 
-/**
- * Pulpit: najbliższy trening siłowy (tylko z włączonym modułem siłowym). Bez planu — skrót do edytora.
- * `readiness`: dzisiejszy werdykt gotowości (tylko ze zgodą na dane o zdrowiu) — przy ciężkiej sesji dziś dodaje podpowiedź.
- */
-export function StrengthTodayCard({ readiness = null }: { readiness?: ReadinessVerdict | null }) {
+/** The strength session of the day for Today; `data` is null while loading or when strength is not part of this user's app. */
+export function useStrengthToday() {
   const on = useStrengthOn();
-  const { data, reload } = useLocalData(load, on ? "on" : "off");
-  if (!on || data === null) return null;
+  const { data, error, reload } = useLocalData(load, on ? "on" : "off");
+  const state: "planned" | "done" | "none" =
+    !on || !data?.session || data.session.plannedOn !== data.today ? "none" : data.progress?.complete ? "done" : "planned";
+  return { on, data: on ? data : null, pending: on && data === null && !error, failed: on && data === null && error, state, reload };
+}
+
+export type StrengthToday = ReturnType<typeof useStrengthToday>;
+
+type CardProps = {
+  /** Dzisiejszy werdykt gotowości (tylko ze zgodą na dane o zdrowiu) — przy ciężkiej sesji dziś dodaje podpowiedź. */
+  readiness?: ReadinessVerdict | null;
+  /** The screen's action row; it replaces the card's own "open" button when it already offers it. */
+  actions?: ReactNode;
+  ownButton?: boolean;
+};
+
+/** Pulpit: najbliższy trening siłowy (tylko z włączonym modułem siłowym). Bez planu — skrót do edytora. */
+export function StrengthTodayCard(props: CardProps) {
+  return <StrengthTodayView strength={useStrengthToday()} {...props} />;
+}
+
+/** The same card for a screen that already reads `useStrengthToday` (Today places it by the session's state). */
+export function StrengthTodayView({ strength, readiness = null, actions, ownButton = true }: CardProps & { strength: StrengthToday }) {
+  const { data, reload } = strength;
+  if (data === null) return null;
   if (data.empty) {
     return (
       <Card className="flex flex-col gap-3">
@@ -60,15 +80,26 @@ export function StrengthTodayCard({ readiness = null }: { readiness?: ReadinessV
         <div>
           <ButtonLink href="/app/trener/silowy" variant="secondary">{t("strength.athlete.emptyAction")}</ButtonLink>
         </div>
+        {actions}
       </Card>
     );
   }
   const { session, progress } = data;
   const label = session ? t("strength.athlete.sessionLabel", { week: session.week, label: session.label }) : data.title;
   const progressText = progress ? t("strength.athlete.progress", { done: progress.finished, total: progress.total }) : "";
+  // A "rest" verdict and "move it to today" would contradict each other; the proposal waits for another day.
+  const proposal = proposeStrengthMove(data.sessions, data.runPlan, data.today);
+  const missed = (
+    <MissedStrengthCard
+      sessions={data.sessions}
+      proposal={readiness === "rest" && proposal?.toDate === data.today ? null : proposal}
+      today={data.today}
+      onChanged={reload}
+    />
+  );
   return (
     <>
-      <MissedStrengthCard sessions={data.sessions} proposal={proposeStrengthMove(data.sessions, data.runPlan, data.today)} today={data.today} onChanged={reload} />
+      {actions ? null : missed}
       <Card className="flex flex-col gap-3">
         <SectionTitle>{session?.plannedOn === data.today ? t("strength.today.titleToday") : t("strength.today.title")}</SectionTitle>
         <p className="text-md font-semibold text-ink">{label}</p>
@@ -81,10 +112,14 @@ export function StrengthTodayCard({ readiness = null }: { readiness?: ReadinessV
             <ProgressBar fraction={progress.finished / progress.total} label={progressText} />
           </div>
         ) : null}
-        <div>
-          <ButtonLink href="/app/silownia" variant="secondary">{t("strength.today.open")}</ButtonLink>
-        </div>
+        {ownButton ? (
+          <div>
+            <ButtonLink href="/app/silownia" variant="secondary">{t("strength.today.open")}</ButtonLink>
+          </div>
+        ) : null}
+        {actions}
       </Card>
+      {actions ? missed : null}
     </>
   );
 }
@@ -160,7 +195,7 @@ export function MissedStrengthCard({
       <p className="max-w-prose text-sm text-muted">{t("strength.missed.why")}</p>
       {outcome?.kind === "error" ? <p className="text-md text-bad" role="alert">{t("strength.missed.error")}</p> : null}
       <div className="flex flex-wrap gap-3">
-        <Button disabled={busy} onClick={() => void move(proposal)}>{t("strength.missed.move", { to })}</Button>
+        <Button variant="secondary" disabled={busy} onClick={() => void move(proposal)}>{t("strength.missed.move", { to })}</Button>
         <Button
           variant="secondary"
           disabled={busy}

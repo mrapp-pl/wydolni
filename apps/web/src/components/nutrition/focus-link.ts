@@ -18,6 +18,9 @@ export function mealFocusHref(search: string): string {
   return day === null ? MEAL_FOCUS_HREF : `${NUTRITION_PATH}?day=${encodeURIComponent(day)}&${MEAL_FOCUS_QUERY}`;
 }
 
+/** Weight, sleep, resting heart rate and HRV of the day (`WellnessCard`). */
+export const WELLNESS_HREF = "/app/zywienie#wellness";
+
 /** True when the nutrition page was opened with `?focus=meal`; any other value is ignored. */
 export function wantsMealFocus(focus: string | null | undefined): boolean {
   return focus === "meal";
