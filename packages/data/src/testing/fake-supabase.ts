@@ -62,6 +62,8 @@ export interface FakeSupabase {
   setUser(userId: string | null): void;
   /** Następny zapis do tabeli zwróci błąd (np. zerwane połączenie w połowie migracji). */
   failNextInsert(table: string): void;
+  /** The next insert is saved, but its answer never comes (the page was closed, the connection dropped). */
+  loseNextAnswer(table: string): void;
   /** The next read of the table fails. */
   failNextRead(table: string): void;
   /** Every read that reached the "database", with the filtered columns. */
@@ -75,6 +77,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
   const unique = { ...DEFAULT_UNIQUE, ...options.unique };
   const failing = new Set<string>();
   const failingReads = new Set<string>();
+  const unanswered = new Set<string>();
   const reads: { table: string; columns: string[] }[] = [];
   const rpcCalls: { fn: string; args: Row }[] = [];
   let seq = 0;
@@ -289,6 +292,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
           return { data: null, error: { code: "23514", message: "violates check constraint strength_prescriptions_exercise_check" } };
         if (added.some((row) => this.violatesUnique(row))) return { data: null, error: { code: "23505", message: "duplicate key" } };
         list.push(...added);
+        if (unanswered.delete(this.table)) return { data: null, error: { code: "", message: "fetch failed" } };
         return this.returning ? this.shape(added.map((row) => ({ ...row }))) : { data: null, error: null };
       }
       if (this.op === "update" && this.table === "coach_links") {
@@ -538,6 +542,9 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     },
     failNextInsert(table) {
       failing.add(table);
+    },
+    loseNextAnswer(table) {
+      unanswered.add(table);
     },
     failNextRead(table) {
       failingReads.add(table);

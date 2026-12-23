@@ -153,6 +153,25 @@ export class AccountDataError extends Error {
 /** Naruszenie unikalności (np. drugi wpis tego samego dnia) — migracja traktuje to jako „już jest”. */
 export const isUniqueViolation = (error: unknown) => error instanceof AccountDataError && error.code === "23505";
 
+/**
+ * Is `saved` (read from the account) the copy of `sent` (a row given to `insert`)? For a write whose answer never came.
+ * Compares what the row says, in the shape of the database: the server rounds numbers and writes times its own way,
+ * and lists and objects are left out.
+ */
+export function isCopyOf(table: AccountTable, sent: object, saved: object): boolean {
+  const spec: TableSpec = TABLE_SPECS[table];
+  const values = spec.toDb ? spec.toDb({ ...sent }, LOCAL_USER_ID) : { ...sent };
+  const other = saved as Row;
+  const own: readonly string[] = [...USER_FIELDS, ...SERVER_FIELDS, "storage_path"];
+  return Object.entries(values).every(([key, value]) => {
+    if (own.includes(key) || value === null || value === undefined || typeof value === "object") return true;
+    const there = other[key];
+    if (typeof value === "number") return there !== null && Math.abs(Number(there) - value) <= 0.06;
+    if (typeof value !== "string" || typeof there !== "string") return there === value;
+    return there === value || (/^\d\d:\d\d$/.test(value) && there === `${value}:00`) || (/^\d{4}-\d\d-\d\dT/.test(value) && Date.parse(there) === Date.parse(value));
+  });
+}
+
 export interface SupabaseCollectionOptions {
   /** Id konta; bez niego adapter bierze je z bieżącej sesji. */
   userId?: string;
