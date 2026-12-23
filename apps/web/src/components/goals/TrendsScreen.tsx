@@ -10,10 +10,10 @@ import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { observationTextKey, observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
 import { createStrengthRepo } from "@wydolni/data/strength";
 import { getStore } from "@/lib/data";
+import { useStrengthOn } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
@@ -131,7 +131,7 @@ export function TrendsScreen() {
   // Saved module choice (null = none saved: everything shows). Running-only and eating-only content follows it (#2170).
   const modules = useModules();
   const show = (card: TrendsCard) => trendsCardVisible(card, modules);
-  const strengthOn = isModuleOn(modules, "strength");
+  const strengthOn = useStrengthOn();
   const { data, today, error, reload } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
   // Reads heart-rate recordings, so it comes after the screen; a failed read hides the column, not the screen (#2171).
   const columns = weekLoadColumns(modules);

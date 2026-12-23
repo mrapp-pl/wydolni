@@ -1,10 +1,9 @@
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { addDays } from "@wydolni/core/calendar";
 import type { LoadActivity } from "@wydolni/core/training-load";
 import { strengthLoadIn } from "@wydolni/data/strength-calendar";
 import { useLocalData } from "@/components/plan/data";
 import { store } from "@/lib/data";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 
 const NONE: readonly LoadActivity[] = [];
 
@@ -13,7 +12,7 @@ const NONE: readonly LoadActivity[] = [];
  * when the strength module is off, so load numbers stay exactly as before for users without the module.
  */
 export function useStrengthLoad(days: number): readonly LoadActivity[] {
-  const on = isModuleOn(useModules().modules, "strength");
+  const on = useStrengthOn().on;
   const { data } = useLocalData((today) => strengthLoadIn(store, addDays(today, -(days - 1)), today), `strength-load-${days}`);
   return on && data ? data : NONE;
 }

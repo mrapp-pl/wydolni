@@ -32,6 +32,7 @@ import { SkeletonBlock } from "@/components/ui/Skeleton";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { useSave } from "@/components/ui/useSave";
 import { useHiddenTiles } from "@/lib/hidden-tiles";
+import { usePlanCoach } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { FirstStepsCard, readFirstStepsDismissed } from "./FirstStepsCard";
 import { GoalTiles } from "./GoalTiles";
@@ -158,6 +159,7 @@ export function DashboardScreen() {
   const hour = useWarsawHour();
   const modules = useModules();
   const hiddenTiles = useHiddenTiles();
+  const planCoach = usePlanCoach();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
   const [breakShown, setBreakShown] = useState(false);
   const [easierWeek, setEasierWeek] = useState(false);
@@ -206,7 +208,7 @@ export function DashboardScreen() {
     hasStrengthPlan: strength.data !== null && !strength.data.empty,
     hasProfile: showRun ? zones.t10k !== null || zones.hr !== null : food?.kcal.target != null,
     modulesChosen: modules !== null,
-    hasGoal: data.hasUpcomingPlan || goals.active.length > 0 || goals.races.length > 0 || data.days.some(isFromCoach),
+    hasGoal: data.hasUpcomingPlan || goals.active.length > 0 || goals.races.length > 0 || planCoach || data.days.some(isFromCoach),
   });
   const firstRun = !stepsDismissed && isFirstRun({ ...data, mealDays, hasStrengthPlan: strength.data !== null && !strength.data.empty }, 0);
   if (firstRun && strength.pending) return <Loading text={t("common.loading")} onRetry={reload} skeleton="cards" />;

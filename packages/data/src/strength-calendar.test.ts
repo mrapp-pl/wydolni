@@ -7,6 +7,7 @@ import type { PlanDayRow } from "./plan";
 import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
 import { strengthCalendarDays, strengthDatedSessions, strengthDayMinutes, strengthIcsEvents, strengthLoadIn } from "./strength-calendar";
 import { resolveNutritionDay } from "./nutrition-day";
+import { defaultModules, isStrengthOn } from "@wydolni/core/app-modules";
 
 async function seeded() {
   const store = memoryStore();
@@ -144,5 +145,19 @@ describe("strengthDayMinutes (#2103)", () => {
     expect(on.strengthMin).toBeGreaterThan(0);
     expect(on.strengthPlanned).toBe(true);
     expect(on.target!.kcal).toBeGreaterThan(off.target!.kcal);
+  });
+
+  it("a session written by a coach counts the same on the web and on the phone when the athlete never chose the module", async () => {
+    const { store } = await seeded();
+    const settings = { id: "s", user_id: "u", created_at: "", updated_at: null, sex: "male" as const, birth_year: 1990, height_cm: 180, weight_kg: 74, deficit_per_day: 0 };
+    const target = async (modules: Parameters<typeof isStrengthOn>[0], fromCoach: boolean) =>
+      resolveNutritionDay({
+        day: "2026-12-10", settings, profile: null, nutritionDay: null, planDays: null, activities: null, wellness: [],
+        strength: await strengthDayMinutes(store, "2026-12-10", [], isStrengthOn(modules, fromCoach)),
+      }).target?.kcal;
+    // Without a saved choice the web passes null, the phone the modules suggested by the account type.
+    const [web, phone] = [await target(null, true), await target(defaultModules("both"), true)];
+    expect(web).toBe(phone);
+    expect(web!).toBeGreaterThan((await target(null, false))!);
   });
 });

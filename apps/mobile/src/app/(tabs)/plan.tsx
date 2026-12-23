@@ -13,7 +13,7 @@ import { AdaptPlanCard } from "@/components/plan/AdaptPlanCard";
 import { PausePlanCard } from "@/components/plan/PausePlanCard";
 import { PlanSummaryCard } from "@/components/plan/PlanSummaryCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
@@ -148,7 +148,7 @@ function Generator({ athlete, races, today, onSaved }: { athlete: Athlete; races
 export default function PlanScreen() {
   const { c } = useAppTheme();
   const [icsNote, setIcsNote] = useState<string | null>(null);
-  const { modules } = useModules();
+  const { on: strengthOn } = useStrengthOn();
   const [anchor, setAnchor] = useState<string | null>(null);
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(async (day) => {
     const dates = weekDates(anchor ?? day);
@@ -220,7 +220,7 @@ export default function PlanScreen() {
           label={t("plan.week.ics.share")}
           variant="secondary"
           onPress={async () => {
-            const result = await sharePlanWeekIcs(data.days, { from: dates[0]!, to: dates[6]! }, { strength: modules.includes("strength") });
+            const result = await sharePlanWeekIcs(data.days, { from: dates[0]!, to: dates[6]! }, { strength: strengthOn });
             setIcsNote(
               result.kind === "empty"
                 ? t("plan.week.ics.empty")

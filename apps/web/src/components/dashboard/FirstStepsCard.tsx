@@ -3,6 +3,7 @@
 import { FIRST_RUN_DISMISS_KEY, type FirstStep, type FirstStepsList } from "@wydolni/core/first-run";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { MEAL_FOCUS_HREF } from "@/components/nutrition/focus-link";
+import { CoachPlansLine } from "@/components/plan/CoachPlansLine";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -113,6 +114,7 @@ export function FirstStepsCard({ list, running, folded, onDismiss }: { list: Fir
       <SectionTitle size="lg" note={t("dashboard.firstSteps.lead")}>
         {t("dashboard.firstSteps.title")}
       </SectionTitle>
+      <CoachPlansLine />
       <Steps list={list} running={running} primary />
       <div>{skip}</div>
     </Card>

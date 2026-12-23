@@ -28,6 +28,8 @@ import { Caption } from "@/components/ui/Caption";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
 import { CoachNote } from "@/components/plan/CoachNote";
+import { CoachPlansLine } from "@/components/plan/CoachPlansLine";
+import { DayOwnText } from "@/components/plan/DayOwnText";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
 function approxDurationText(seconds: number | null): string | null {
@@ -98,6 +100,10 @@ function Workout({
       </div>
       {head.catalog?.name && head.text !== head.catalog.name ? <p className="-mt-2 text-sm text-muted">{head.text}</p> : null}
 
+      {/* The coach's words come before the numbers: they say what today's session is about. */}
+      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
+      <DayOwnText row={row} />
+
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
         {km > 0 ? <Fact label={t("dashboard.today.distance")}>{formatKm(km)} km</Fact> : null}
         {duration ? <Fact label={t("dashboard.today.time")}>{duration}</Fact> : null}
@@ -107,7 +113,6 @@ function Workout({
 
       {executedKm !== null ? <p className="text-sm text-muted">{t("dashboard.today.fromJournal", { km: formatKm(executedKm) })}</p> : null}
       {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
-      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
 
     </article>
   );
@@ -321,12 +326,15 @@ export function TodayCard({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">{executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.noPlan")}</p>
-          <ButtonLink href="/app/plan" variant="secondary" size="sm">
-            {t("dashboard.today.makePlan")}
-          </ButtonLink>
-        </div>
+        <>
+          <CoachPlansLine />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">{executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.noPlan")}</p>
+            <ButtonLink href="/app/plan" variant="secondary" size="sm">
+              {t("dashboard.today.makePlan")}
+            </ButtonLink>
+          </div>
+        </>
       )}
 
       {athlete.zones.t10k === null && rows.length > 0 ? (

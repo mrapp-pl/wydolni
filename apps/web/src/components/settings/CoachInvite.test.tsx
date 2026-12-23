@@ -136,6 +136,24 @@ describe("karta „Trener” (sportowiec zaprasza trenera)", () => {
     expect(document.activeElement?.textContent).toBe("Trenerzy i zaproszenia");
   });
 
+  it("an active coach: withdrawing access asks first; cancelling keeps it", async () => {
+    HTMLDialogElement.prototype.showModal ||= function (this: HTMLDialogElement) { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close ||= function (this: HTMLDialogElement) { this.removeAttribute("open"); };
+    const f = fake();
+    const repo = createCoachInviteRepo(f.client);
+    await repo.inviteCoach("trener@example.pl", ["plan"]);
+    Object.assign(f.rows("coach_links")[0]!, { status: "active", coach_id: COACH, accepted_at: NOW().toISOString() });
+    const host = await mount(<CoachInvitePanel repo={repo} origin="https://wydolni.pl" now={NOW} />);
+    const dialog = host.querySelector("dialog")!;
+    await click(button(host, "Cofnij dostęp"));
+    expect(dialog.textContent).toContain("Cofnąć dostęp (Marek)?");
+    await click(button(dialog, "Anuluj"));
+    expect(f.rows("coach_links")[0]?.status).toBe("active");
+    await click(button(host, "Cofnij dostęp"));
+    await click(button(dialog, "Cofnij dostęp"));
+    expect(f.rows("coach_links")[0]?.status).toBe("revoked");
+  });
+
   it("zły i własny adres: komunikat przy polu", async () => {
     const f = fake();
     const host = await mount(<CoachInvitePanel repo={createCoachInviteRepo(f.client)} origin="https://wydolni.pl" now={NOW} />);

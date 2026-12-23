@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { isModuleOn } from "@wydolni/core";
 import { addDays } from "@wydolni/core/calendar";
 import type { AdaptDay } from "@wydolni/core/plan-adapt";
 import { proposeStrengthMove, STRENGTH_MOVE_WINDOW_DAYS, type StrengthMoveProposal, type StrengthSessionWithItems } from "@wydolni/core/strength-adapt";
@@ -18,7 +17,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { dismissKey, dismissMissed, readMissedDismissed } from "@/lib/strength-missed-dismissed";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { strengthRepo } from "./data";
 
 /** Running days from today through the move window (+1 for "the day before a key run"); none when there is no plan. */
@@ -43,9 +42,9 @@ async function load(today: string) {
   return chosen ? { ...base, session: chosen.session, progress: sessionProgress(chosen.items) } : { ...base, session: null, progress: null };
 }
 
-/** The strength session of the day for Today; `data` is null while loading or with the module off. */
+/** The strength session of the day for Today; `data` is null while loading or when strength is not part of this user's app. */
 export function useStrengthToday() {
-  const on = isModuleOn(useModules(), "strength");
+  const on = useStrengthOn();
   const { data, error, reload } = useLocalData(load, on ? "on" : "off");
   const state: "planned" | "done" | "none" =
     !on || !data?.session || data.session.plannedOn !== data.today ? "none" : data.progress?.complete ? "done" : "planned";

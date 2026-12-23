@@ -5,7 +5,7 @@ import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { adaptNextWeek, weeklyAdherence } from "@wydolni/core/plan-adherence";
 import { chosenMoveChange, moveOptions, type MoveOption } from "@wydolni/core/week-missed";
 import { adaptAfterMissed, adaptForFeeling, breakReturnCard, ILL_RETURN_DAYS, type AdaptChange, type FeelingReason } from "@wydolni/core/plan-adapt";
-import { planDayHeadline, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
+import { planDayName, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -220,8 +220,7 @@ export function MissedCard({ today, onApplied }: { today: string; onApplied: () 
 /** „Wybierz inny dzień”: wolne dni do końca tygodnia; dzień obok mocnego treningu ma uwagę, ale zostaje do wyboru. */
 function MoveDayPicker({ change, rows, options, onPick }: { change: AdaptChange; rows: readonly PlanDayRow[]; options: readonly MoveOption[]; onPick: (toDate: string) => void }) {
   const row = rows.find((r) => r.id === change.id);
-  const head = row ? planDayHeadline(row) : null;
-  const what = row ? row.title?.trim() || head?.catalog?.name || head?.text || "" : "";
+  const what = row ? planDayName(row) : "";
   return (
     <details className="rounded-control border border-line px-3 py-2">
       <summary className="min-h-11 cursor-pointer py-2 text-md font-medium text-ink">
