@@ -97,12 +97,16 @@ export function allowsThirdHardDay(level: RunnerLevel, runningDays: number): boo
 /** Pace range (s/km) of a believable race time, from a very fast to a walking one. */
 const RACE_PACE_RANGE = { fast: 140, slow: 720 };
 
+/** The slowest pace (s/km) of any race a runner may enter: long mountain races are far slower than a walk on the flat. */
+export const ANY_RACE_SLOWEST_PACE = 1800;
+
 /**
  * Race time typed by a runner, checked against the distance; null when it cannot be right.
  * "1:45" read as 1 min 45 s is taken as 1 h 45 min when only that fits the distance.
+ * `slowestPace`: `ANY_RACE_SLOWEST_PACE` for a race that may be in the mountains.
  */
-export function raceTimeFor(distanceKm: number, seconds: number | null): number | null {
+export function raceTimeFor(distanceKm: number, seconds: number | null, slowestPace: number = RACE_PACE_RANGE.slow): number | null {
   if (seconds === null || !(distanceKm > 0)) return null;
-  const fits = (s: number) => s / distanceKm >= RACE_PACE_RANGE.fast && s / distanceKm <= RACE_PACE_RANGE.slow;
+  const fits = (s: number) => s / distanceKm >= RACE_PACE_RANGE.fast && s / distanceKm <= slowestPace;
   return [seconds, seconds * 60].find(fits) ?? null;
 }
