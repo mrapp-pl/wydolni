@@ -53,7 +53,7 @@ export interface PlanDayWorkoutInput {
   target: "pace" | "hr";
   /** paces kept with the day (level-based plan); then the steps come from its title and description */
   paces?: PlanPaces | null;
-  /** day description, read only for the rest between repetitions ("przerwa 1:30") */
+  /** day description, read only for the warm-up ("Rozgrzewka ok. 2 km") and the rest between repetitions ("przerwa 1:30") */
   description?: string | null;
 }
 
@@ -139,7 +139,8 @@ function fittedSteps(title: string, input: PlanDayWorkoutInput): Workout["steps"
   if (repeated && title.startsWith(repeated[0])) {
     const rest = /przerwa (\d+):(\d{2})/.exec(input.description ?? "");
     const restS = rest ? Number(rest[1]) * 60 + Number(rest[2]) : null;
-    const warm = total >= reps * rep + 5.5 ? 2 : 1.5;
+    const written = /Rozgrzewka ok\. (\d+(?:,\d+)?) km/.exec(input.description ?? "");
+    const warm = written ? number(written[1]!) : total >= reps * rep + 5.5 ? 2 : 1.5;
     const recovery = restS !== null ? step("recovery", { type: "time", seconds: restS }) : step("recovery", km(rep));
     const work = step("active", km(rep), targetFor(title.includes("podbieg") ? null : zone, input, true), `${repeated[2]} ${repeated[3]}`);
     return [easy(warm, "warmup"), { kind: "repeat", count: reps, steps: [work, recovery] }, easy(warm, "cooldown")];

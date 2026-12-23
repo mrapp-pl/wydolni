@@ -213,7 +213,7 @@ export function GeneratorPanel({
       >
         {t("plan.generator.title")}
       </SectionTitle>
-      <p className="max-w-prose text-md text-muted">{t("plan.generator.lead")}</p>
+      <p className="max-w-prose text-md text-muted">{t(byLevel ? "plan.generator.leadLevel" : "plan.generator.lead")}</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Select label={t("plan.generator.race")} value={race?.id ?? NEW_RACE} onChange={(e) => setRaceId(e.target.value)}>
@@ -242,24 +242,6 @@ export function GeneratorPanel({
             />
           </>
         ) : null}
-        <Field
-          label={t("plan.generator.baseKm")}
-          hint={t("plan.generator.baseKmHint")}
-          inputMode="decimal"
-          numeric
-          value={baseKm}
-          onChange={(e) => setBaseKm(e.target.value)}
-          error={baseKm !== "" && !baseOk ? t("plan.generator.baseKmError", { min: MIN_BASE_KM }) : undefined}
-        />
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium text-ink">{t("plan.generator.days")}</span>
-          <Segmented
-            label={t("plan.generator.days")}
-            value={byLevel ? days : days === "3" ? "4" : days === "7" ? "6" : days}
-            options={dayOptions}
-            onChange={setDays}
-          />
-        </div>
         {byLevel ? (
           <>
             <Field
@@ -306,6 +288,24 @@ export function GeneratorPanel({
             <option value="C">{t("plan.profile.levelC")}</option>
           </Select>
         )}
+        <Field
+          label={t("plan.generator.baseKm")}
+          hint={t("plan.generator.baseKmHint")}
+          inputMode="decimal"
+          numeric
+          value={baseKm}
+          onChange={(e) => setBaseKm(e.target.value)}
+          error={baseKm !== "" && !baseOk ? t("plan.generator.baseKmError", { min: MIN_BASE_KM }) : undefined}
+        />
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-medium text-ink">{t("plan.generator.days")}</span>
+          <Segmented
+            label={t("plan.generator.days")}
+            value={byLevel ? days : days === "3" ? "4" : days === "7" ? "6" : days}
+            options={dayOptions}
+            onChange={setDays}
+          />
+        </div>
         <div className="flex flex-col gap-1 sm:col-span-2">
           <Checkbox label={t("plan.generator.calmer")} checked={calmer} onChange={(e) => setCalmer(e.target.checked)} aria-describedby="calmer-hint" />
           <p id="calmer-hint" className="text-sm text-muted">

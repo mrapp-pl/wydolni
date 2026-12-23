@@ -139,6 +139,7 @@ export const plPlan = {
   generator: {
     title: "Zaplanuj blok pod start",
     lead: "Fazy liczę wstecz od startu A, objętość z Twoich km i poziomu, co 4. tydzień lżejszy.",
+    leadLevel: "Liczę wstecz od startu. Zaczynam od Twoich obecnych km, a treningi dobieram do celu albo ostatniego wyniku.",
     race: "Start",
     noRaces: "Najpierw dodaj start A w zakładce Starty.",
     baseKm: "Kilometry tygodniowo teraz",

@@ -186,8 +186,9 @@ describe("every day of generated level-based plans goes to the watch with its ow
       }
       const reps = /(\d+)×/.exec(d.title)?.[1];
       if (reps && repeats(w.steps)[0] !== Number(reps)) wrong.push(`${d.unit} ${d.title}: ${repeats(w.steps)} repetitions`);
+      // jogging between repetitions is measured in minutes, so it is missing from the km (at most 0.4 km each)
       const total = km(w.steps);
-      if (total > d.distanceKm + 0.6 || total < d.distanceKm - 2.5) wrong.push(`${d.unit} ${d.title} (${d.distanceKm} km): ${total} km`);
+      if (total > d.distanceKm + 0.6 || total < d.distanceKm - 1 - Number(reps ?? 0) * 0.4) wrong.push(`${d.unit} ${d.title} (${d.distanceKm} km): ${total} km`);
     }
     expect(wrong).toEqual([]);
   });

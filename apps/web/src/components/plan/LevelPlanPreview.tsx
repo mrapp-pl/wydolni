@@ -4,7 +4,7 @@ import type { LevelPlan, LevelWeek } from "@wydolni/core/level-plan";
 import { formatKm } from "@wydolni/core/plan-week";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Notice } from "@/components/ui/Notice";
-import { dayMonth, weekdayShort } from "./format";
+import { dayMonth, shortDate, weekdayShort } from "./format";
 import { Badge } from "./ui";
 
 const phaseKey = (w: LevelWeek, last: boolean) => (last ? "race" : w.kind === "taper" || w.kind === "recovery" ? "light" : w.phase);
@@ -33,12 +33,12 @@ export function LevelPlanPreview({ plan }: { plan: LevelPlan }) {
         {weeks.map((w, i) => {
           const phase = phaseKey(w, i === weeks.length - 1) as keyof typeof TONE;
           return (
-            <li key={w.index} className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 gap-y-1 px-3 py-2 sm:grid-cols-[11rem_9.5rem_1fr]">
-              <span className="flex flex-wrap items-center gap-2 text-sm text-muted">
+            <li key={w.index} className="grid grid-cols-[1fr_auto] items-baseline gap-x-2 gap-y-1 px-3 py-2 sm:grid-cols-[13rem_9.5rem_1fr]">
+              <span className="flex flex-wrap items-center gap-1.5 text-sm text-muted">
                 <span className="tabular-nums">
-                  {w.index}. {dayMonth(w.monday)}
+                  {w.index}. {shortDate(w.monday)}
                 </span>
-                <Badge tone={TONE[phase]}>{t(`plan.generator.phases.${phase}` as MessageKey)}</Badge>
+                <Badge size="xs" tone={TONE[phase]}>{t(`plan.generator.phases.${phase}` as MessageKey)}</Badge>
               </span>
               <span className="text-right text-sm text-muted sm:text-left">
                 <span className="font-numeric text-md font-semibold text-ink">{formatKm(w.volumeKm)} km</span>
