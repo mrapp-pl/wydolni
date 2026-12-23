@@ -62,15 +62,15 @@ describe("running unit and shoes belong to training on foot", () => {
   });
 });
 
-it("a training that starts later today is not saved", async () => {
+it("a start later today gets a hint, and the training is still saved", async () => {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-23T10:00:00+01:00") });
   const repo = createActivitiesRepo(getStore());
   const host = await mount(<ManualForm repo={repo} onSaved={() => undefined} onCancel={() => undefined} />);
   await type(field(host, t("journal.manual.date"))!, todayLocal());
   await type(field(host, t("journal.manual.time"))!, "18:00");
+  expect(host.textContent).toContain(t("journal.manual.futureTime"));
   await type(field(host, t("journal.manual.duration"))!, "45");
   await act(async () => host.querySelector("form")!.requestSubmit());
   await settle();
-  expect(host.textContent).toContain(t("journal.manual.errors.futureTime"));
-  expect(await repo.list()).toEqual([]);
+  expect(await repo.list()).toHaveLength(1);
 });

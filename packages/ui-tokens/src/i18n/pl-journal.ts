@@ -171,6 +171,7 @@ export const plJournal = {
     },
   },
   manual: {
+    futureTime: "Ta godzina jeszcze nie minęła.",
     open: "Dodaj ręcznie",
     title: "Nowy trening",
     date: "Data",
@@ -208,7 +209,6 @@ export const plJournal = {
       duration: "Wpisz czas, np. 52:30 albo 1:05:00 (minuty i sekundy poniżej 60).",
       durationMax: "Czas nie może być dłuższy niż 48 godzin.",
       future: "Data nie może być z przyszłości.",
-      futureTime: "Ta godzina jeszcze nie minęła.",
       required: "Podaj dystans albo czas.",
       hr: "Tętno: liczba od 30 do 230.",
       rpe: "Odczucie: liczba od 1 do 10.",

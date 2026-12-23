@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { parseDecimal, parseManualDuration, parseWholeNumber } from "@wydolni/core/activity-format";
 import { todayLocal } from "@wydolni/core/calendar";
 import { isFormDirty } from "@wydolni/core/form-dirty";
-import { isRunLike, warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
+import { isRunLike, startIsLater, warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
 import { suggestShoeId } from "@wydolni/data/shoes";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -83,7 +83,6 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date)) next.date = t("journal.manual.errors.date");
     else if (values.date > todayLocal()) next.date = t("journal.manual.errors.future");
     else if (!startedAt) next.time = t("journal.manual.errors.time");
-    else if (values.time && Date.parse(startedAt) > Date.now()) next.time = t("journal.manual.errors.futureTime");
     const km = values.distance.trim() ? parseDecimal(values.distance) : null;
     if (values.distance.trim() && (km === null || km <= 0 || km > 1000)) next.distance = t("journal.manual.errors.distance");
     const parsed = values.duration.trim() ? parseManualDuration(values.duration) : null;
@@ -139,7 +138,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("journal.manual.date")} type="date" value={values.date} onChange={set("date")} error={errors.date} numeric />
-          <Field label={t("journal.manual.time")} type="time" value={values.time} onChange={set("time")} error={errors.time} numeric />
+          <Field label={t("journal.manual.time")} type="time" value={values.time} onChange={set("time")} error={errors.time} hint={startIsLater(values.date, values.time) ? t("journal.manual.futureTime") : undefined} numeric />
           <SelectField label={t("journal.manual.sport")} value={values.sport} onChange={set("sport")}>
             {SPORTS.map((s) => (
               <option key={s} value={s}>
