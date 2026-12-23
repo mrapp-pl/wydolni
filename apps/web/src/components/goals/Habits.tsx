@@ -8,6 +8,7 @@ import { fmt, parseFieldNumber } from "@/components/nutrition/format";
 import { SectionTitle, Select } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { useSave } from "@/components/ui/useSave";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
@@ -103,7 +104,7 @@ export function HabitsToday({ habits, today, onChanged }: Props) {
           {habits.map((status) => {
             const auto = status.done && !status.checked;
             return (
-              <li key={status.habit.id} className="flex min-h-11 items-center gap-3 border-t border-line py-1.5 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
+              <li key={status.habit.id} className="flex min-h-11 min-w-0 items-center gap-3 border-t border-line py-1.5 first:border-t-0 sm:[&:nth-child(2)]:border-t-0">
                 <button
                   type="button"
                   role="checkbox"
@@ -164,6 +165,7 @@ export function HabitsManager({ habits, onChanged }: Props) {
   const [target, setTarget] = useState(String(HABIT_DEFAULTS.steps));
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const save = useSave();
 
   function changeKind(next: HabitKind) {
     setKind(next);
@@ -180,11 +182,8 @@ export function HabitsManager({ habits, onChanged }: Props) {
     const targetValue = value !== null && Number.isFinite(value) && value > 0 ? value : null;
     const finalName = (name.trim() || defaultName(kind, targetValue)).trim();
     if (finalName.length === 0 || finalName.length > 80) return setError(t("goals.habits.errors.name"));
-    try {
-      await goalRepos().habits.add({ name: finalName, kind, target: targetValue });
-    } catch {
-      return setError(t("goals.habits.saveError"));
-    }
+    if (save.busy) return;
+    if (!(await save.run(() => goalRepos().habits.add({ name: finalName, kind, target: targetValue })))) return setError(t("goals.habits.saveError"));
     setOpen(false);
     changeKind("steps");
     onChanged();
@@ -246,7 +245,7 @@ export function HabitsManager({ habits, onChanged }: Props) {
             />
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="secondary">
+            <Button type="submit" variant="secondary" disabled={save.busy}>
               {t("goals.habits.add")}
             </Button>
             <Button variant="ghost" onClick={() => setOpen(false)}>

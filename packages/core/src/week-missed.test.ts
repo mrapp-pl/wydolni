@@ -166,13 +166,22 @@ describe("plannedMoveOptions", () => {
     expect(plannedMoveOptions(days, { id: "q", today: "2026-12-09" }).find((x) => x.date === "2026-12-09")?.flag).toBe("adjacent-hard");
   });
 
-  it("is empty for done, skipped, past, next-week or unknown sessions", () => {
+  it("is empty for done, skipped, past or unknown sessions", () => {
     const today = "2026-12-09";
     expect(plannedMoveOptions([day("a", "2026-12-10", "E1", "done")], { id: "a", today })).toEqual([]);
     expect(plannedMoveOptions([day("a", "2026-12-10", "E1", "skipped")], { id: "a", today })).toEqual([]);
     expect(plannedMoveOptions([day("a", "2026-12-08", "E1")], { id: "a", today })).toEqual([]);
-    expect(plannedMoveOptions([day("a", "2026-12-14", "E1")], { id: "a", today })).toEqual([]);
     expect(plannedMoveOptions([], { id: "zzz", today })).toEqual([]);
+  });
+
+  it("offers the free days of the session's own week when that week is still ahead", () => {
+    const days = [day("a", "2026-12-15", "E1"), day("b", "2026-12-17", "E1"), day("now", "2026-12-10", "E1")];
+    expect(plannedMoveOptions(days, { id: "a", today: "2026-12-09" }).map((x) => x.date)).toEqual(["2026-12-14", "2026-12-16", "2026-12-18", "2026-12-19", "2026-12-20"]);
+  });
+
+  it("looks at the Sunday before a later week for a hard session", () => {
+    const days = [day("long", "2026-12-13", "K3"), day("q", "2026-12-16", "K3")];
+    expect(plannedMoveOptions(days, { id: "q", today: "2026-12-09" }).find((x) => x.date === "2026-12-14")?.flag).toBe("adjacent-hard");
   });
 
   it("is empty on Sunday for a session that has no later day (week boundary)", () => {

@@ -97,8 +97,13 @@ export interface MoveOption {
  * Does not change what `weekMissed` suggests; it only lists the alternatives.
  */
 export function moveOptions(days: readonly AdaptDay[], input: { today: string; doneDates?: readonly string[] }): MoveOption[] {
+  return freeDays(days, input, input.today);
+}
+
+/** Free days from `from` through the Sunday of its week; `from` is today or a day after it. */
+function freeDays(days: readonly AdaptDay[], input: { today: string; doneDates?: readonly string[] }, from: string): MoveOption[] {
   const done = new Set(input.doneDates ?? []);
-  const sunday = addDays(startOfWeek(input.today), 6);
+  const sunday = addDays(startOfWeek(from), 6);
   const occupied = new Map<string, AdaptDay>();
   for (const d of days) if (d.status !== "skipped" && d.date >= input.today) occupied.set(d.date, d);
   // Past days count as hard only when the hard session was really done (a missed one did not tire the runner).
@@ -109,7 +114,7 @@ export function moveOptions(days: readonly AdaptDay[], input: { today: string; d
     return d !== undefined && isHard(d);
   };
   const out: MoveOption[] = [];
-  for (let date = input.today; date <= sunday; date = addDays(date, 1)) {
+  for (let date = from; date <= sunday; date = addDays(date, 1)) {
     if (occupied.has(date)) continue;
     out.push({ date, flag: hardOn(addDays(date, -1)) || hardOn(addDays(date, 1)) ? "adjacent-hard" : "ok" });
   }
@@ -127,17 +132,18 @@ export function chosenMoveChange(missedId: string, missedDate: string, toDate: s
 }
 
 /**
- * Days of the current week (today through Sunday) to which a planned, not-yet-done session could be moved by choice.
+ * Days to which a planned, not-yet-done session could be moved by choice: free days of the session's own week, from today
+ * on — so a session of a later week can be arranged ahead as well.
  * Same rules as `moveOptions`, but the moved session itself leaves its old day, so that day does not count as
  * neighbouring and is not offered; and only a hard session (quality, long run or race) is flagged `adjacent-hard`
- * — an easy run next to a hard day is fine. Empty for a session that is not planned, is in the past or in another week.
+ * — an easy run next to a hard day is fine. Empty for a session that is not planned or is in the past.
  */
 export function plannedMoveOptions(days: readonly AdaptDay[], input: { id: string; today: string; doneDates?: readonly string[] }): MoveOption[] {
   const moving = days.find((d) => d.id === input.id);
-  const sunday = addDays(startOfWeek(input.today), 6);
-  if (!moving || moving.status !== "planned" || moving.date < input.today || moving.date > sunday) return [];
+  if (!moving || moving.status !== "planned" || moving.date < input.today) return [];
+  const monday = startOfWeek(moving.date);
   const rest = days.filter((d) => d.id !== input.id);
-  const options = moveOptions(rest, { today: input.today, doneDates: input.doneDates });
+  const options = freeDays(rest, input, monday > input.today ? monday : input.today);
   const withoutOwnDay = options.filter((o) => o.date !== moving.date);
   const hard = isHard(moving);
   // `moveOptions` flags next to any hard day; an easy session only cares about nothing — and a hard one about hard neighbours.
