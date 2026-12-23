@@ -8,7 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUnit } from "@wydolni/core/catalog";
 import type { Database } from "@wydolni/db";
-import type { BaseRow, Collection } from "./collection";
+import { RowChangedError, type BaseRow, type Collection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { catalogCodeFromId, catalogUnitId } from "./plan";
 import type { AccountConsents, CollectionBackend, RemoteSource } from "./remote";
@@ -30,6 +30,9 @@ export interface TableSpec {
   /** Wiersz z tabeli → kształt lokalny (przed podmianą id użytkownika). */
   fromDb?: (row: Row) => Row;
 }
+
+/** How many values one `listIn` request asks for. */
+const LIST_IN_CHUNK = 20;
 
 const STREAM_PATH_PREFIX = `${LOCAL_USER_ID}/`;
 
@@ -217,6 +220,25 @@ export function supabaseCollection<T extends BaseRow>(
       return where ? rows.filter(where) : rows.slice();
     },
 
+    async listIn(field, values) {
+      const userId = await uid();
+      const unique = [...new Set(values)];
+      const rows: T[] = [];
+      // In parts: ids go into the request address, and rows such as streams are large.
+      for (let i = 0; i < unique.length; i += LIST_IN_CHUNK) {
+        const { data, error } = await db
+          .from(table)
+          .select("*")
+          .eq(spec.owner, userId)
+          .in(field as string, unique.slice(i, i + LIST_IN_CHUNK))
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true });
+        if (error) throw fail(error);
+        for (const raw of (data ?? []) as Row[]) rows.push(fromDb(raw, userId));
+      }
+      return rows.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    },
+
     async get(id) {
       const userId = await uid();
       const row = await single(db.from(table).select("*").eq("id", dbId(id, userId)).eq(spec.owner, userId).maybeSingle());
@@ -235,28 +257,30 @@ export function supabaseCollection<T extends BaseRow>(
       return fromDb(saved, userId);
     },
 
-    async update(id, patch) {
+    async update(id, patch, seen) {
       const userId = await uid();
       cache = null;
-      const saved = await single(
-        db
-          .from(table)
-          .update(toDb(patch as unknown as Row, userId, false))
-          .eq("id", dbId(id, userId))
-          .eq(spec.owner, userId)
-          .select("*")
-          .maybeSingle(),
-      );
+      const query = db.from(table).update(toDb(patch as unknown as Row, userId, false)).eq("id", dbId(id, userId)).eq(spec.owner, userId);
+      // `updated_at` is set by the database on every update, so the version check and the write are one atomic statement.
+      const saved = await single((seen ? query.eq("updated_at", seen.updated_at) : query).select("*").maybeSingle());
+      if (!saved && seen) throw new RowChangedError(table);
       if (!saved) throw new Error(`Nie ma rekordu ${id} w kolekcji ${table}`);
       return fromDb(saved, userId);
     },
 
-    async remove(id) {
+    async remove(id, seen) {
       // Profilu nie usuwa się wierszem — tylko razem z kontem (delete_my_account).
       if (spec.owner === "id") return;
       const userId = await uid();
       cache = null;
-      const { error } = await db.from(table).delete().eq("id", dbId(id, userId)).eq(spec.owner, userId);
+      const query = db.from(table).delete().eq("id", dbId(id, userId)).eq(spec.owner, userId);
+      if (seen) {
+        const { data, error } = await query.eq("updated_at", seen.updated_at).select("id");
+        if (error) throw fail(error);
+        if (!data || data.length === 0) throw new RowChangedError(table);
+        return;
+      }
+      const { error } = await query;
       if (error) throw fail(error);
     },
 

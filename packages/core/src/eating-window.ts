@@ -80,11 +80,11 @@ export function eatingWindow(days: readonly EatingWindowDay[], today: string): E
 
 // Meal time field (#2199): the optional "HH:MM" the user types in the add/edit meal forms, stored as `eaten_at`.
 
-/** `HH:MM` 00:00–23:59, or empty (no time). The form boundary check; the stored value comes from `mealTimeToIso`. */
+/** `HH:MM` 00:00–23:59 (also quick typing: "7.30", "730"), or empty (no time). The form boundary check; the stored value comes from `mealTimeToIso`. */
 export function parseMealTime(text: string): { ok: true; time: string | null } | { ok: false } {
   const trimmed = text.trim();
   if (trimmed === "") return { ok: true, time: null };
-  const match = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  const match = /^(\d{1,2})[:.]?(\d{2})$/.exec(trimmed);
   if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return { ok: false };
   return { ok: true, time: `${match[1]!.padStart(2, "0")}:${match[2]}` };
 }

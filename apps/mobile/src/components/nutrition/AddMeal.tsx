@@ -4,21 +4,25 @@
 // tu zostaje stan, zapis i cofanie.
 
 import { useEffect, useRef, useState } from "react";
+import { View } from "react-native";
 import { warsawHour } from "@wydolni/core/activity-model";
-import { defaultMealTimeInput, mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
+import { mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
 import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
+import { mealTimeFieldState, usualMealTime } from "@wydolni/core/meal-time";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
-import { portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
+import { portionChips, portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { isBarcode } from "@wydolni/core/off";
 import { isFrequentFood, rankFoodResults } from "@wydolni/core/food-search-rank";
 import { filterFoods, MEAL_TYPES, type Food, type MealTemplate, type MealType, type NutritionRepo } from "@wydolni/data/nutrition";
 import type { GenericFood } from "@wydolni/core/generic-foods";
 import { foodEntry, genericToFoodInput, logResolvedLineItems, offToFoodInput, searchGenericFoods, type ResolvedLineItem } from "@wydolni/data/nutrition-day";
+import { space } from "@wydolni/ui-tokens";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { attempt } from "@wydolni/data/attempt";
 import { ErrorText } from "@/components/ui/ErrorText";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useToast } from "@/components/ui/Toast";
@@ -85,7 +89,19 @@ export function AddMeal({
   const [quick, setQuick] = useState(EMPTY_QUICK);
   const [scanner, setScanner] = useState(false);
   const [tried, setTried] = useState(false);
-  const [timeText, setTimeText] = useState(() => defaultMealTimeInput(data.day, new Date()));
+  // "Godzina": null = not touched (now for today, the usual time of the type for another day), "" = "Bez godziny".
+  const [timeEdit, setTimeEdit] = useState<string | null>(null);
+  const [samples, setSamples] = useState<readonly MealTimeSample<MealType>[]>([]);
+  const timeState = () => mealTimeFieldState({ day: data.day, edited: timeEdit, usual: usualMealTime(samples, mealType) });
+  const time = timeState();
+  const isToday = mealTimeFieldState({ day: data.day, edited: null }).source === "now";
+  /** Eating time at the moment of saving (untouched on today = now, this screen stays open all day); undefined = not a time. */
+  function readEatenAt(): string | null | undefined {
+    const { text } = timeState();
+    if (parseMealTime(text).ok) return mealTimeToIso(data.day, text);
+    setTried(true);
+    return undefined;
+  }
   const [status, setStatus] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
@@ -95,12 +111,17 @@ export function AddMeal({
     setSource(request.source);
     setTried(false);
     setStatus(null);
+    setTimeEdit(null); // a new meal: the time typed for the previous one must not carry over
     if (request.source === "search") setPicked(null);
     if (request.scan) setScanner(true);
   }
   useEffect(() => {
     let active = true;
-    void repo.mealTimeSamples(data.day).then((samples) => active && !typeTouched.current && setMealType(defaultMealType(samples)));
+    void repo.mealTimeSamples(data.day).then((loaded) => {
+      if (!active) return;
+      setSamples(loaded);
+      if (!typeTouched.current) setMealType(defaultMealType(loaded));
+    });
     return () => {
       active = false;
     };
@@ -151,6 +172,7 @@ export function AddMeal({
   const generic = q.length >= 2 && !isBarcode(q) ? searchGenericFoods(q, ownNames) : [];
   const favorites = data.foods.filter((f) => data.favorites.has(f.id));
   const usualRange = picked?.kind === "food" ? rangeFor(data.portions, picked.food.id, "g") : undefined;
+  const usualChips = picked?.kind === "food" ? portionChips(data.portions, picked.food.id, "g") : [];
   const a = readNumber(amount, 0.1, 5000);
   const entry = picked?.kind === "food" && a !== null && !Number.isNaN(a) ? foodEntry(picked.food, a, unit) : null;
   const offPreview =
@@ -231,8 +253,8 @@ export function AddMeal({
 
   async function save() {
     setTried(true);
-    if (!parseMealTime(timeText).ok) return;
-    const eaten_at = mealTimeToIso(data.day, timeText);
+    const eaten_at = readEatenAt();
+    if (eaten_at === undefined) return;
     if (source === "search" && picked?.kind === "food") {
       if (!entry) return;
       const row = await repo.addMeal({ day: data.day, meal_type: mealType, eaten_at, name: picked.food.name, ...entry });
@@ -259,11 +281,13 @@ export function AddMeal({
   /** Saves the confirmed items of a typed line; on a failure the rows already written are removed, so a retry never doubles a meal. */
   async function saveLine(items: ResolvedLineItem[]): Promise<boolean> {
     if (savingRef.current) return false;
+    const eaten_at = readEatenAt();
+    if (eaten_at === undefined) return false;
     savingRef.current = true;
     setSaving(true);
     setSaveFailed(false);
     try {
-      const ids = await logResolvedLineItems(repo, data.day, mealType, items);
+      const ids = await logResolvedLineItems(repo, data.day, mealType, items, eaten_at);
       if (ids.length > 0) confirmWithUndo(tp("nutrition.add.line.added", ids.length), ids);
       setStatus(tp("nutrition.add.line.added", ids.length));
       onSaved();
@@ -282,6 +306,8 @@ export function AddMeal({
   /** Saves the confirmed plate lines; on a failure the rows already written are removed, so a retry never doubles a meal. */
   async function savePlate(lines: PlateLine[]): Promise<boolean> {
     if (savingRef.current) return false;
+    const eaten_at = readEatenAt();
+    if (eaten_at === undefined) return false;
     savingRef.current = true;
     setSaving(true);
     setSaveFailed(false);
@@ -290,7 +316,7 @@ export function AddMeal({
       for (const { food, grams } of lines) {
         const e = foodEntry(food, grams, "g");
         if (!e) continue;
-        const row = await repo.addMeal({ day: data.day, meal_type: mealType, name: food.name, ...e });
+        const row = await repo.addMeal({ day: data.day, meal_type: mealType, eaten_at, name: food.name, ...e });
         ids.push(row.id);
       }
       if (ids.length > 0) confirmWithUndo(tp("nutrition.add.plateMode.added", ids.length), ids);
@@ -320,14 +346,20 @@ export function AddMeal({
       <Chips label={t("nutrition.add.mealType")} options={MEAL_TYPES.map((m) => ({ value: m, label: t(`nutrition.meals.types.${m}`) }))} value={mealType} onChange={(v) => { typeTouched.current = true; setMealType(v); }} />
       <Field
         label={t("nutrition.add.mealTime")}
-        hint={t("nutrition.add.mealTimeHint")}
-        value={timeText}
-        onChangeText={setTimeText}
+        hint={t(time.source === "usual" ? "nutrition.add.mealTimeUsual" : "nutrition.add.mealTimeHint")}
+        value={time.text}
+        onChangeText={setTimeEdit}
         placeholder={t("nutrition.add.mealTimePlaceholder")}
         keyboardType="numbers-and-punctuation"
         autoCapitalize="none"
-        error={tried && !parseMealTime(timeText).ok ? t("nutrition.add.mealTimeInvalid") : undefined}
+        error={tried && !parseMealTime(time.text).ok ? t("nutrition.add.mealTimeInvalid") : undefined}
       />
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }} accessibilityRole="toolbar" accessibilityLabel={t("nutrition.add.mealTimeShortcuts")}>
+        {isToday ? (
+          <Button label={t("nutrition.add.mealTimeNow")} variant="secondary" accessibilityState={{ selected: time.source === "now" }} onPress={() => setTimeEdit(null)} />
+        ) : null}
+        <Button label={t("nutrition.add.mealTimeNone")} variant="secondary" accessibilityState={{ selected: time.text === "" }} onPress={() => setTimeEdit("")} />
+      </View>
       <Chips
         label={t("nutrition.add.source")}
         options={(["search", "line", "plate", "templates", "quick"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
@@ -348,6 +380,11 @@ export function AddMeal({
           entry={entry}
           offPreview={offPreview}
           usualRange={usualRange}
+          usualChips={usualChips}
+          onUsualChip={(g) => {
+            setUnit("g");
+            setAmount(String(g));
+          }}
           sizes={sizes}
           amountError={bad(amount, 0.1, 5000, true)}
           saving={saving}
@@ -417,13 +454,15 @@ export function AddMeal({
           templates={data.templates}
           scale={templateScale}
           onScale={setTemplateScale}
-          onApply={(tpl) =>
-            void repo.applyTemplateTracked(tpl.id, data.day, mealType, Number(templateScale)).then((ids) => {
+          onApply={(tpl) => {
+            const eatenAt = readEatenAt();
+            if (eatenAt === undefined) return;
+            void repo.applyTemplateTracked(tpl.id, data.day, mealType, Number(templateScale), eatenAt).then((ids) => {
               setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
               if (ids.length > 0) confirmWithUndo(t("nutrition.add.templateAdded", { name: tpl.name }), ids);
               onSaved();
-            })
-          }
+            });
+          }}
           onRename={async (tpl, next) => {
             const saved = await repo.renameTemplate(tpl.id, next);
             if (saved !== "") {

@@ -1,12 +1,14 @@
 // Plan treningowy (tabela plan_days) w trybie lokalnym + odczyt wykonania z dziennika (kolekcja activities,
 // jeśli istnieje — prowadzi ją moduł dziennika; tu tylko czytamy). Liczenie (generator, reguły) w @wydolni/core.
 
-import { getUnit } from "@wydolni/core/catalog";
+import { getUnit, type Level } from "@wydolni/core/catalog";
 import type { AdaptChange } from "@wydolni/core/plan-adapt";
 import type { PlanDayEntry } from "@wydolni/core/meals";
-import { formatKm } from "@wydolni/core/plan-week";
+import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm } from "@wydolni/core/plan-week";
+import type { HrZone } from "@wydolni/core/zones";
+import { readWorkoutAmount, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
 import type { Tables } from "@wydolni/db";
-import { type CollectionOptions, type NewRow, type RowPatch, localCollection } from "./collection";
+import { type CollectionOptions, type NewRow, RowChangedError, type RowPatch, type WriteGuard, localCollection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import type { KeyValueStore } from "./store";
 import { round2 } from "@wydolni/core/round";
@@ -119,6 +121,60 @@ export function newPlanDay(input: PlanDayInput): NewRow<PlanDayRow> {
   };
 }
 
+/** What the workout numbers are counted from: always the athlete whose plan it is, also when a coach edits it. */
+export interface WorkoutAthlete {
+  level: Level;
+  /** Pace on 10 km (s/km); null = no base result (or the coach has no access to it). */
+  t10k: number | null;
+  hrZones: HrZone[] | null;
+}
+
+/** Amount of a workout: distance or time (a day never keeps a leftover of the other one). */
+export type WorkoutAmount = { km: number } | { durationS: number; title: string };
+
+/**
+ * Columns of a plan day set by hand: catalog unit + amount → title, description, km of work and HR limit (core).
+ * One place for the athlete's own editor and for the coach. A time-based day carries its time as the title ("45 min").
+ */
+export function workoutFields(code: string, amount: WorkoutAmount, athlete: WorkoutAthlete) {
+  const unit = getUnit(code);
+  const timed = "durationS" in amount;
+  return {
+    catalog_unit_id: catalogUnitId(code),
+    title: timed ? amount.title : (unit?.name ?? code),
+    description: unit?.description ?? null,
+    planned_distance_m: timed ? null : Math.round(amount.km * 1000),
+    planned_duration_s: timed ? amount.durationS : null,
+    intensity: timed ? null : formatWorkKm(estimateWorkKm(code, amount.km, athlete.level, athlete.t10k ?? undefined)) || null,
+    hr_limit: dayHrLimit(code, athlete.hrZones),
+  };
+}
+
+export const workoutFormOfRow = (row: Pick<PlanDayRow, "catalog_unit_id" | "planned_distance_m" | "planned_duration_s">): WorkoutForm =>
+  workoutFormOf({ unit: catalogCodeFromId(row.catalog_unit_id), km: planDayKm(row), durationS: row.planned_duration_s });
+
+/**
+ * Edited form → the workout columns of the day; null = the amount cannot be read. A day without a catalog unit
+ * (e.g. run-walk) keeps its name and description, only the amount changes. `timeTitle` = localized "45 min".
+ */
+export function workoutFormFields(form: WorkoutForm, athlete: WorkoutAthlete, timeTitle: (seconds: number) => string): RowPatch<PlanDayRow> | null {
+  const amount = readWorkoutAmount(form);
+  if (!amount) return null;
+  if (form.unit !== "") return workoutFields(form.unit, "km" in amount ? amount : { ...amount, title: timeTitle(amount.durationS) }, athlete);
+  return "km" in amount
+    ? { planned_distance_m: Math.round(amount.km * 1000), planned_duration_s: null }
+    : { planned_distance_m: null, planned_duration_s: amount.durationS };
+}
+
+/**
+ * Does the day carry a coach's work: added or last changed by someone else than the athlete, or with a coach note?
+ * (`created_by` / `updated_by` are set by the database from the session.) A new block never deletes such a day.
+ */
+export function isFromCoach(row: Pick<PlanDayRow, "created_by" | "updated_by" | "coach_note">): boolean {
+  const other = (id: string | null | undefined) => (id ?? null) !== null && id !== LOCAL_USER_ID;
+  return Boolean(row.coach_note) || other(row.created_by) || other(row.updated_by);
+}
+
 const byDay = (a: PlanDayRow, b: PlanDayRow) =>
   a.day.localeCompare(b.day) || a.position - b.position || a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id);
 
@@ -139,6 +195,12 @@ export interface ExecutedRun {
   /** RPE 1–10 and catalog unit code of the logged run (for the easy-run effort observation) */
   rpe?: number | null;
   unitCode?: string | null;
+  /** `treadmill` and `trail_run` are left out where pace against heart rate is compared */
+  sport?: string;
+  /** average heart rate of the run, bpm (for the aerobic efficiency trend) */
+  avgHr?: number | null;
+  /** average cadence, steps per minute (for the easy-run cadence trend) */
+  avgCadence?: number | null;
 }
 
 const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
@@ -164,34 +226,68 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
       return days.insert(newPlanDay(input));
     },
 
-    update(id: string, patch: RowPatch<PlanDayRow>): Promise<PlanDayRow> {
-      return days.update(id, { ...patch, updated_by: LOCAL_USER_ID });
+    /** Pass the row the change was made from (`seen`) when it replaces the workout or its date: a coach may have changed it. */
+    update(id: string, patch: RowPatch<PlanDayRow>, seen?: WriteGuard): Promise<PlanDayRow> {
+      return days.update(id, { ...patch, updated_by: LOCAL_USER_ID }, seen);
     },
 
+    /**
+     * Saves a whole proposal (pause, lighter week…): rows changed since they were read (e.g. by a coach)
+     * reject with `RowChangedError` before the first write. A change landing during the save still stops at its own row
+     * (each write is guarded), so then a part of the proposal can be saved — but nobody's work is overwritten.
+     */
+    async applyPatches(items: readonly { row: PlanDayRow; patch: RowPatch<PlanDayRow> }[]): Promise<void> {
+      const now = new Map((await days.list()).map((d) => [d.id, d.updated_at ?? null]));
+      const seen = new Map(items.map(({ row }) => [row.id, row.updated_at ?? null]));
+      for (const [id, version] of seen) if (!now.has(id) || now.get(id) !== version) throw new RowChangedError("plan_days");
+      for (const { row, patch } of items) {
+        // One proposal can change the same day twice (moved, then shortened): the second write starts from the first.
+        const saved = await days.update(row.id, { ...patch, updated_by: LOCAL_USER_ID }, { updated_at: seen.get(row.id) ?? null });
+        seen.set(row.id, saved.updated_at ?? null);
+      }
+    },
+
+    /** Only the status is written, so it never undoes a coach's change of the workout; no version check needed. */
     setStatus(id: string, status: PlanDayStatus): Promise<PlanDayRow> {
       return days.update(id, { status, updated_by: LOCAL_USER_ID });
     },
 
-    remove(id: string): Promise<void> {
-      return days.remove(id);
+    remove(id: string, seen?: WriteGuard): Promise<void> {
+      return days.remove(id, seen);
     },
 
     /**
      * Wstawia nowy blok w okresie [from, to]: usuwa tylko dni ze statusem „plan” (zrobione, zmienione
      * i pominięte zostają), a nowych dni nie wstawia tam, gdzie został dzień z innym statusem.
+     * Dni od trenera (`isFromCoach`, także zmienione przez niego w trakcie zapisu) też zostają: `coachKept`.
+     * Start z bloku wchodzi mimo treningu od trenera tego dnia — bez niego plan zgubiłby zawody.
      */
-    async replacePlanned(from: string, to: string, inputs: PlanDayInput[]): Promise<{ removed: number; added: number }> {
+    async replacePlanned(from: string, to: string, inputs: PlanDayInput[]): Promise<{ removed: number; added: number; coachKept: number }> {
       const existing = await listRange(from, to);
-      const toRemove = existing.filter((d) => d.status === "planned");
-      for (const d of toRemove) await days.remove(d.id);
+      const own = existing.filter((d) => d.status === "planned" && !isFromCoach(d));
+      const coach = existing.filter((d) => d.status === "planned" && isFromCoach(d));
+      let removed = 0;
+      for (const d of own) {
+        try {
+          await days.remove(d.id, d);
+          removed += 1;
+        } catch (error) {
+          if (!(error instanceof RowChangedError)) throw error;
+          const now = await days.get(d.id);
+          if (now && now.day >= from && now.day <= to) coach.push(now);
+        }
+      }
       const kept = new Set(existing.filter((d) => d.status !== "planned").map((d) => d.day));
+      const coachDays = new Set(coach.map((d) => d.day));
+      const coachRaceDays = new Set(coach.filter((d) => d.race_id !== null).map((d) => d.day));
       let added = 0;
       for (const input of inputs) {
         if (input.day < from || input.day > to || kept.has(input.day)) continue;
+        if (coachDays.has(input.day) && (!input.raceId || coachRaceDays.has(input.day))) continue;
         await days.insert(newPlanDay(input));
         added += 1;
       }
-      return { removed: toRemove.length, added };
+      return { removed, added, coachKept: coach.length };
     },
 
     /** Biegi z dziennika w okresie, zsumowane po dniu (plan vs wykonanie). Brak dziennika = pusta lista. */
@@ -218,7 +314,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
         (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && RUN_SPORTS.has(a.sport),
       );
       return rows
-        .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null, rpe: a.rpe ?? null, unitCode: a.catalog_unit_code ?? null }))
+        .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null, rpe: a.rpe ?? null, unitCode: a.catalog_unit_code ?? null, sport: a.sport, avgHr: a.avg_hr ?? null, avgCadence: a.avg_cadence ?? null }))
         .sort((a, b) => a.date.localeCompare(b.date));
     },
 

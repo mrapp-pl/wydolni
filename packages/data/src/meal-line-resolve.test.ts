@@ -61,9 +61,9 @@ describe("logResolvedLineItems", () => {
         return { id: `row-${rows.length}` };
       },
     };
-    const ids = await logResolvedLineItems(repo as never, "2026-12-08", "lunch", two());
+    const ids = await logResolvedLineItems(repo as never, "2026-12-08", "lunch", two(), "2026-12-08T11:15:00.000Z");
     expect(ids).toEqual(["row-1", "row-2"]);
-    expect(rows[0]).toMatchObject({ day: "2026-12-08", meal_type: "lunch", name: "Mój serek" });
+    expect(rows[0]).toMatchObject({ day: "2026-12-08", meal_type: "lunch", name: "Mój serek", eaten_at: "2026-12-08T11:15:00.000Z" });
   });
 
   it("reports the rows saved before a failure so the caller can undo them", async () => {

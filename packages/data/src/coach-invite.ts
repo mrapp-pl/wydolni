@@ -2,6 +2,8 @@
 //  - sportowiec zaprasza trenera z wybranym zakresem i zgodą (`invite_coach`), widzi swoich trenerów, cofa dostęp;
 //  - trener zaprasza sportowca (`invite_athlete`, warunki TRN-WARUNKI-002 przy tworzeniu), widzi swoje oczekujące
 //    zaproszenia i może je cofnąć;
+//  - sportowiec włącza i wyłącza trenerowi wpisywanie stref na aktywnym połączeniu (`allow_coach_zones_write` z osobną
+//    zgodą ZGODA-TRENER-STREFY, `withdraw_coach_zones_write`; migracja 20261222120100_coach_zones_write);
 //  - strona przyjęcia: podgląd bez logowania (`coach_invite_preview` — tylko ważność, kierunek, zamaskowany adres
 //    i imię), szczegóły dla zaproszonego konta (`coach_invite_details`) i przyjęcie w jednej z dwóch ról.
 // Bez wysyłki e-maili (nowy podprocesor = decyzja właściciela). Błędy bazy zamieniamy na krótkie powody; treść
@@ -11,6 +13,7 @@ import {
   coachSharingConsentHash,
   coachSharingConsentVersion,
   COACH_TERMS,
+  COACH_ZONES_WRITE_CONSENT,
   groupsTouchedBy,
   isCoachInviteDirection,
   permissionsForGroups,
@@ -140,6 +143,8 @@ export interface AthleteSideLink {
   direction: CoachInviteDirection;
   state: CoachLinkState;
   groups: CoachScopeGroup[];
+  /** Wpisywanie wyników badań i stref: `on` / `off` do przełączenia, null = nie dotyczy (nieaktywne albo bez podglądu stref). */
+  zonesWrite: "on" | "off" | null;
   createdAt: string;
   acceptedAt: string | null;
   expiresAt: string | null;
@@ -159,6 +164,7 @@ const byStateThenNewest = <T extends { state: CoachLinkState; createdAt: string 
   ORDER[a.state] - ORDER[b.state] || (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0);
 
 export type ListResult<T> = { ok: true; items: T[] } | { ok: false; reason: "not_allowed" | "failed" };
+export type ZonesWriteResult = { ok: true } | { ok: false; reason: "failed" };
 export type RevokeResult = { ok: true } | { ok: false; reason: "failed" };
 
 export interface CoachInviteRepo {
@@ -172,6 +178,10 @@ export interface CoachInviteRepo {
   listSentAsCoach(now: Date): Promise<ListResult<CoachSentInvite>>;
   /** Cofnięcie dostępu albo zaproszenia: tylko `status = 'revoked'` (resztę ustawia baza). */
   revoke(linkId: string): Promise<RevokeResult>;
+  /** Sportowiec pozwala trenerowi z aktywnego połączenia dodawać wersje stref; osobna zgoda (wersja + SHA-256) idzie do bazy. */
+  allowZonesWrite(linkId: string): Promise<ZonesWriteResult>;
+  /** Sportowiec wyłącza wpisywanie stref (od razu); reszta zakresu i wcześniejsze wersje zostają. */
+  withdrawZonesWrite(linkId: string): Promise<ZonesWriteResult>;
   /** Trener przyjmuje zaproszenie od sportowca i potwierdza warunki. */
   acceptAsCoach(token: string): Promise<InviteAcceptResult>;
   /** Sportowiec przyjmuje zaproszenie trenera z wybranym zakresem i zgodą. */
@@ -258,6 +268,8 @@ export function createCoachInviteRepo(client: WydolniClient): CoachInviteRepo {
             direction: row.direction,
             state: coachLinkState(row, now),
             groups: groupsTouchedBy(row.permissions),
+            zonesWrite:
+              row.status !== "active" || !row.permissions.includes("zones_read") ? null : row.permissions.includes("zones_write") ? "on" : "off",
             createdAt: row.created_at,
             acceptedAt: row.accepted_at,
             expiresAt: row.expires_at,
@@ -295,6 +307,28 @@ export function createCoachInviteRepo(client: WydolniClient): CoachInviteRepo {
         const { data, error } = await client.from("coach_links").update({ status: "revoked" }).eq("id", linkId).select();
         if (error || !Array.isArray(data) || data.length === 0) return { ok: false, reason: "failed" };
         return { ok: true };
+      } catch {
+        return { ok: false, reason: "failed" };
+      }
+    },
+
+    async allowZonesWrite(linkId) {
+      try {
+        const { error } = await client.rpc("allow_coach_zones_write", {
+          p_link_id: linkId,
+          p_consent_version: coachTermsVersion(COACH_ZONES_WRITE_CONSENT),
+          p_consent_hash: coachTermsHash(COACH_ZONES_WRITE_CONSENT),
+        });
+        return error ? { ok: false, reason: "failed" } : { ok: true };
+      } catch {
+        return { ok: false, reason: "failed" };
+      }
+    },
+
+    async withdrawZonesWrite(linkId) {
+      try {
+        const { error } = await client.rpc("withdraw_coach_zones_write", { p_link_id: linkId });
+        return error ? { ok: false, reason: "failed" } : { ok: true };
       } catch {
         return { ok: false, reason: "failed" };
       }

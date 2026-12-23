@@ -69,3 +69,26 @@ describe("filterActivities text query", () => {
     expect(journalQuery("a")).toBeNull();
   });
 });
+
+describe("filterActivities hilly (#2221)", () => {
+  const run = (id: string, local_date: string, distance_m: number | null, elevation_gain_m: number | null, sport: ActivitySport = "run") => ({ id, local_date, sport, distance_m, elevation_gain_m });
+  const log = [
+    run("flat", "2026-12-10", 10_000, 40),
+    run("edge", "2026-12-11", 10_000, 150),
+    run("below", "2026-12-12", 10_000, 140),
+    run("hill", "2026-12-14", 8000, 320),
+    run("noHeight", "2026-12-15", 10_000, null),
+    run("noDistance", "2026-12-15", null, 300),
+    run("treadmill", "2026-12-15", 8000, 320, "treadmill"),
+    run("oldHill", "2026-10-01", 10_000, 500),
+  ];
+  const ids = (filter: Parameters<typeof filterActivities>[1]) => filterActivities(log, filter).map((r) => r.id);
+
+  it("keeps hilly activities only and leaves out rows without height data", () => {
+    expect(ids({ hilly: true })).toEqual(["edge", "hill", "oldHill"]);
+  });
+  it("combines with the period and changes nothing when off", () => {
+    expect(ids({ hilly: true, ...periodRange("4weeks", "2026-12-16") })).toEqual(["edge", "hill"]);
+    expect(ids({ hilly: false })).toHaveLength(log.length);
+  });
+});

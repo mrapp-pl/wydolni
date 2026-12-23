@@ -43,6 +43,25 @@ describe("parseStravaActivitiesCsv", () => {
     expect(map.get("9.gpx")?.name).toBeNull();
   });
 
+  it("reads name and type by Strava's fixed column order when every header is in an unknown language", () => {
+    const xx = [
+      "活动 ID,活动日期,活动名称,活动类型,活动描述,已用时间,距离,文件名",
+      '11,"2026年12月1日 07:00:00","Interwały, 6×1 km",Run,,3600,10,activities/11.fit.gz',
+      "12,2026年12月2日 07:00:00,Siłownia,Weight Training,,3000,0,",
+      "13,2026年12月3日 07:00:00,Spacer z psem,步行,,3000,4,activities/13.gpx.gz",
+    ].join("\n");
+    const map = parseStravaActivitiesCsv(xx);
+    expect([...map.keys()]).toEqual(["11.fit", "13.gpx"]);
+    expect(map.get("11.fit")).toMatchObject({ id: "11", name: "Interwały, 6×1 km", type: "Run", sport: "run" });
+    // an unknown type name keeps the sport from the file
+    expect(map.get("13.gpx")).toMatchObject({ id: "13", name: "Spacer z psem", sport: null });
+  });
+
+  it("does not guess columns when the rows do not look like Strava's layout", () => {
+    const other = "A,B,C,D,E\nx1,2026,Notatka,Coś,activities/1.fit\n";
+    expect(parseStravaActivitiesCsv(other).get("1.fit")).toMatchObject({ id: null, name: null, type: null });
+  });
+
   it("returns nothing for an empty or unrelated file and cuts very long names", () => {
     expect(parseStravaActivitiesCsv("").size).toBe(0);
     expect(parseStravaActivitiesCsv("a,b\n1,2\n").size).toBe(0);

@@ -7,7 +7,10 @@ import { addDays } from "./calendar";
 import { dayRange } from "./local-day";
 import { isLongOrHardSession } from "./recovery-meal";
 import { type DayTypeIntake, type WeekendPattern } from "./nutrition-week";
+import { formatDecimalTrim } from "./calculators";
 import { round1 } from "./round";
+import { hrvTrend, restingHrElevated, type RestingHrElevated } from "./signal-baseline";
+import { sleepBelowUsual, type SleepShort } from "./sleep-balance";
 import { type KeyRunCandidate, STRENGTH_KEY_RUN_RULES, strengthBeforeKeyRun, type StrengthDay } from "./strength-key-run";
 import { type LoadActivity, loadSeries, loadStatus, sessionLoad } from "./training-load";
 import type { TrendDay } from "./trends";
@@ -46,6 +49,12 @@ export const OBSERVATION_RULES = {
   longRunShare: 0.5,
   /** runs needed in the week before the long-run share is judged (with fewer, one long run is simply the plan) */
   longRunMinRuns: 3,
+  /** runs needed in the 28 days before the week before a long-run jump is judged */
+  longRunJumpMinPrevRuns: 3,
+  /** longest run of the week vs the longest of the 28 days before: a jump from this fraction (inclusive) … */
+  longRunJumpPct: 0.25,
+  /** … and at least this many km longer — tiny distances never count as a jump */
+  longRunJumpMinKm: 3,
   /** nights with logged sleep needed in the 7-day window before the sleep note can fire */
   sleepMinNights: 4,
   /** nights with logged sleep needed in the baseline window (the 28 days before the 7-day window) */
@@ -73,7 +82,11 @@ export type ObservationRule =
   | "LOAD_RAMP"
   | "HARD_DAYS_BACK_TO_BACK"
   | "NO_REST_DAYS"
+  | "RHR_ELEVATED_SLEEP"
+  | "RHR_ELEVATED_HRV"
+  | "RHR_ELEVATED_LOAD"
   | "LONG_RUN_DOMINATES"
+  | "LONG_RUN_JUMP"
   | "WEIGHT_LOSS_FAST"
   | "STRENGTH_BEFORE_KEY_RUN"
   | "NUTRITION_UNDER"
@@ -103,7 +116,11 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "LOAD_RAMP",
   "HARD_DAYS_BACK_TO_BACK",
   "NO_REST_DAYS",
+  "RHR_ELEVATED_SLEEP",
+  "RHR_ELEVATED_HRV",
+  "RHR_ELEVATED_LOAD",
   "LONG_RUN_DOMINATES",
+  "LONG_RUN_JUMP",
   "WEIGHT_LOSS_FAST",
   "STRENGTH_BEFORE_KEY_RUN",
   "NUTRITION_UNDER",
@@ -130,9 +147,12 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
 
 export interface Observation {
   rule: ObservationRule;
+  /** another wording of the same rule, see `observationTextKey` */
+  variant?: "TRAINING";
   /** translation key, `weekObs.<rule>` */
   messageKey: string;
-  params: Record<string, number>;
+  /** numbers for t(); decimals already as Polish text ("12,5"), see `dec` */
+  params: Record<string, number | string>;
 }
 
 export interface WeekObservationsInput {
@@ -163,12 +183,20 @@ export interface WeekObservationsInput {
   trainingStreak?: number;
   /** from `strengthBeforeKeyRun()` (strength module on); below `STRENGTH_KEY_RUN_RULES.minClashes` = none */
   strengthBeforeKeyRun?: number;
+  /** from `restingHrElevated()`; becomes a note only together with a second signal (short sleep, `hrvBelow`, load) */
+  rhrElevated?: RestingHrElevated | null;
+  /** the 7-day HRV mean is below the user's normal range (`hrvTrend`) */
+  hrvBelow?: boolean;
   /** from `longRunDominance()`; null/undefined = not applicable or the week is not over */
   longRunDominance?: LongRunDominance | null;
+  /** from `longRunJump()`; null/undefined = thin history or no clear jump */
+  longRunJump?: LongRunJump | null;
   /** from `weekendPattern()`; null/undefined = thin data or no clear difference */
   weekendPattern?: WeekendPattern | null;
   /** from `dayTypeIntake()`; null/undefined = thin data or no clear difference */
   dayTypeIntake?: DayTypeIntake | null;
+  /** rules that may appear (e.g. by app module); applied before the top 3 are picked. Omitted = all */
+  allow?: (rule: ObservationRule) => boolean;
 }
 
 export interface LongRunDominance {
@@ -190,16 +218,55 @@ export function longRunDominance(runKm: readonly number[], weekOver: boolean): L
   const total = km.reduce((sum, k) => sum + k, 0);
   const longest = Math.max(...km);
   if (longest / total <= OBSERVATION_RULES.longRunShare) return null;
-  return { sharePct: Math.round((longest / total) * 100), longestKm: round1(longest), totalKm: round1(total) };
+  // The rule fires strictly above 50 % and other runs exist, so the shown share stays within 51–99 (#2209).
+  return { sharePct: Math.min(99, Math.max(51, Math.round((longest / total) * 100))), longestKm: round1(longest), totalKm: round1(total) };
 }
 
-export interface SleepShort {
-  /** average sleep over the last 7 days, hours (one decimal) */
-  avgHours: number;
-  /** the user's own usual, hours (one decimal) */
-  usualHours: number;
-  /** how far below the usual, minutes */
-  diffMin: number;
+export interface LongRunJump {
+  /** longest run of the last 7 days, km (one decimal) */
+  longestKm: number;
+  /** longest run of the 28 days before, km (one decimal) */
+  prevLongestKm: number;
+  /** how much longer, percent (rounded) */
+  pct: number;
+  /** a race longer than the longest training run of its period was left out: the text has to say so */
+  longerRaceLeftOut: boolean;
+}
+
+/**
+ * The longest run of the last 7 days (ending `today`) against the longest of the 28 days before. Needs
+ * `longRunJumpMinPrevRuns` runs in those 28 days; fires from `longRunJumpPct` longer and at least `longRunJumpMinKm`
+ * more. Runs on `raceDates` are left out on both sides (a race is not a training jump), and a race of those 28 days at
+ * least as long as this week's run means there is no jump at all. Null otherwise.
+ */
+export function longRunJump(
+  runs: readonly { date: string; distanceKm: number }[],
+  today: string,
+  raceDates: readonly string[] = [],
+): LongRunJump | null {
+  const R = OBSERVATION_RULES;
+  const races = new Set(raceDates);
+  const longestIn = (days: readonly string[], race: boolean) => {
+    const inDays = new Set(days);
+    const km = runs.filter((r) => inDays.has(r.date) && races.has(r.date) === race && Number.isFinite(r.distanceKm) && r.distanceKm > 0).map((r) => r.distanceKm);
+    return { longest: Math.max(0, ...km), count: km.length };
+  };
+  const weekDays = dayRange(today, 7);
+  const beforeDays = dayRange(addDays(today, -7), 28);
+  const week = longestIn(weekDays, false);
+  const before = longestIn(beforeDays, false);
+  if (week.count === 0 || before.count < R.longRunJumpMinPrevRuns) return null;
+  const raceBefore = longestIn(beforeDays, true).longest;
+  // The legs already did at least this distance in a race: not a jump.
+  if (raceBefore >= week.longest) return null;
+  const diff = week.longest - before.longest;
+  if (diff < R.longRunJumpMinKm || diff / before.longest < R.longRunJumpPct) return null;
+  return {
+    longestKm: round1(week.longest),
+    prevLongestKm: round1(before.longest),
+    pct: Math.round((diff / before.longest) * 100),
+    longerRaceLeftOut: raceBefore > before.longest || longestIn(weekDays, true).longest > week.longest,
+  };
 }
 
 /**
@@ -212,17 +279,7 @@ export function sleepBelowBaseline(
   today: string,
 ): SleepShort | null {
   const R = OBSERVATION_RULES;
-  const week = new Set(dayRange(today, 7));
-  const base = new Set(dayRange(addDays(today, -7), 28));
-  const valid = (n: { sleepHours?: number | null }): n is { sleepHours: number } =>
-    typeof n.sleepHours === "number" && Number.isFinite(n.sleepHours) && n.sleepHours > 0;
-  const inWeek = nights.filter((n) => week.has(n.day) && valid(n)).map((n) => (n as { sleepHours: number }).sleepHours);
-  const inBase = nights.filter((n) => base.has(n.day) && valid(n)).map((n) => (n as { sleepHours: number }).sleepHours);
-  if (inWeek.length < R.sleepMinNights || inBase.length < R.sleepBaselineMinNights) return null;
-  const avg = (v: number[]) => v.reduce((s, x) => s + x, 0) / v.length;
-  const diffMin = Math.round((avg(inBase) - avg(inWeek)) * 60);
-  if (diffMin < R.sleepShortMin) return null;
-  return { avgHours: round1(avg(inWeek)), usualHours: round1(avg(inBase)), diffMin };
+  return sleepBelowUsual(nights, today, { days: 7, minNights: R.sleepMinNights, minBaselineNights: R.sleepBaselineMinNights, shortMin: R.sleepShortMin });
 }
 
 export interface StepsVsUsual {
@@ -259,10 +316,15 @@ export function stepsVsUsual(days: readonly { day: string; steps?: number | null
 }
 
 /** Observation params ready for the translation: whole numbers from 1000 up get the app's thousands spacing. */
-export function observationTextParams(params: Readonly<Record<string, number>>): Record<string, string | number> {
+export function observationTextParams(params: Readonly<Record<string, number | string>>): Record<string, string | number> {
   const out: Record<string, string | number> = {};
-  for (const [k, v] of Object.entries(params)) out[k] = Number.isInteger(v) && Math.abs(v) >= 1000 ? formatInt(v) : v;
+  for (const [k, v] of Object.entries(params)) out[k] = typeof v === "number" && Number.isInteger(v) && Math.abs(v) >= 1000 ? formatInt(v) : v;
   return out;
+}
+
+/** Last part of the text key `nutrition.weekSummary.obs.<key>`: the rule, or its other wording. */
+export function observationTextKey(o: Pick<Observation, "rule" | "variant">): string {
+  return o.variant ? `${o.rule}_${o.variant}` : o.rule;
 }
 
 export interface LoadChange {
@@ -316,7 +378,10 @@ export function sleepChangeVsPrev(
   return { avgHours: round1(avg(cur)), prevHours: round1(avg(prev)), diffMin };
 }
 
-const obs = (rule: ObservationRule, params: Record<string, number> = {}): Observation => ({
+/** A decimal for the observation text: Polish comma, at most one digit ("12,5", "9"). */
+const dec = (v: number): string => formatDecimalTrim(v, 1);
+
+const obs = (rule: ObservationRule, params: Record<string, number | string> = {}): Observation => ({
   rule,
   messageKey: `weekObs.${rule}`,
   params,
@@ -343,7 +408,7 @@ export function loadRampPct(weeklyLoads: readonly (number | null)[] | undefined)
   return Math.round(((w[w.length - 1] ?? 0) / (w[0] ?? 1) - 1) * 100);
 }
 
-/** Weekly training load (minutes × RPE) for `weeks` weeks starting at `firstMonday`; `null` for a week without any activity. */
+/** Weekly training load (minutes × RPE; no heart rate, so weeks stay comparable with the plan) for `weeks` weeks starting at `firstMonday`; `null` for a week without any activity. */
 export function weeklyLoadTotals(activities: readonly LoadActivity[], firstMonday: string, weeks: number): (number | null)[] {
   return Array.from({ length: weeks }, (_, i) => {
     const from = addDays(firstMonday, i * 7);
@@ -396,14 +461,14 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   if (volume && volume.prevKm !== null && volume.prevKm >= R.minPrevKm && volume.km >= 0) {
     const change = (volume.km - volume.prevKm) / volume.prevKm;
     const pct = Math.round(Math.abs(change) * 100);
-    if (change >= R.volumeChange) found.push(obs("VOLUME_UP", { pct, km: round1(volume.km), prevKm: round1(volume.prevKm) }));
-    else if (change <= -R.volumeChange) found.push(obs("VOLUME_DOWN", { pct, km: round1(volume.km), prevKm: round1(volume.prevKm) }));
+    if (change >= R.volumeChange) found.push(obs("VOLUME_UP", { pct, km: dec(volume.km), prevKm: dec(volume.prevKm) }));
+    else if (change <= -R.volumeChange) found.push(obs("VOLUME_DOWN", { pct, km: dec(volume.km), prevKm: dec(volume.prevKm) }));
   }
 
   const ac = input.acuteChronic;
   if (ac !== null && ac !== undefined && Number.isFinite(ac)) {
-    if (ac > R.loadSpike) found.push(obs("LOAD_SPIKE", { ratio: round1(ac) }));
-    else if (ac >= R.loadSteady.min && ac <= R.loadSteady.max) found.push(obs("LOAD_STEADY", { ratio: round1(ac) }));
+    if (ac > R.loadSpike) found.push(obs("LOAD_SPIKE", { ratio: dec(ac) }));
+    else if (ac >= R.loadSteady.min && ac <= R.loadSteady.max) found.push(obs("LOAD_STEADY", { ratio: dec(ac) }));
   }
 
   const rise = loadRampPct(input.weeklyLoads);
@@ -422,12 +487,21 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
 
   const w = input.weight;
   if (w && w.changeKg !== null) {
-    if (w.lossTooFast) found.push(obs("WEIGHT_LOSS_FAST", { changeKg: w.changeKg }));
-    else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: w.changeKg }));
+    if (w.lossTooFast) found.push(obs("WEIGHT_LOSS_FAST", { changeKg: dec(Math.abs(w.changeKg)) }));
+    else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: dec(w.changeKg) }));
   }
 
-  if (input.sleepShort) {
-    found.push(obs("SLEEP_SHORT", { avgHours: input.sleepShort.avgHours, usualHours: input.sleepShort.usualHours, diffMin: input.sleepShort.diffMin }));
+  // Resting HR alone is never a note: it needs a second signal, and the text names which one.
+  const rhr = input.rhrElevated;
+  const rhrBase = rhr ? { days: rhr.days, avgBpm: rhr.avgBpm, usualBpm: rhr.usualBpm } : null;
+  const loadHigh = found.some((o) => o.rule === "LOAD_SPIKE" || o.rule === "LOAD_RAMP");
+  if (rhrBase && input.sleepShort) found.push(obs("RHR_ELEVATED_SLEEP", { ...rhrBase, diffMin: input.sleepShort.diffMin }));
+  else if (rhrBase && input.hrvBelow) found.push(obs("RHR_ELEVATED_HRV", rhrBase));
+  else if (rhrBase && loadHigh) found.push(obs("RHR_ELEVATED_LOAD", rhrBase));
+
+  // The combined note above already says the sleep was shorter.
+  if (input.sleepShort && !rhrBase) {
+    found.push(obs("SLEEP_SHORT", { avgHours: dec(input.sleepShort.avgHours), usualHours: dec(input.sleepShort.usualHours), diffMin: input.sleepShort.diffMin }));
   }
 
   const lc = input.loadChange;
@@ -438,7 +512,7 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   const sc = input.sleepChange;
   // the "shorter than usual" note already says it; do not repeat the same fact as a week-on-week line
   if (sc && sc.diffMin !== 0 && !(sc.diffMin < 0 && input.sleepShort)) {
-    found.push(obs(sc.diffMin > 0 ? "SLEEP_UP" : "SLEEP_DOWN", { avgHours: sc.avgHours, prevHours: sc.prevHours, diffMin: Math.abs(sc.diffMin) }));
+    found.push(obs(sc.diffMin > 0 ? "SLEEP_UP" : "SLEEP_DOWN", { avgHours: dec(sc.avgHours), prevHours: dec(sc.prevHours), diffMin: Math.abs(sc.diffMin) }));
   }
 
   const st = input.steps;
@@ -452,7 +526,14 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   if ((input.trainingStreak ?? 0) >= R.noRestStreakDays) found.push(obs("NO_REST_DAYS", { days: input.trainingStreak as number }));
 
   const lr = input.longRunDominance;
-  if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: lr.longestKm, totalKm: lr.totalKm }));
+  if (lr) found.push(obs("LONG_RUN_DOMINATES", { pct: lr.sharePct, longestKm: dec(lr.longestKm), totalKm: dec(lr.totalKm) }));
+
+  const lj = input.longRunJump;
+  if (lj)
+    found.push({
+      ...obs("LONG_RUN_JUMP", { pct: lj.pct, longestKm: dec(lj.longestKm), prevKm: dec(lj.prevLongestKm) }),
+      ...(lj.longerRaceLeftOut ? { variant: "TRAINING" as const } : {}),
+    });
 
   if (input.proteinSpread) found.push(obs("PROTEIN_SPREAD", { days: input.proteinSpread.days, dominantDays: input.proteinSpread.dominantDays }));
 
@@ -479,6 +560,7 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   }
 
   return found
+    .filter((o) => !input.allow || input.allow(o.rule))
     .sort((a, b) => OBSERVATION_PRIORITY.indexOf(a.rule) - OBSERVATION_PRIORITY.indexOf(b.rule))
     .slice(0, 3);
 }
@@ -530,6 +612,15 @@ export interface TrendsObservationsInput {
   strengthDays?: readonly StrengthDay[];
   /** single runs with RPE for the key-run check (intervals are short but hard); omitted = the daily `runs` without RPE */
   keyRuns?: readonly KeyRunCandidate[];
+  /** days of the user's races (local `YYYY-MM-DD`); runs on them are not counted as a long-run jump */
+  raceDates?: readonly string[];
+  /**
+   * One row per run (not per day) for the long-run jump: `runs` above are day totals, and two runs on one day are not
+   * one long run. Without it the long-run jump stays silent.
+   */
+  singleRuns?: readonly { date: string; distanceKm: number }[];
+  /** see `WeekObservationsInput.allow` */
+  allow?: (rule: ObservationRule) => boolean;
 }
 
 const hasValue = (d: TrendDay) =>
@@ -583,6 +674,10 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       7,
     ),
     sleepShort: sleepBelowBaseline(input.days, input.today),
+    rhrElevated: restingHrElevated(input.days.map((d) => ({ day: d.day, resting_hr: d.rhr })), input.today),
+    hrvBelow: hrvTrend(input.days.map((d) => ({ day: d.day, hrv_ms: d.hrv })), input.today).state === "below",
     steps: stepsVsUsual(input.days, input.today),
+    allow: input.allow,
+    longRunJump: input.singleRuns ? longRunJump(input.singleRuns, input.today, input.raceDates) : null,
   });
 }

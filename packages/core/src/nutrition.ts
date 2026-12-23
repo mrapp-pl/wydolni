@@ -22,7 +22,12 @@ export const ENERGY = {
   neatPerStepPerKg: 0.0005,
   /** kcal na kg na km biegu */
   runPerKgPerKm: 0.9,
-  strengthPerMin: 5,
+  /**
+   * Strength training: net kcal per kg per minute (3 kcal/kg/h, i.e. about 4 MET with the resting part taken out, which
+   * is already in the base). Between resistance training with several exercises, 8-15 reps (3.5 MET) and squats or
+   * deadlifts (5 MET) in the Compendium of Physical Activities: https://pacompendium.com/conditioning-exercise
+   */
+  strengthPerKgPerMin: 0.05,
   otherPerMin: 6,
 } as const;
 
@@ -63,7 +68,7 @@ export function dailyEnergy(profile: BodyProfile, activity: DayActivity = {}): E
   const base = bmr * ENERGY.baseFactor;
   const neat = neatFromSteps({ steps: activity.steps ?? 0, runSteps: activity.runSteps ?? 0, weightKg: profile.weightKg });
   const run = (activity.runs ?? []).reduce((total, r) => total + runCost({ weightKg: profile.weightKg, ...r }), 0);
-  const strength = Math.max(0, activity.strengthMin ?? 0) * ENERGY.strengthPerMin;
+  const strength = Math.max(0, activity.strengthMin ?? 0) * ENERGY.strengthPerKgPerMin * profile.weightKg;
   const other = Math.max(0, activity.otherMin ?? 0) * ENERGY.otherPerMin;
   return { bmr, base, neat, run, strength, other, tdee: base + neat + run + strength + other };
 }

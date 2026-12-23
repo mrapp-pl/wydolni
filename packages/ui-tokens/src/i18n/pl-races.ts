@@ -178,6 +178,10 @@ export const plRaces = {
       skipped: "Pominięto biegi z długimi przerwami (czas całkowity wyraźnie dłuższy niż czas ruchu): {count}.",
       disclaimer: "Orientacyjnie, na podstawie Twoich biegów z dziennika (bez danych ze Stravy). To wskazówka treningowa, nie obietnica wyniku ani ocena zdrowia.",
     },
+    sleep: {
+      title: "Sen przed startem",
+      line: "Ostatnie noce to średnio {avg} h snu, ok. {diff} min mniej niż zwykle ({usual} h). Przed startem warto dać sobie dłuższe noce.",
+    },
     taper: {
       title: "Taper",
       intro: "Szczyt Twojego planu to {peak} km tygodniowo. Ostatnie 3 tygodnie możesz zmniejszyć objętość (80 / 60 / 40% szczytu), intensywność zostaje.",
@@ -215,6 +219,8 @@ export const plRaces = {
     drop: "albo upuść plik tutaj",
     parsing: "Czytam trasę…",
     loaded: "Trasa wczytana: profil wysokości jest widoczny powyżej.",
+    /** Course climb next to the user's recent runs (#2222); facts only. */
+    vsTraining: "Trasa: {course}\u00a0m w górę na km. Twoje biegi z ostatnich {weeks} tygodni: średnio {avg}\u00a0m/km, najwięcej {max}\u00a0m/km (biegi z danymi o przewyższeniu: {runs}).",
     error: {
       EMPTY: "Plik nie ma punktów trasy.",
       NOT_GPX: "To nie jest plik GPX.",
@@ -345,6 +351,8 @@ export const plRaces = {
       start: "Start",
     },
   },
+  exportCsv: "Pobierz wyniki (CSV)",
+  shareCsv: "Udostępnij wyniki (CSV)",
   ical: {
     export: "Eksport do kalendarza (.ics)",
     single: "Dodaj do kalendarza",

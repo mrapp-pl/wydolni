@@ -1,15 +1,17 @@
-import { useState } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { type TextInput, View } from "react-native";
 import { athleteZones, isAllowedBirthYear, isAllowedHeightCm, zoneSourceOf, type AthleteInput } from "@wydolni/core/athlete";
 import type { Level } from "@wydolni/core/catalog";
 import { PACE_ZONES, type T10kSource } from "@wydolni/core/paces";
 import { formatPaceRange } from "@wydolni/core/plan-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
+import { readHrReportLimits } from "@wydolni/core/zones";
 import { attempt } from "@wydolni/data/attempt";
 import { readPaceZones, type ProfileRow, type ZonesRow } from "@wydolni/data/profile";
 import { space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { loadAthlete, repos, useLocalData } from "@/components/plan/data";
+import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 import { dayMonth, parseDecimal, parseIntOrNull, parseTime } from "@/components/plan/format";
 import { Badge } from "@/components/ui/Badge";
 import { Row } from "@/components/ui/Row";
@@ -41,9 +43,21 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
   // Wzrost nieobowiązkowy: puste pole = brak (żywienie bierze wtedy wartość z „Dane do wyliczeń”).
   const heightCm = parseIntOrNull(height);
   const heightOk = height.trim() === "" || (heightCm !== null && isAllowedHeightCm(heightCm));
+  // #2244: after a failed save the first invalid field takes focus (after the render that shows the errors).
+  const yearRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const heightRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [failedTries, setFailedTries] = useState(0);
+  useEffect(() => {
+    if (failedTries === 0) return;
+    focusFirstInvalid(["year", "height"] as const, { year: !yearOk, height: !heightOk }, { year: yearRef, height: heightRef });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only after a failed save, not while typing
+  }, [failedTries]);
   async function save() {
     setSubmitted(true);
-    if (!yearOk || !confirmed || !heightOk) return;
+    if (!yearOk || !confirmed || !heightOk) {
+      setFailedTries((n) => n + 1);
+      return;
+    }
     const result = await attempt(() =>
       repos.profile.save({ birthYear: by, level, heightCm: height.trim() === "" ? null : heightCm, ageConfirmed: true }),
     );
@@ -64,6 +78,7 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
         numeric
         value={year}
         onChangeText={setYear}
+        inputRef={yearRef}
         error={submitted && !yearOk ? t("plan.profile.birthYearError") : undefined}
       />
       <Field
@@ -73,6 +88,7 @@ function Basics({ profile, today, onSaved }: { profile: ProfileRow | null; today
         numeric
         value={height}
         onChangeText={setHeight}
+        inputRef={heightRef}
         error={(submitted || height.trim().length >= 3) && !heightOk ? t("plan.profile.heightError") : undefined}
       />
       <SwitchRow label={t("plan.profile.ageConfirm")} value={confirmed} onChange={setConfirmed} />
@@ -106,11 +122,13 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
   const [lt1, setLt1] = useState(current?.lt1_hr ? String(current.lt1_hr) : "");
   const [lt2, setLt2] = useState(current?.lt2_hr ? String(current.lt2_hr) : "");
   const [saved, setSaved] = useState(false);
+  // Granice stref z raportu wpisuje się w przeglądarce; telefon je zachowuje przy zapisie nowej wersji.
+  const hrReport = readHrReportLimits(current?.hr_zones);
   const timeS = parseTime(time);
   const km = parseDecimal(dist);
   const basis: T10kSource | null = kind === "test30" ? (km ? { kind, distanceKm: km } : null) : timeS ? { kind, timeSeconds: timeS } : null;
   const nums = { hrmax: parseIntOrNull(hrmax), lthr: parseIntOrNull(lthr), lt1: parseIntOrNull(lt1), lt2: parseIntOrNull(lt2) };
-  const input: AthleteInput = { basis, t10k: basis ? null : stored.t10k, ...nums, lt2PaceSecPerKm: current?.lt2_pace_s_per_km ?? null };
+  const input: AthleteInput = { basis, t10k: basis ? null : stored.t10k, ...nums, lt2PaceSecPerKm: current?.lt2_pace_s_per_km ?? null, hrReport };
   const zones = athleteZones(input);
   const hrBad = Object.values(nums).some((v) => v !== null && (v < 60 || v > 240)) || (nums.lt1 !== null && nums.lt2 !== null && nums.lt1 >= nums.lt2);
 
@@ -196,6 +214,11 @@ function Zones({ current, today, onSaved }: { current: ZonesRow | null; today: s
             );
           })}
         </View>
+      ) : null}
+      {hrReport ? (
+        <AppText variant="caption" tone="muted">
+          {t("plan.profile.report.mobileNote")}
+        </AppText>
       ) : null}
       <Button label={t("plan.profile.saveZones")} onPress={save} />
       {saved ? <AppText tone="ok" accessibilityLiveRegion="polite">{t("plan.profile.zonesSaved")}</AppText> : null}

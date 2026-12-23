@@ -2514,6 +2514,14 @@ export type Database = {
       }
     }
     Views: {
+      linked_profiles: {
+        Row: {
+          display_name: string | null
+          id: string | null
+          level: Database["public"]["Enums"]["athlete_level"] | null
+        }
+        Relationships: []
+      }
       public_ideas: {
         Row: {
           body: string | null
@@ -2606,6 +2614,10 @@ export type Database = {
         Args: { p_token: string; p_terms_version: string; p_terms_hash: string }
         Returns: string
       }
+      allow_coach_zones_write: {
+        Args: { p_link_id: string; p_consent_version: string; p_consent_hash: string }
+        Returns: undefined
+      }
       coach_invite_details: {
         Args: { p_token: string }
         Returns: { link_id: string; direction: string; inviter_name: string; permissions: Database["public"]["Enums"]["coach_permission"][]; expires_at: string }[]
@@ -2646,6 +2658,10 @@ export type Database = {
         Args: { p_document: Database["public"]["Enums"]["legal_document"]; p_document_version: string; p_document_hash: string }
         Returns: string
       }
+      withdraw_coach_zones_write: {
+        Args: { p_link_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       activity_sport: "run" | "trail_run" | "treadmill" | "walk" | "hike" | "ride" | "swim" | "strength" | "other"
@@ -2662,7 +2678,7 @@ export type Database = {
       data_source: "fit" | "gpx" | "manual" | "garmin" | "strava" | "health"
       food_source: "open_food_facts" | "curated" | "user"
       legal_document: "terms" | "privacy_policy" | "community_rules"
-      legal_event_type: "document_accepted" | "age_confirmed" | "account_deletion_requested" | "account_deleted" | "data_export_requested" | "strava_disconnected" | "strava_data_deleted" | "coach_terms_confirmed" | "coach_sharing_consented"
+      legal_event_type: "document_accepted" | "age_confirmed" | "account_deletion_requested" | "account_deleted" | "data_export_requested" | "strava_disconnected" | "strava_data_deleted" | "coach_terms_confirmed" | "coach_sharing_consented" | "coach_sharing_withdrawn"
       meal_type: "breakfast" | "second_breakfast" | "lunch" | "dinner" | "snack" | "pre_workout" | "during_workout" | "post_workout"
       news_status: "new" | "used" | "discarded"
       nutrition_day_kind: "rest" | "easy" | "quality" | "long" | "race"
@@ -2716,7 +2732,7 @@ export const Constants = {
       data_source: ["fit", "gpx", "manual", "garmin", "strava", "health"],
       food_source: ["open_food_facts", "curated", "user"],
       legal_document: ["terms", "privacy_policy", "community_rules"],
-      legal_event_type: ["document_accepted", "age_confirmed", "account_deletion_requested", "account_deleted", "data_export_requested", "strava_disconnected", "strava_data_deleted", "coach_terms_confirmed", "coach_sharing_consented"],
+      legal_event_type: ["document_accepted", "age_confirmed", "account_deletion_requested", "account_deleted", "data_export_requested", "strava_disconnected", "strava_data_deleted", "coach_terms_confirmed", "coach_sharing_consented", "coach_sharing_withdrawn"],
       meal_type: ["breakfast", "second_breakfast", "lunch", "dinner", "snack", "pre_workout", "during_workout", "post_workout"],
       news_status: ["new", "used", "discarded"],
       nutrition_day_kind: ["rest", "easy", "quality", "long", "race"],

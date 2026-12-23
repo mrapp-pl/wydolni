@@ -7,7 +7,7 @@ import { getUnit } from "@wydolni/core/catalog";
 import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
 import { weekWithAvailableSessions } from "@wydolni/core/plan-availability";
 import { formatKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
-import { catalogCodeFromId, phaseFromDb, planDayHeadline, planDayKm, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, phaseFromDb, planDayHeadline, planDayKm, workoutFormFields, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import type { RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import type { BadgeTone } from "@/components/ui/Badge";
@@ -31,7 +31,8 @@ import { PrintWeek } from "./PrintWeek";
 import { WeekIcsExport } from "./WeekIcsExport";
 import { WeekWorkoutsExport } from "./WeekWorkoutsExport";
 import { PlanSummaryCard } from "./PlanSummaryCard";
-import { computedDayFields, DayForm, isRaceDay, PlanDayCard, statusTone } from "./PlanDayCard";
+import { DayForm, workoutAthlete } from "./DayForm";
+import { isRaceDay, PlanDayCard, statusTone } from "./PlanDayCard";
 import { Badge, Loading, Segmented } from "./ui";
 
 type View = "week" | "month";
@@ -246,7 +247,7 @@ function unitBadgeTone(row: PlanDayRow): BadgeTone {
 function WeekView({ data, today, onChanged }: { data: PlanData; today: string; onChanged: () => void }) {
   const [adding, setAdding] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [moved, setMoved] = useState<{ id: string; from: string; text: string } | null>(null);
+  const [moved, setMoved] = useState<{ id: string; from: string; to: string; text: string } | null>(null);
   const [moveError, setMoveError] = useState(false);
   const [undone, setUndone] = useState(false);
   const [choice, setChoice] = useState<SessionsChoice>(loadSessionsChoice); // WeekView renderuje się dopiero po wczytaniu danych (tylko w przeglądarce)
@@ -285,22 +286,28 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
     setUndone(false);
     try {
       await applyChanges([change], data.days);
-      setMoved({ id: row.id, from: row.day, text: t("plan.adapt.moved", { day: dayLabel(toDate) }) });
+      setMoved({ id: row.id, from: row.day, to: toDate, text: t("plan.adapt.moved", { day: dayLabel(toDate) }) });
       onChanged();
     } catch {
       setMoveError(true);
+      onChanged(); // the day may have changed meanwhile (e.g. a coach moved it): show the current plan
     }
   }
   async function undoMove() {
-    if (!moved) return;
+    // Undo only the athlete's own move: when a coach has moved the day since, it is not on `to` any more.
+    const row = moved ? data.days.find((d) => d.id === moved.id && d.day === moved.to) : undefined;
     try {
-      await repos().plan.update(moved.id, { day: moved.from });
-      setMoved(null);
-      setUndone(true);
-      onChanged();
+      if (moved && row) {
+        await repos().plan.update(row.id, { day: moved.from }, row);
+        setUndone(true);
+      } else {
+        setMoveError(true);
+      }
     } catch {
       setMoveError(true);
     }
+    setMoved(null);
+    onChanged();
   }
 
   return (
@@ -516,13 +523,15 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
           ))}
           {adding === selected ? (
             <DayForm
+              isNew
               onCancel={() => setAdding(null)}
-              onSave={async (unit, km, note) => {
+              onSave={async ({ workout, note }) => {
                 const phase = selectedRows[0]?.phase ?? null;
                 const row = await repos().plan.add({ day: selected, position: selectedRows.length });
-                await repos().plan.update(row.id, { ...computedDayFields(unit, km, data.athlete), athlete_note: note || null, phase });
+                await repos().plan.update(row.id, { ...workoutFormFields(workout, workoutAthlete(data.athlete), durationLabel), athlete_note: note || null, phase });
                 setAdding(null);
                 onChanged();
+                return "saved";
               }}
             />
           ) : null}

@@ -1,12 +1,64 @@
 import { Encoder, Profile, type Mesg } from "@garmin/fitsdk";
 import { describe, expect, it } from "vitest";
-import { parseFit, fitSport } from "./activity-fit";
+import { detectIntervals } from "./activity-analysis";
+import { fitRpe, parseFit, fitSport } from "./activity-fit";
 import { syntheticSamples } from "./activity-fixtures";
-import { ActivityParseError, summarizeActivity } from "./activity-model";
+import { mergeActivities } from "./activity-merge";
+import { ActivityParseError, prepareImport, summarizeActivity } from "./activity-model";
+import { applyStravaMeta } from "./strava-export";
 
 const START = new Date("2026-11-02T06:30:00.000Z");
 const DEG_TO_SEMICIRCLE = 2 ** 31 / 180;
-const MESG = Profile.MesgNum as Record<"FILE_ID" | "EVENT" | "RECORD" | "LAP" | "SESSION" | "ACTIVITY", number>;
+const MESG = Profile.MesgNum as Record<"FILE_ID" | "EVENT" | "RECORD" | "LAP" | "SESSION" | "ACTIVITY" | "WORKOUT" | "WORKOUT_STEP", number>;
+
+interface SessionLap {
+  s: number;
+  m: number;
+  step?: number;
+  intensity?: string;
+}
+
+/** Invented structured session as a watch writes it: workout name and steps, one lap per step, effort rating. */
+function workoutFit(options: { name?: string; rpe?: number; steps?: { intensity: string }[]; laps: SessionLap[] }): Uint8Array {
+  const at = (t: number) => new Date(START.getTime() + t * 1000);
+  const encoder = new Encoder();
+  const put = (mesgNum: number, fields: Record<string, unknown>) => encoder.onMesg(mesgNum, fields as Mesg);
+  put(MESG.FILE_ID, { type: "activity", manufacturer: "development", product: 1, timeCreated: START, serialNumber: 1234 });
+  if (options.name !== undefined) put(MESG.WORKOUT, { wktName: options.name, sport: "running", numValidSteps: options.steps?.length ?? 0 });
+  options.steps?.forEach((s, i) => put(MESG.WORKOUT_STEP, { messageIndex: i, durationType: "open", targetType: "open", intensity: s.intensity }));
+  const samples = syntheticSamples(options.laps.map((l) => ({ durationS: l.s, speed: l.m / l.s, hr: [140, 160] as [number, number] })), { withDistance: true });
+  for (const s of samples) {
+    put(MESG.RECORD, { timestamp: at(s.t), positionLat: Math.round(s.lat! * DEG_TO_SEMICIRCLE), positionLong: Math.round(s.lon! * DEG_TO_SEMICIRCLE), distance: s.dist, heartRate: s.hr });
+  }
+  let t = 0;
+  for (const l of options.laps) {
+    put(MESG.LAP, {
+      timestamp: at(t + l.s),
+      startTime: at(t),
+      totalElapsedTime: l.s,
+      totalTimerTime: l.s,
+      totalDistance: l.m,
+      avgHeartRate: 150,
+      maxHeartRate: 160,
+      lapTrigger: "time",
+      ...(l.intensity ? { intensity: l.intensity } : {}),
+      ...(l.step !== undefined ? { wktStepIndex: l.step } : {}),
+    });
+    t += l.s;
+  }
+  put(MESG.SESSION, {
+    timestamp: at(t),
+    startTime: START,
+    sport: "running",
+    subSport: "generic",
+    totalElapsedTime: t,
+    totalTimerTime: t,
+    totalDistance: options.laps.reduce((sum, l) => sum + l.m, 0),
+    ...(options.rpe !== undefined ? { workoutRpe: options.rpe } : {}),
+  });
+  put(MESG.ACTIVITY, { timestamp: at(t), numSessions: 1, type: "manual", totalTimerTime: t });
+  return encoder.close();
+}
 
 /** Syntetyczny plik FIT: 10 min po 5:00/km, 2 okrążenia, podsumowanie sesji. */
 function syntheticFit(options: { type?: string } = {}): Uint8Array {
@@ -103,6 +155,58 @@ describe("parseFit", () => {
     expect(code(() => parseFit(new Uint8Array()))).toBe("EMPTY");
     expect(code(() => parseFit(new TextEncoder().encode("<gpx></gpx> to nie jest plik FIT")))).toBe("NOT_FIT");
     expect(code(() => parseFit(syntheticFit({ type: "course" })))).toBe("NOT_ACTIVITY");
+  });
+});
+
+describe("parseFit — what the runner and the workout added", () => {
+  const easy = [{ s: 600, m: 2000 }];
+
+  it("effort rating: 0–100 on the watch → 1–10; skipped or missing question = no rating", () => {
+    expect([10, 40, 70, 100].map(fitRpe)).toEqual([1, 4, 7, 10]);
+    expect([3, 34, 35, 96].map(fitRpe)).toEqual([1, 3, 4, 10]);
+    expect([0, -10, 110, 255, Number.NaN, null, undefined, "70"].map(fitRpe)).toEqual(Array(8).fill(null));
+    expect(parseFit(workoutFit({ rpe: 70, laps: easy })).rpe).toBe(7);
+    expect(parseFit(workoutFit({ rpe: 0, laps: easy })).rpe).toBeNull();
+    expect(parseFit(workoutFit({ laps: easy })).rpe).toBeNull();
+    expect(prepareImport(parseFit(workoutFit({ rpe: 70, laps: easy }))).rpe).toBe(7);
+  });
+
+  it("workout name becomes the title; a blank one does not", () => {
+    expect(parseFit(workoutFit({ name: "  Podbiegi  8×200 m ", laps: easy })).title).toBe("Podbiegi 8×200 m");
+    expect(parseFit(workoutFit({ name: "   ", laps: easy })).title).toBeNull();
+    expect(parseFit(workoutFit({ laps: easy })).title).toBeNull();
+  });
+
+  it("the Strava name wins over the workout name, the rating from the watch stays", () => {
+    const parsed = parseFit(workoutFit({ name: "Interwały", rpe: 80, laps: easy }));
+    const meta = { id: "1", date: null, name: "Tor z klubem", type: null, sport: null, filename: "activities/1.fit.gz" };
+    expect(applyStravaMeta(parsed, meta)).toMatchObject({ title: "Tor z klubem", rpe: 8 });
+    expect(applyStravaMeta(parsed, { ...meta, name: null })).toMatchObject({ title: "Interwały", rpe: 8 });
+  });
+
+  it("two files of one workout: the rating given at the end counts", () => {
+    const first = parseFit(workoutFit({ rpe: 30, laps: easy }));
+    const second = { ...parseFit(workoutFit({ rpe: 80, laps: easy })), startedAt: new Date(START.getTime() + 900_000).toISOString() };
+    expect(mergeActivities(first, second).rpe).toBe(8);
+    expect(mergeActivities(first, { ...second, rpe: null }).rpe).toBe(3);
+  });
+
+  it("laps carry the step and its role; the step fills in what the lap does not say", () => {
+    const steps = ["warmup", "active", "recovery"].map((intensity) => ({ intensity }));
+    const parsed = parseFit(workoutFit({ steps, laps: [{ s: 60, m: 180, step: 0 }, { s: 60, m: 300, step: 1, intensity: "active" }, { s: 60, m: 150, step: 2, intensity: "active" }, { s: 60, m: 150, step: 1, intensity: "rest" }] }));
+    expect(parsed.laps.map((l) => [l.wktStep, l.intensity])).toEqual([[0, "warmup"], [1, "active"], [2, "recovery"], [1, "rest"]]);
+    expect(parseFit(syntheticFit()).laps[0]).not.toHaveProperty("wktStep");
+  });
+
+  it("file → saved stream → intervals: 4 × 400 m with 60 s jog", () => {
+    const steps = ["warmup", "active", "rest", "cooldown"].map((intensity) => ({ intensity }));
+    const set = Array.from({ length: 4 }, () => [{ s: 88, m: 400, step: 1, intensity: "active" }, { s: 60, m: 130, step: 2, intensity: "rest" }]).flat();
+    const saved = prepareImport(parseFit(workoutFit({ steps, laps: [{ s: 600, m: 1800, step: 0, intensity: "warmup" }, ...set, { s: 300, m: 900, step: 3, intensity: "cooldown" }] })));
+    const stored = JSON.parse(JSON.stringify(saved)) as typeof saved; // laps are kept as JSON
+    const r = detectIntervals(stored.samples, { laps: stored.laps })!;
+    expect(r.reps.map((x) => [x.distanceM, x.durationS])).toEqual(Array(4).fill([400, 88]));
+    expect(r.reps[0]!.paceSPerKm).toBeCloseTo(220, 6); // 88 s / 0.4 km
+    expect(r.rests.map((x) => x.durationS)).toEqual([60, 60, 60]);
   });
 });
 

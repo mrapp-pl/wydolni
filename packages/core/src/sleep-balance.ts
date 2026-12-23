@@ -3,6 +3,7 @@
 
 import { addDays } from "./calendar";
 import { round1 } from "./round";
+import { mean } from "./stats";
 import { SLEEP_CONSISTENCY, type SleepDay } from "./sleep-consistency";
 
 export interface SleepBalance {
@@ -57,8 +58,9 @@ export function sleepBalance(days: readonly SleepDay[], today: string, targetHou
     totalHours: round1(total),
     targetHours: round1(target),
     fromTarget: explicit,
-    balanceHours: round1(total - win.length * target),
-    perNight: win.map((n) => ({ day: n.day, diffHours: round1(n.h - target) })),
+    // From the target as shown (rounded), so the balance agrees with the per-night gaps next to it (#2209).
+    balanceHours: round1(total - win.length * round1(target)),
+    perNight: win.map((n) => ({ day: n.day, diffHours: round1(n.h - round1(target)) })),
   };
 }
 
@@ -91,4 +93,37 @@ export function sleepStripSlots(balance: Pick<SleepBalance, "perNight">, today: 
     const bar = byDay.get(day);
     return { day, diffHours: bar?.diffHours ?? null, ratio: bar?.ratio ?? null };
   });
+}
+
+export interface SleepShort {
+  /** average sleep of the recent nights, hours (one decimal) */
+  avgHours: number;
+  /** the user's own usual, hours (one decimal) */
+  usualHours: number;
+  /** how far below the usual, minutes */
+  diffMin: number;
+}
+
+export interface SleepBelowUsualRules {
+  /** recent window ending on `today` (wake-up days) and the logged nights needed in it */
+  days: number;
+  minNights: number;
+  /** logged nights needed in the 28 days before the window */
+  minBaselineNights: number;
+  /** the recent average must be at least this many minutes below the usual */
+  shortMin: number;
+}
+
+/** Average of the recent nights against the user's own average of the 28 days before them; null with thin data or no clear drop. */
+export function sleepBelowUsual(nights: readonly { day: string; sleepHours?: number | null }[], today: string, rules: SleepBelowUsualRules): SleepShort | null {
+  const from = addDays(today, -(rules.days - 1));
+  const baseFrom = addDays(from, -28);
+  const hours = (a: string, b: string) =>
+    nights.flatMap((n) => (n.day >= a && n.day <= b && typeof n.sleepHours === "number" && Number.isFinite(n.sleepHours) && n.sleepHours > 0 ? [n.sleepHours] : []));
+  const recent = hours(from, today);
+  const base = hours(baseFrom, addDays(from, -1));
+  if (recent.length < rules.minNights || base.length < rules.minBaselineNights) return null;
+  const diffMin = Math.round((mean(base) - mean(recent)) * 60);
+  if (diffMin < rules.shortMin) return null;
+  return { avgHours: round1(mean(recent)), usualHours: round1(mean(base)), diffMin };
 }

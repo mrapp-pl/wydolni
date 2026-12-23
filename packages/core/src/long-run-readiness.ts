@@ -32,6 +32,8 @@ export interface LongRunInput {
   sport?: ActivitySport;
   /** źródło danych; wiersze `strava` są pomijane (dane ze Stravy nie wchodzą do obliczeń) */
   source?: string | null;
+  /** przewyższenie (m), gdy znane — dla porównania trasy z treningiem (#2222) */
+  elevationGainM?: number | null;
 }
 
 export type LongRunStatus = "no_data" | "fits" | "ambitious" | "out_of_reach";

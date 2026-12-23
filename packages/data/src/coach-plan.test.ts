@@ -1,0 +1,126 @@
+import { describe, expect, it } from "vitest";
+import { getUnit } from "@wydolni/core/catalog";
+import { addCoachPlanDay, coachWorkoutOf, coachWorkoutPatch, removeCoachPlanDay, updateCoachPlanDay } from "./coach-plan";
+import { newPlanDay, workoutFields, type PlanDayRow, type WorkoutAthlete } from "./plan";
+import type { WydolniClient } from "./supabase";
+
+const ATHLETE = "athlete-1";
+const v1 = "2026-12-20T10:00:00.123456+00:00";
+const athlete: WorkoutAthlete = { level: "B", t10k: 270, hrZones: null };
+const minutes = (s: number) => `${s / 60} min`;
+
+const day = (over: Partial<PlanDayRow> = {}): PlanDayRow =>
+  ({ ...newPlanDay({ day: "2026-12-23", unit: "E1", distanceKm: 10 }), ...workoutFields("E1", { km: 10 }, athlete), id: "p1", user_id: ATHLETE, created_at: v1, updated_at: v1, ...over }) as PlanDayRow;
+
+/** Runs the recorded filters against `rows`, as PostgREST would; `is` is a null test. */
+function fakeClient(rows: PlanDayRow[], error?: { code: string; message: string }) {
+  const writes: { op: string; payload?: unknown }[] = [];
+  const client = {
+    from(table: string) {
+      expect(table).toBe("plan_days");
+      const tests: ((r: Record<string, unknown>) => boolean)[] = [];
+      let op = "select";
+      let payload: object = {};
+      const q = {
+        insert: (p: object) => { op = "insert"; payload = p; return q; },
+        update: (p: object) => { op = "update"; payload = p; return q; },
+        delete: () => { op = "delete"; return q; },
+        eq: (c: string, v: unknown) => { tests.push((r) => r[c] === v); return q; },
+        is: (c: string, v: null) => { tests.push((r) => r[c] === v); return q; },
+        select: () => q,
+        single: () => q,
+        maybeSingle: () => q,
+        then: (f: (v: unknown) => unknown) => {
+          writes.push(op === "delete" ? { op } : { op, payload });
+          if (error) return Promise.resolve({ data: null, error }).then(f);
+          if (op === "insert") return Promise.resolve({ data: { id: "new" }, error: null }).then(f);
+          const hit = rows.find((r) => tests.every((t) => t(r as unknown as Record<string, unknown>)));
+          if (hit && op === "update") Object.assign(hit, payload);
+          if (hit && op === "delete") rows.splice(rows.indexOf(hit), 1);
+          return Promise.resolve({ data: hit ? { id: hit.id } : null, error: null }).then(f);
+        },
+      };
+      return q;
+    },
+  };
+  return { client: client as unknown as WydolniClient, writes };
+}
+
+describe("coachWorkoutPatch", () => {
+  it("nothing touched = nothing to save, also for a distance shown rounded", () => {
+    const row = day({ planned_distance_m: 14_250 });
+    expect(coachWorkoutPatch(coachWorkoutOf(row), row, [row], athlete, minutes)).toEqual({});
+  });
+
+  it("only the date changes: the day lands after the workouts already there", () => {
+    const row = day();
+    const there = day({ id: "p2", day: "2026-12-25", position: 1 });
+    expect(coachWorkoutPatch({ ...coachWorkoutOf(row), day: "2026-12-25" }, row, [row, there], athlete, minutes)).toEqual({ day: "2026-12-25", position: 2 });
+  });
+
+  it("a new workout: every column from core and the athlete's data, phase of that week", () => {
+    const there = day({ phase: "build" });
+    const patch = coachWorkoutPatch({ workout: { unit: "P4", kind: "km", amount: "12" }, day: "2026-12-24", description: "" }, null, [there], athlete, minutes);
+    expect(patch).toEqual({ ...workoutFields("P4", { km: 12 }, athlete), day: "2026-12-24", position: 0, phase: "build" });
+  });
+
+  it("own description wins over the catalog's; clearing it brings the catalog text back", () => {
+    const row = day();
+    const own = coachWorkoutPatch({ ...coachWorkoutOf(row), description: " 3×2 km " }, row, [row], athlete, minutes);
+    expect(own).toEqual({ description: "3×2 km" });
+    const withOwn = day({ description: "3×2 km" });
+    expect(coachWorkoutOf(withOwn).description).toBe("3×2 km");
+    expect(coachWorkoutPatch({ ...coachWorkoutOf(withOwn), description: "" }, withOwn, [withOwn], athlete, minutes)).toEqual({ description: getUnit("E1")!.description });
+  });
+
+  it("an unreadable amount = null", () => {
+    expect(coachWorkoutPatch({ workout: { unit: "E1", kind: "km", amount: "" }, day: "2026-12-24", description: "" }, null, [], athlete, minutes)).toBeNull();
+  });
+});
+
+describe("coach writes", () => {
+  it("add: the row belongs to the athlete and carries only the coach's columns", async () => {
+    const { client, writes } = fakeClient([]);
+    const smuggled = { day: "2026-12-24", title: "E", athlete_note: "x", status: "done", race_id: "r" };
+    expect(await addCoachPlanDay(client, ATHLETE, smuggled)).toEqual({ ok: true, id: "new" });
+    expect(writes).toEqual([{ op: "insert", payload: { day: "2026-12-24", title: "E", user_id: ATHLETE } }]);
+  });
+
+  it("update: saves the version the coach saw; nothing to save = no request", async () => {
+    const rows = [day()];
+    const { client, writes } = fakeClient(rows);
+    expect(await updateCoachPlanDay(client, ATHLETE, rows[0]!, {})).toEqual({ ok: true, id: "p1" });
+    expect(writes).toEqual([]);
+    expect(await updateCoachPlanDay(client, ATHLETE, rows[0]!, { day: "2026-12-24" })).toEqual({ ok: true, id: "p1" });
+    expect(rows[0]!.day).toBe("2026-12-24");
+  });
+
+  it.each<[string, Partial<PlanDayRow>]>([
+    ["changed since", { updated_at: "2026-12-20T11:00:00+00:00" }],
+    ["finished by the athlete", { status: "done" }],
+    ["a race day", { race_id: "r1" }],
+    ["another athlete's", { user_id: "athlete-2" }],
+  ])("update and delete refuse a day that is %s", async (_, over) => {
+    const rows = [day(over)];
+    const { client } = fakeClient(rows);
+    const seen = { id: "p1", updated_at: v1 };
+    expect(await updateCoachPlanDay(client, ATHLETE, seen, { title: "x" })).toEqual({ ok: false, reason: "conflict" });
+    expect(await removeCoachPlanDay(client, ATHLETE, seen)).toEqual({ ok: false, reason: "conflict" });
+    expect(rows).toEqual([day(over)]);
+  });
+
+  it("delete: removes a planned day, but never one with the athlete's note", async () => {
+    const noted = [day({ athlete_note: "Bolała łydka" })];
+    expect(await removeCoachPlanDay(fakeClient(noted).client, ATHLETE, noted[0]!)).toEqual({ ok: false, reason: "conflict" });
+    expect(noted).toHaveLength(1);
+    const rows = [day()];
+    expect(await removeCoachPlanDay(fakeClient(rows).client, ATHLETE, rows[0]!)).toEqual({ ok: true, id: "p1" });
+    expect(rows).toEqual([]);
+  });
+
+  it("a refusal by the database = no_access", async () => {
+    const { client } = fakeClient([day()], { code: "42501", message: "rls" });
+    expect(await addCoachPlanDay(client, ATHLETE, { day: "2026-12-24" })).toEqual({ ok: false, reason: "no_access" });
+    expect(await removeCoachPlanDay(client, ATHLETE, day())).toEqual({ ok: false, reason: "no_access" });
+  });
+});

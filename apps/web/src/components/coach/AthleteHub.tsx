@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { canEditStrengthPlan, canWriteCoachNote, coachHubSections, pickCoachHubSection, type CoachHubSection } from "@wydolni/core/coach-hub";
+import { canAddZones, canEditRunningPlan, canEditStrengthPlan, canWriteCoachNote, coachHubSections, pickCoachHubSection, type CoachHubSection } from "@wydolni/core/coach-hub";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Loading } from "@/components/plan/ui";
 import { ButtonLink } from "@/components/ui/Button";
@@ -16,6 +16,7 @@ import { HubActivities, HubAnalysis } from "./HubActivities";
 import { HubHealth } from "./HubHealth";
 import { HubNutrition } from "./HubNutrition";
 import { HubPlan } from "./HubPlan";
+import { HubZones } from "./HubZones";
 import { SECTION_ICON, athleteHref, sectionFromSlug } from "./sections";
 
 /** Strength stays on its own pages (execution and the editor), linked from the hub. */
@@ -80,8 +81,18 @@ function HubBody({ access, section }: { access: Extract<AthleteAccess, { kind: "
     <>
       <SectionNav athleteId={link.athleteId} sections={sections} active={active} />
       {active === "activities" ? <HubActivities client={client} store={store} athleteId={link.athleteId} coachId={coachId} /> : null}
-      {active === "analysis" ? <HubAnalysis store={store} /> : null}
-      {active === "plan" ? <HubPlan client={client} store={store} athleteId={link.athleteId} canWrite={canWriteCoachNote(link.permissions)} /> : null}
+      {active === "analysis" ? <HubAnalysis store={store} canReadHealth={link.permissions.includes("wellness_read")} /> : null}
+      {active === "plan" ? (
+        <HubPlan
+          client={client}
+          store={store}
+          athleteId={link.athleteId}
+          canNote={canWriteCoachNote(link.permissions)}
+          canEdit={canEditRunningPlan(link.permissions)}
+          zonesShared={link.permissions.includes("zones_read")}
+        />
+      ) : null}
+      {active === "zones" ? <HubZones client={client} athleteId={link.athleteId} coachId={coachId} canAdd={canAddZones(link.permissions)} /> : null}
       {active === "health" ? <HubHealth store={store} /> : null}
       {active === "nutrition" ? <HubNutrition store={store} /> : null}
       {active === "strength" ? <HubStrength athleteId={link.athleteId} canEdit={canEditStrengthPlan(link.permissions)} /> : null}

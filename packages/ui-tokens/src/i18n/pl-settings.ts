@@ -53,16 +53,19 @@ export const plSettings = {
       more: {
         title: "Inne eksporty",
         csvTitle: "Treningi (CSV)",
-        csvLead: "Wszystkie treningi z dziennika w jednym pliku CSV — do arkusza kalkulacyjnego.",
+        csvLead: "Wszystkie treningi z dziennika w jednym pliku CSV — do arkusza kalkulacyjnego. Także kadencja, moc, przewyższenie na kilometr i buty.",
         csvEmpty: "Dziennik jest pusty, więc nie ma jeszcze czego pobrać.",
         bodyTitle: "Dane ciała (CSV)",
-        bodyLead: "Waga, sen, tętno spoczynkowe i HRV dzień po dniu — w tym samym formacie, który przyjmuje import CSV. Plik powstaje na tym urządzeniu.",
+        bodyLead: "Waga, sen, tętno spoczynkowe, HRV, kroki, gotowość, nastrój i energia dzień po dniu — w tym samym formacie, który przyjmuje import CSV. Plik powstaje na tym urządzeniu.",
         bodyEmpty: "Nie ma jeszcze zapisanych pomiarów, więc nie ma czego pobrać.",
         bodyAction: "Pobierz dane ciała (CSV)",
         strengthTitle: "Dziennik siłowy (CSV)",
         strengthLead: "Każda wykonana seria w osobnym wierszu: plan i wykonanie, status ćwiczenia, notatki i odpowiedzi trenera. Plik powstaje na tym urządzeniu.",
         strengthEmpty: "Nie ma jeszcze zapisanych serii, więc nie ma czego pobrać.",
         strengthAction: "Pobierz dziennik siłowy (CSV)",
+        racesTitle: "Starty i wyniki (CSV)",
+        racesLead: "Wszystkie Twoje starty z wynikiem, tempem i miejscem — do arkusza kalkulacyjnego. Plik powstaje na tym urządzeniu.",
+        racesEmpty: "Nie masz jeszcze zapisanych startów, więc nie ma czego pobrać.",
         dailyTitle: "Dzień po dniu (CSV)",
         dailyLead: "Jedzenie, woda, waga, sen, tętno, kroki i treningi w jednym pliku — jeden wiersz na dzień, puste pole znaczy brak wpisu. Plik powstaje na tym urządzeniu.",
         dailyEmpty: "Nie ma jeszcze wpisów, więc nie ma czego pobrać.",
@@ -106,6 +109,61 @@ export const plSettings = {
     statusSoon: "Wkrótce",
     statusOff: "Niedostępne",
     sync: "Bez synchronizacji — ręcznie",
+    picker: {
+      title: "Czym mierzysz?",
+      lead: "Wybierz zegarek, wagę albo aplikację. Pokażemy, skąd wziąć plik i gdzie go wczytać.",
+      devices: {
+        garmin: "Garmin",
+        strava: "Strava",
+        apple: "Apple Health",
+        samsung: "Samsung Health",
+        fitbit: "Fitbit",
+        ouraWithings: "Oura lub Withings",
+        otherWatch: "Inny zegarek (Polar, Suunto…)",
+        scale: "Waga łazienkowa",
+        foodApp: "Aplikacja do jedzenia",
+      },
+      // Jeden krok w wierszu ("\n"); ekran numeruje je sam.
+      steps: {
+        garmin:
+          "Na stronie konta Garmin wybierz „Export Your Data”. Link do archiwum przyjdzie mailem.\nTreningi: wczytaj w Dzienniku całe archiwum .zip albo pojedyncze pliki .fit.\nSen, tętno spoczynkowe i HRV: rozpakuj archiwum i wskaż pliki JSON w karcie „Import z Garmin”.",
+        strava:
+          "W Stravie wejdź w Ustawienia → Moje konto → Pobierz lub usuń konto → Poproś o archiwum.\nGdy przyjdzie mail z linkiem, pobierz archiwum .zip. Nie musisz go rozpakowywać.\nWczytaj archiwum w Dzienniku. Powtórzone treningi pominiemy, a cały import da się cofnąć.",
+        apple:
+          "W aplikacji Zdrowie na iPhonie wybierz swój profil → „Eksportuj wszystkie dane zdrowotne”.\nWskaż plik ZIP albo export.xml w karcie „Import z Apple Health”. Wczytamy kroki, sen, tętno spoczynkowe, HRV i wagę.\nTreningów z tego pliku na razie nie wczytujemy. Dodasz je w Dzienniku z pliku .fit, .gpx lub .tcx.",
+        samsung:
+          "W ustawieniach aplikacji Samsung Health pobierz swoje dane osobowe („Download personal data”).\nWskaż pliki CSV z wagą i snem w karcie „Import CSV”.",
+        fitbit:
+          "Pobierz dane Fitbit przez Google Takeout.\nWskaż archiwum ZIP albo pliki JSON z folderu Fitbit w karcie „Import z Fitbit”. Wczytamy sen, tętno spoczynkowe i wagę.",
+        ouraWithings: "Pobierz swoje dane z konta Oura albo Withings jako plik CSV.\nWskaż plik w karcie „Import CSV”. Sami rozpoznamy, skąd jest.",
+        otherWatch:
+          "W aplikacji zegarka (np. Polar, Suunto, Coros, Amazfit) zapisz trening do pliku .fit, .gpx lub .tcx, jeśli aplikacja na to pozwala.\nWczytaj plik w Dzienniku. Możesz wybrać wiele plików naraz.\nWagę, sen i tętno spoczynkowe wczytasz z pliku CSV w karcie „Import CSV”.",
+        scale: "W aplikacji wagi zapisz pomiary do pliku CSV (data i waga).\nWskaż plik w karcie „Import CSV”.",
+        foodApp: "W aplikacji do jedzenia pobierz dziennik jako plik CSV.\nNa ekranie Jedzenie rozwiń na dole „Produkty i przepisy, dane do wyliczeń, eksport” i znajdź „Import dziennika jedzenia (CSV)”.",
+      },
+      stepsPhone: {
+        garmin:
+          "Na stronie konta Garmin wybierz „Export Your Data”. Link do archiwum przyjdzie mailem.\nTreningi: w telefonie wczytasz pliki .gpx i .tcx w Dzienniku. Całe archiwum i pliki .fit wczytasz w panelu Wydolni w przeglądarce.\nSen, tętno spoczynkowe i HRV: rozpakuj archiwum i wskaż pliki JSON w karcie „Import z Garmin”.",
+        strava:
+          "W Stravie wejdź w Ustawienia → Moje konto → Pobierz lub usuń konto → Poproś o archiwum.\nCałe archiwum .zip wczytasz w panelu Wydolni w przeglądarce, w Dzienniku.\nW telefonie wczytasz w Dzienniku pojedyncze pliki .gpx i .tcx.",
+        apple:
+          "W aplikacji Zdrowie na iPhonie wybierz swój profil → „Eksportuj wszystkie dane zdrowotne”.\nPlik wczytasz w panelu Wydolni w przeglądarce, w Połączeniach. W telefonie nie ma jeszcze tego importu.",
+        fitbit:
+          "Pobierz dane Fitbit przez Google Takeout i rozpakuj archiwum.\nWskaż pliki JSON z folderu Fitbit w karcie „Import z Fitbit”. Wczytamy sen, tętno spoczynkowe i wagę.",
+        otherWatch:
+          "W aplikacji zegarka (np. Polar, Suunto, Coros, Amazfit) zapisz trening do pliku .gpx lub .tcx, jeśli aplikacja na to pozwala.\nWczytaj plik w Dzienniku. Pliki .fit wczytasz w panelu Wydolni w przeglądarce.\nWagę, sen i tętno spoczynkowe wczytasz z pliku CSV w karcie „Import CSV”.",
+        foodApp: "W aplikacji do jedzenia pobierz dziennik jako plik CSV.\nWskaż plik w karcie „Import dziennika jedzenia (CSV)”.",
+      },
+      open: {
+        activityFiles: "Otwórz Dziennik",
+        garminExport: "Przejdź do karty „Import z Garmin”",
+        appleExport: "Przejdź do karty „Import z Apple Health”",
+        fitbitExport: "Przejdź do karty „Import z Fitbit”",
+        bodyCsv: "Przejdź do karty „Import CSV”",
+        foodCsv: "Otwórz Jedzenie",
+      },
+      openFoodPhone: "Przejdź do karty z importem",
+    },
     imported: {
       title: "Co już zaimportowano",
       empty: "Nic jeszcze nie zaimportowano. Gdy wczytasz plik z zegarka, zobaczysz tu, skąd pochodzą dane i kiedy je dodano.",
@@ -127,7 +185,7 @@ export const plSettings = {
       cancel: "Odrzuć podgląd",
       previewTitle: "Podgląd importu",
       summary: "Znaleziono {days} dni z danymi ({from} – {to}); nowych dni: {newDays}.",
-      fields: "Sen: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} (liczba dni)",
+      fields: "Dni z danymi — {list}.",
       overwrites: {
         one: "{count} dzień ma już inne wartości — po zapisie zostanie zastąpiony wartościami z pliku: {list}.",
         few: "{count} dni mają już inne wartości — po zapisie zostaną zastąpione wartościami z pliku: {list}.",
@@ -136,14 +194,14 @@ export const plSettings = {
       },
       overwritesMore: " i kolejne",
       skippedTitle: "Pominięte wiersze: {count}",
-      noData: "W wybranych plikach nie znaleźliśmy użytecznych danych o śnie, tętnie spoczynkowym ani HRV.",
+      noData: "W wybranych plikach nie znaleźliśmy danych, które Wydolni zapisuje (np. sen, waga, tętno spoczynkowe, HRV).",
       badFile: "Nie udało się odczytać pliku „{name}” — to nie jest poprawny plik JSON.",
       unrecognized: "Pominięto pliki, których nie rozpoznajemy: {names}.",
       saving: "Zapisuję…",
       saved: "Zapisano {days} dni. Zobaczysz je w Żywieniu, na ekranie Dziś i w Trendach.",
       saveError: "Nie udało się zapisać danych w tym urządzeniu. Spróbuj ponownie.",
       implausible: "Pominięte jako nietypowe wartości — {field}: {count}",
-      field: { sleep_minutes: "sen", resting_hr: "tętno spoczynkowe", hrv_ms: "HRV", weight_kg: "waga", steps: "kroki" },
+      field: { sleep_minutes: "sen", resting_hr: "tętno spoczynkowe", hrv_ms: "HRV", weight_kg: "waga", steps: "kroki", readiness: "gotowość", mood: "nastrój", energy: "energia" },
       reason: {
         not_an_object: "wpis nie jest obiektem",
         missing_date: "brak daty",
@@ -165,7 +223,6 @@ export const plSettings = {
       lead: "W aplikacji Zdrowie na iPhonie wybierz profil → „Eksportuj wszystkie dane zdrowotne”, a potem wskaż tutaj plik ZIP albo export.xml. Plik jest czytany w tej przeglądarce kawałkami i nigdzie nie wysyłany; duży eksport może potrwać kilkadziesiąt sekund. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia. Treningi z tego pliku na razie nie są wczytywane.",
       choose: "Wybierz plik eksportu",
       reading: "Czytam plik… {percent}%",
-      fields: "Kroki: {steps} · sen: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} · waga: {weight} (liczba dni)",
       noData: "W tym pliku nie znaleźliśmy użytecznych danych o krokach, śnie, tętnie spoczynkowym, HRV ani wadze.",
       errors: {
         TOO_BIG: "Plik jest za duży do wczytania w przeglądarce (limit: 600 MB). Spróbuj wyeksportować mniej danych.",
@@ -194,14 +251,12 @@ export const plSettings = {
       unitLb: "funty (lb)",
       choose: "Wybierz pliki",
       tooBig: "Pliki są za duże (limit: 20 MB łącznie). Wybierz mniej plików naraz.",
-      fields: "Sen: {sleep} · tętno spoczynkowe: {rhr} · waga: {weight} (liczba dni)",
     },
     wellnessCsvImport: {
-      title: "Import CSV: waga, sen, tętno spoczynkowe, HRV",
-      lead: "Wybierz plik CSV z aplikacji wagi albo z własnego arkusza (kolumny np. „Data”, „Waga”, „Sen”, „Tętno spoczynkowe”, „HRV”; polskie lub angielskie nagłówki) albo eksport z Oura, Withings, Fitbit lub Samsung Health (waga, sen). Plik jest czytany w tej przeglądarce i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
-      leadPhone: "Wybierz plik CSV z aplikacji wagi albo z własnego arkusza (kolumny np. „Data”, „Waga”, „Sen”, „Tętno spoczynkowe”, „HRV”; polskie lub angielskie nagłówki) albo eksport z Oura, Withings, Fitbit lub Samsung Health (waga, sen). Plik jest czytany w telefonie i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      title: "Import CSV: waga, sen, tętno, HRV, kroki i oceny dnia",
+      lead: "Wybierz plik CSV z aplikacji wagi albo z własnego arkusza (kolumny np. „Data”, „Waga”, „Sen”, „Tętno spoczynkowe”, „HRV”, „Kroki”, „Gotowość”, „Nastrój”; polskie lub angielskie nagłówki), plik „Dane ciała (CSV)” pobrany z Wydolni albo eksport z Oura, Withings, Fitbit lub Samsung Health (waga, sen). Plik jest czytany w tej przeglądarce i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      leadPhone: "Wybierz plik CSV z aplikacji wagi albo z własnego arkusza (kolumny np. „Data”, „Waga”, „Sen”, „Tętno spoczynkowe”, „HRV”, „Kroki”, „Gotowość”, „Nastrój”; polskie lub angielskie nagłówki), plik „Dane ciała (CSV)” pobrany z Wydolni albo eksport z Oura, Withings, Fitbit lub Samsung Health (waga, sen). Plik jest czytany w telefonie i nigdzie nie wysyłany. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
       choose: "Wybierz plik CSV",
-      fields: "Waga: {weight} · sen: {sleep} · tętno spoczynkowe: {rhr} · HRV: {hrv} (liczba dni)",
       tooBig: "Plik jest za duży (limit: 2 MB).",
       unreadable: "Nie udało się odczytać pliku.",
       rowsTitle: "Pominięte wiersze pliku: {count}",

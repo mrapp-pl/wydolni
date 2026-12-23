@@ -13,6 +13,7 @@ import { raceGoalCards } from "@wydolni/core/race-goal-cards";
 import { normalizeClockTime, type RaceDayItem } from "@wydolni/core/race-day";
 import { biggestLosses, raceBlockSummary, raceStrategy, splitsVsPlan } from "@wydolni/core/race-hub";
 import { raceTaperCard } from "@wydolni/core/taper";
+import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createFuelRepo, isValidFuelInput } from "@wydolni/data/fuel";
 import { loadRaceHub } from "@wydolni/data/race-hub";
@@ -41,6 +42,7 @@ import { shareRaceIcs } from "./exportRaceIcs";
 import { GoalCheckCard, ReadinessCard } from "./GoalCards";
 import { RaceMorningCard } from "./RaceMorningCard";
 import { TaperCard } from "./TaperCard";
+import { COURSE_VS_TRAINING, courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
 
 const races = createRacesRepo(store);
 const fuelRepo = createFuelRepo(store);
@@ -112,6 +114,8 @@ export function RaceHubScreen({ id }: { id: string }) {
   const km = raceKm(race);
   const finished = race.status === "finished";
   const days = daysBetween(today, race.race_date);
+  // Course climb vs the user's recent runs (#2222); not after the race.
+  const vsTraining = finished || days < 0 ? null : courseVsTrainingClimb({ distanceKm: km, gainM: pacing.elevationGainM }, hub.recentRuns, today);
   const fuel = pacing.fuel;
   const s = raceStrategy({
     distanceKm: km,
@@ -129,6 +133,7 @@ export function RaceHubScreen({ id }: { id: string }) {
     weightKg: fuel?.weightKg ?? hub.latestWeightKg,
   });
   const block = raceBlockSummary({ raceDate: race.race_date, today, days: hub.planDays, executedKm: hub.executedKm, previousRaceDate: hub.previousRaceDate });
+  const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const goalCards = raceGoalCards({
     priority: race.priority,
@@ -279,6 +284,12 @@ export function RaceHubScreen({ id }: { id: string }) {
       </Card>
 
       {!finished ? <RaceMorningCard startTime={pacing.startTime ?? null} /> : null}
+      {sleep ? (
+        <Card testID="race-sleep">
+          <AppText variant="title">{t("races.hub.sleep.title")}</AppText>
+          <AppText>{t("races.hub.sleep.line", { avg: formatKm(sleep.avgHours), usual: formatKm(sleep.usualHours), diff: sleep.diffMin })}</AppText>
+        </Card>
+      ) : null}
       {taper ? <TaperCard preview={taper} /> : null}
       {goalCards.readiness && race.goal_time_s ? <ReadinessCard readiness={goalCards.readiness} goalS={race.goal_time_s} /> : null}
       {goalCards.goalCheck && race.goal_time_s ? <GoalCheckCard check={goalCards.goalCheck} goalS={race.goal_time_s} /> : null}
@@ -341,6 +352,17 @@ export function RaceHubScreen({ id }: { id: string }) {
         ) : (
           <AppText tone="muted">{t("races.course.lead")}</AppText>
         )}
+        {vsTraining ? (
+          <AppText>
+            {t("races.course.vsTraining", {
+              course: vsTraining.coursePerKm,
+              weeks: COURSE_VS_TRAINING.weeks,
+              avg: vsTraining.avgPerKm,
+              max: vsTraining.maxPerKm,
+              runs: vsTraining.runs,
+            })}
+          </AppText>
+        ) : null}
         <Button label={pacing.course ? t("races.course.replace") : t("races.course.upload")} variant="secondary" onPress={pickCourse} />
         {pacing.course ? (
           <Button
