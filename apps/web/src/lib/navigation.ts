@@ -76,11 +76,13 @@ export interface PanelNavigation {
  */
 export function panelNav(
   type: UserType,
-  options: { assistant?: boolean; modules?: readonly AppModule[] | null; athletes?: boolean } = {},
+  options: { assistant?: boolean; modules?: readonly AppModule[] | null; athletes?: boolean; strength?: boolean } = {},
 ): PanelNavigation {
   // Po jawnym wyborze modułów to on rządzi menu (zamiast trybu konta); bez wyboru nic się nie zmienia.
   // Siłownia jest tylko do jawnego włączenia w modułach (decyzja 004) — bez wyboru jej nie ma.
-  const base = options.modules ? filterByModules(baseNav("both"), options.modules) : hideHrefs(baseNav(type), new Set([strength.href]));
+  // Wyjątek: plan siłowy od trenera (`strength`) — bez wejścia w menu podopieczny nigdy by go nie zobaczył.
+  const chosen = options.modules && options.strength && !options.modules.includes("strength") ? [...options.modules, "strength" as const] : options.modules;
+  const base = chosen ? filterByModules(baseNav("both"), chosen) : hideHrefs(baseNav(type), new Set(options.strength ? [] : [strength.href]));
   // Asystent i karty AI: tylko dla właściciela (serwer mówi, czy je pokazać). Podopieczni (prawdziwe prowadzenie):
   // każdy z modułem „Prowadzę podopiecznych” albo z aktywnym linkiem jako trener. Na telefonie w „Więcej”.
   const showAthletes = Boolean(options.athletes) || isModuleOn(options.modules, "coach");

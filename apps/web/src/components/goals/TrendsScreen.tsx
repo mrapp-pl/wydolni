@@ -10,11 +10,10 @@ import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
 import { createStrengthRepo } from "@wydolni/data/strength";
 import { getStore } from "@/lib/data";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
@@ -119,7 +118,7 @@ const unit = (key: "kg" | "kcal" | "steps" | "h" | "bpm" | "ms" | "pts") => t(`g
 
 /** Trendy (ekran za bramką `health_data` na stronie). Kcal z posiłków tylko ze zgodą `nutrition_data`. */
 export function TrendsScreen() {
-  const strengthOn = isModuleOn(useModules(), "strength");
+  const strengthOn = useStrengthOn();
   const { data, today, error, reload } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);

@@ -3,7 +3,6 @@
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { wellnessToCsv } from "@wydolni/core/wellness-csv";
 import { todayLocal } from "@wydolni/core/calendar";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { loadCsvExport } from "@wydolni/data/csv-export";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -17,7 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { DailyExportCard } from "@/components/settings/DailyExportCard";
 import { downloadBlob } from "@/lib/download";
 import { getStore } from "@/lib/data";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 
 /** Pozostałe eksporty (CSV treningów, miesięczny XLSX) obok kopii JSON — każdy z jednozdaniowym opisem. */
 export function MoreExports() {
@@ -26,7 +25,7 @@ export function MoreExports() {
   const day = useToday();
   const wellness = useMemo(() => createWellnessRepo(getStore()), []);
   const [bodyCsv, setBodyCsv] = useState<string | null | undefined>(undefined);
-  const strengthOn = isModuleOn(useModules(), "strength");
+  const strengthOn = useStrengthOn();
   const [strengthEmpty, setStrengthEmpty] = useState(false);
 
   async function downloadStrength() {

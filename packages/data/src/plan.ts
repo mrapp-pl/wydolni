@@ -1,7 +1,7 @@
 // Plan treningowy (tabela plan_days) w trybie lokalnym + odczyt wykonania z dziennika (kolekcja activities,
 // jeśli istnieje — prowadzi ją moduł dziennika; tu tylko czytamy). Liczenie (generator, reguły) w @wydolni/core.
 
-import { getUnit, type Level } from "@wydolni/core/catalog";
+import { getUnit, UNIT_CATEGORIES, type Level } from "@wydolni/core/catalog";
 import type { AdaptChange } from "@wydolni/core/plan-adapt";
 import type { PlanDayEntry } from "@wydolni/core/meals";
 import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm } from "@wydolni/core/plan-week";
@@ -322,6 +322,9 @@ export type PlanRepo = ReturnType<typeof createPlanRepo>;
 /** Km dnia z wiersza planu. */
 export const planDayKm = (row: Pick<PlanDayRow, "planned_distance_m">) => (row.planned_distance_m ?? 0) / 1000;
 
+/** `description` is optional for callers that read fewer columns; without it the catalog name is shown as it is. */
+type PlanDayHeadlineRow = Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & Partial<Pick<PlanDayRow, "description">>;
+
 /** Co pokazać na karcie dnia: zadanie na dziś jako główny tekst, katalog tylko jako mała etykieta. */
 export interface PlanDayHeadline {
   /** główny tekst: skalowana rozpiska („11 km spokojnie”, „4×2 km”), nazwa startu albo same km dnia */
@@ -333,12 +336,26 @@ export interface PlanDayHeadline {
 }
 
 /**
+ * The day's own description, written by a person (usually the coach): "6×1 km po 4:05, przerwa 2 min". null when there
+ * is none or it is the catalog's text of the unit (the generator's text ends with it).
+ */
+export function planDayOwnText(row: Pick<PlanDayRow, "race_id" | "catalog_unit_id"> & Partial<Pick<PlanDayRow, "description">>): string | null {
+  const text = row.description?.trim();
+  if (!text || row.race_id !== null) return null;
+  const code = catalogCodeFromId(row.catalog_unit_id);
+  const unit = code ? getUnit(code) : undefined;
+  return unit && text.endsWith(unit.description) ? null : text;
+}
+
+/**
  * Nagłówek karty dnia planu (web i mobile, także „Dziś”). Nie zestawia obok siebie skalowanego tytułu i nazwy
  * z katalogu („D1 11 km spokojnie” + „Wybieganie 16–18 km”): główny tekst to rozpiska na dziś, a nazwa katalogu
  * idzie do etykiety. Dzień dodany ręcznie (tytuł = nazwa jednostki) dostaje jako tekst same km.
+ * With its own description (`planDayOwnText`) a unit named after numbers ("5×2 km") shows its category ("Próg"):
+ * the numbers in the description are the valid ones.
  */
 export function planDayHeadline(
-  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m">,
+  row: PlanDayHeadlineRow,
   raceName?: string | null,
 ): PlanDayHeadline {
   const km = planDayKm(row);
@@ -349,9 +366,19 @@ export function planDayHeadline(
   const unit = code ? getUnit(code) : undefined;
   const title = row.title?.trim() || null;
   const scaled = title !== null && title !== unit?.name;
-  const text = scaled ? title : km > 0 ? kmText : (unit?.name ?? code ?? "");
-  const catalog = code ? { code, name: unit && unit.name !== text ? unit.name : null, slug: code.toLowerCase() } : null;
+  const unitName = unit && /\d/.test(unit.name) && planDayOwnText(row) !== null ? UNIT_CATEGORIES[unit.category].name : unit?.name;
+  const text = scaled ? title : km > 0 ? kmText : (unitName ?? code ?? "");
+  const catalog = code ? { code, name: unitName && unitName !== text ? unitName : null, slug: code.toLowerCase() } : null;
   return { ...withKm(text), catalog };
+}
+
+/** Name of the session alone, without its km: the scaled title, else the catalog name of the headline, else its text. */
+export function planDayName(row: PlanDayHeadlineRow, raceName?: string | null): string {
+  const head = planDayHeadline(row, raceName);
+  const code = catalogCodeFromId(row.catalog_unit_id);
+  const title = row.title?.trim();
+  const scaled = title && title !== (code ? getUnit(code)?.name : undefined);
+  return scaled ? title : (head.catalog?.name ?? head.text);
 }
 
 /**
@@ -359,7 +386,7 @@ export function planDayHeadline(
  * text yet, and the catalog name when the text is only the km ("10 km · Bieg spokojny").
  */
 export function planDayLine(
-  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m">,
+  row: PlanDayHeadlineRow,
   raceName?: string | null,
 ): string {
   const head = planDayHeadline(row, raceName);

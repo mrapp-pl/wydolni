@@ -32,8 +32,7 @@ import { WeekSummaryCard } from "./WeekSummaryCard";
 import { WellnessCard } from "./WellnessCard";
 import { CARD_SURFACE } from "@/components/ui/Card";
 import { usePendingDelete } from "@/lib/usePendingDelete";
-import { isModuleOn } from "@wydolni/core/app-modules";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 
 /** Long enough to find the button with a keyboard or a screen reader. */
 const UNDO_WINDOW_MS = 8000;
@@ -61,7 +60,7 @@ export function NutritionScreen() {
   const day = picked ?? (fromLink && isDay(fromLink) ? fromLink : today);
   const repos = useRepos();
   const { states } = useConsents();
-  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null, isModuleOn(useModules(), "strength"));
+  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null, useStrengthOn());
   // Phone: swipe sideways to the next / previous day (the arrows stay); forms and sideways-scrolling rows are left alone.
   const swipe = useSwipeStep((dir) => {
     if (day) setPicked(addDays(day, dir) === today ? null : addDays(day, dir));

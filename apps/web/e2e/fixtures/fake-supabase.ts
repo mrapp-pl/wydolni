@@ -20,6 +20,7 @@ export function matches(row: Row, key: string, expr: string): boolean {
   const arg = rest.join(".");
   const value = row[key];
   if (op === "eq") return String(value) === arg;
+  if (op === "neq") return value !== null && value !== undefined && String(value) !== arg;
   if (op === "is") return arg === "null" ? value === null || value === undefined : String(value) === arg;
   if (op === "in") return arg.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(value));
   if (op === "cs") {

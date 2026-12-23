@@ -50,6 +50,8 @@ export interface PlanDayWorkoutInput {
   hrZones?: readonly HrZone[] | null;
   level: Level;
   target: "pace" | "hr";
+  /** The day has its own description (e.g. from a coach): intervals from the catalogue could contradict it. */
+  ownText?: boolean;
 }
 
 const step = (intensity: StepIntensity, duration: StepDuration, target: StepTarget = { type: "open" }, name?: string): WorkoutStep => ({
@@ -91,8 +93,16 @@ function targetFor(zone: PaceZone | null, input: PlanDayWorkoutInput, narrow: bo
   return { type: "pace", fastSecPerKm: Math.round(mid - PACE_TOLERANCE_S), slowSecPerKm: Math.round(mid + PACE_TOLERANCE_S) };
 }
 
-/** Kroki treningu dla dnia planu; null dla dni bez biegu (odpoczynek, start). */
+/**
+ * Kroki treningu dla dnia planu; null dla dni bez biegu (odpoczynek, start) i dla dnia z własnym opisem, gdy katalog
+ * ma dla tej jednostki rozpiskę z odcinkami (plik mówiłby co innego niż opis).
+ */
 export function workoutFromPlanDay(input: PlanDayWorkoutInput): Workout | null {
+  const workout = catalogWorkout(input);
+  return workout && input.ownText && workoutStepCount(workout) > 1 ? null : workout;
+}
+
+function catalogWorkout(input: PlanDayWorkoutInput): Workout | null {
   const code = input.unitCode;
   const unit = code ? getUnit(code) : undefined;
   const distance = input.distanceKm > 0 ? input.distanceKm : 0;
