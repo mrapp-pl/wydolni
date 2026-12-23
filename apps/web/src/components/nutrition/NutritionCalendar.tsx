@@ -39,10 +39,20 @@ const textEnv: CalendarTextEnv = { t: (key, params) => t(key as MessageKey, para
 /** One spoken label per cell (shared with the phone via core). */
 export const cellLabel = (c: NutritionCalendarCell, health: boolean): string => sharedCellLabel(textEnv, c, health);
 
-/** Planned session of a week row ("Bieg progowy · 10 km"), the kinds of training when it has no title, and the races. */
+/** Planned session of the day: "Bieg progowy · 10 km"; empty when the plan names none. */
+function plannedText(c: NutritionCalendarCell): string {
+  return [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x) => x !== null).join(" · ");
+}
+
+/** Lines of a week row: the planned session, or the kinds of training when it has no title, and the races. */
 function rowLines(c: NutritionCalendarCell): string[] {
-  const plan = [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x) => x !== null).join(" · ");
-  return [plan || trainingParts(textEnv, c).join(", "), ...raceLines(textEnv, c)].filter(Boolean);
+  return [plannedText(c) || trainingParts(textEnv, c).join(", "), ...raceLines(textEnv, c)].filter(Boolean);
+}
+
+/** Spoken label of a week row: the cell label and the planned session, which the row shows as text. */
+function rowLabel(c: NutritionCalendarCell, health: boolean): string {
+  const plan = plannedText(c);
+  return [cellLabel(c, health), ...(plan ? [t("nutrition.calendar.plannedSession", { title: plan })] : [])].join(". ");
 }
 
 /** Today is marked with an inset ring so the keyboard focus outline (same accent colour) stays distinguishable. */
@@ -174,7 +184,7 @@ export function NutritionCalendar() {
                         type="button"
                         data-date={c.date}
                         onClick={() => openDay(c.date)}
-                        aria-label={cellLabel(c, health)}
+                        aria-label={rowLabel(c, health)}
                         aria-current={c.date === today ? "date" : undefined}
                         className={[
                           "flex min-h-14 w-full items-center gap-3 rounded-lg bg-lane px-3 py-2 text-left text-sm text-ink hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent",

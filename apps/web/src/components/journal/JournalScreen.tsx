@@ -157,7 +157,8 @@ export function JournalScreen() {
       {manual ? (
         <ManualForm
           repo={repo}
-          day={linkedDay}
+          // The day of the link is for the form it opened; the journal's own button starts with today.
+          day={manualChoice === null ? linkedDay : null}
           onCancel={() => setManual(false)}
           onSaved={(id) => {
             setManual(false);
