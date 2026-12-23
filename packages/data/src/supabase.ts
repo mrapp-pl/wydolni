@@ -8,7 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUnit } from "@wydolni/core/catalog";
 import type { Database } from "@wydolni/db";
-import { RowChangedError, type BaseRow, type Collection } from "./collection";
+import { RowChangedError, textOf, type BaseRow, type Collection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { catalogCodeFromId, catalogUnitId } from "./plan";
 import type { AccountConsents, CollectionBackend, RemoteSource } from "./remote";
@@ -123,6 +123,8 @@ const USER_FIELDS = ["user_id", "owner_id", "athlete_id", "author_id", "created_
 const SERVER_FIELDS = ["id", "created_at", "updated_at"] as const;
 /** Values in one `in (...)` filter: the list travels in the URL (100 ids ≈ 4 KB). */
 const FILTER_CHUNK = 100;
+/** Rows in one page of a single column (the server cuts an answer at 1000 rows). */
+const COLUMN_PAGE = 1000;
 /** Rows in one bulk insert. */
 const INSERT_CHUNK = 500;
 
@@ -279,6 +281,24 @@ export function supabaseCollection<T extends BaseRow>(
       const rows: T[] = [];
       for (const part of chunks([...new Set(values)], FILTER_CHUNK)) rows.push(...(await readPages(userId, field, part)));
       return rows.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    },
+
+    async column(field) {
+      const userId = await uid();
+      const values: string[] = [];
+      // Not `pageSize`: that one is small for tables with big rows, and only one short column is read here.
+      for (let from = 0; ; from += COLUMN_PAGE) {
+        const { data, error } = await db
+          .from(table)
+          .select(field)
+          .eq(spec.owner, userId)
+          .order("id", { ascending: true })
+          .range(from, from + COLUMN_PAGE - 1);
+        if (error) throw fail(error);
+        const page = (data ?? []) as Row[];
+        for (const row of page) values.push(...textOf(row[field]));
+        if (page.length < COLUMN_PAGE) return values;
+      }
     },
 
     async get(id) {
