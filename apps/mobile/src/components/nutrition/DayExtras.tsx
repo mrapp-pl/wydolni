@@ -13,6 +13,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
+import { useWaterTargetEditable } from "@/lib/account";
 import { shareMonthlyXlsx } from "./exportXlsx";
 import { useAppTheme } from "@/theme";
 import { Bar, Note, dayShort, fmt } from "./parts";
@@ -82,6 +83,7 @@ export function WaterCard({
 }) {
   const p = waterProgress(ml, targetMl);
   const range = weightKg !== null ? waterRange(weightKg) : null;
+  const editable = useWaterTargetEditable();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   // One write at a time; a failed write shows an error and leaves the total unchanged.
@@ -120,6 +122,7 @@ export function WaterCard({
         <WaterStrip {...strip} targetMl={targetMl} />
         <AppText variant="caption" tone="muted">
           {range ? t("nutrition.water.goalHint", { perKg: fmt(perKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
+          {range && editable ? ` ${t("nutrition.water.goalChange")}` : null}
         </AppText>
       </Disclosure>
     </Card>

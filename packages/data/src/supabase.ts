@@ -50,7 +50,8 @@ export const TABLE_SPECS = {
   wellness_days: { owner: "user_id" },
   meals: { owner: "user_id" },
   recipes: { owner: "user_id" },
-  nutrition_settings: { owner: "user_id" },
+  // No column for the water target: the API refuses a row with it. The forms offer it only without an account.
+  nutrition_settings: { owner: "user_id", toDb: ({ water_ml_per_kg: _water, ...row }) => row },
   nutrition_days: { owner: "user_id" },
   food_favorites: { owner: "user_id" },
   meal_templates: { owner: "user_id" },
