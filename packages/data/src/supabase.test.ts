@@ -57,6 +57,23 @@ describe("supabaseCollection", () => {
     expect(await days.get(saved.id)).toEqual(saved);
   });
 
+  it("listIn reads only the asked rows, own rows only, in parts and in list order", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days");
+    const all: string[] = [];
+    for (let i = 0; i < 45; i++) {
+      const day = `2026-${String(1 + Math.floor(i / 28)).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}`;
+      await days.insert({ user_id: LOCAL_USER_ID, day, weight_kg: 70 });
+      all.push(day);
+    }
+    fake.rows("wellness_days").push({ id: "x", created_at: "2026-11-01T00:00:00Z", user_id: OTHER, day: all[0] });
+    const asked = all.slice(0, 42);
+    const got = await days.listIn("day", [...asked].reverse());
+    expect(got.map((d) => d.day)).toEqual(asked);
+    expect(got.every((d) => d.user_id === LOCAL_USER_ID)).toBe(true);
+    expect(await days.listIn("day", [])).toEqual([]);
+  });
+
   it("czyta tylko własne wiersze (także gdy RLS pokazałby więcej, np. trenerowi)", async () => {
     const fake = fakeSupabase({ userId: ME });
     fake.rows("wellness_days").push({ id: "x", created_at: "2026-11-01T00:00:00Z", user_id: OTHER, day: "2026-11-01" });

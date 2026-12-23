@@ -31,6 +31,9 @@ export interface PickedFoodStepProps {
   entry: { grams?: number | null; kcal: number } | null;
   offPreview: { kcal: number } | null;
   usualRange: { low: number; high: number } | undefined;
+  /** One-tap usual amounts in grams (empty without history). */
+  usualChips: number[];
+  onUsualChip: (grams: number) => void;
   sizes: Record<AmountUnit, number | null>;
   amountError: string | undefined;
   saving: boolean;
@@ -100,7 +103,17 @@ export function PickedFoodStep(p: PickedFoodStepProps) {
         error={p.amountError}
         {...chain(0)}
       />
-      {p.usualRange ? <Note text={t("nutrition.add.usualPortion", { low: p.usualRange.low, high: p.usualRange.high })} /> : null}
+      {p.usualChips.length > 0 ? (
+        <View style={{ gap: space.xs }} accessibilityRole="toolbar" accessibilityLabel={t("nutrition.add.usualChipsLabel")}>
+          <AppText variant="caption">{t("nutrition.add.usualChipsLabel")}</AppText>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
+            {p.usualChips.map((g) => (
+              <Button key={g} label={t("nutrition.add.usualChip", { grams: g })} variant="secondary" onPress={() => p.onUsualChip(g)} />
+            ))}
+          </View>
+        </View>
+      ) : null}
+      {p.usualChips.length === 0 && p.usualRange && p.usualRange.low < p.usualRange.high ? <Note text={t("nutrition.add.usualPortion", { low: p.usualRange.low, high: p.usualRange.high })} /> : null}
       <Button label={picked.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")} onPress={p.onSubmit} disabled={p.saving} />
       <Button label={t("nutrition.off.change")} variant="ghost" onPress={p.onChange} />
   </View>

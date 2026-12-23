@@ -38,7 +38,7 @@ export type FilterField<T> = Extract<{ [K in keyof T]-?: NonNullable<T[K]> exten
 export interface Collection<T extends BaseRow> {
   list(where?: (row: T) => boolean): Promise<T[]>;
   /**
-   * Rows whose `field` is one of `values`. On an account the filter runs in the database, so a big table
+   * Rows whose `field` is one of `values`, sorted like `list`. On an account the filter runs in the database, so a big table
    * (`activity_streams`: tens of kilobytes per row) is never downloaded to find one row. `list(where)` reads it all.
    */
   listIn(field: FilterField<T>, values: readonly string[]): Promise<T[]>;

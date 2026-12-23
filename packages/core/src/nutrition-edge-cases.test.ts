@@ -96,7 +96,7 @@ describe("personalPortions — few or odd corrections", () => {
   });
 
   it("works with exactly the minimum and identical values", () => {
-    expect(personalPortions([ev(40), ev(40), ev(40)])).toEqual([{ foodId: "bread", unit: "slice", grams: 40, low: 40, high: 40, count: 3 }]);
+    expect(personalPortions([ev(40), ev(40), ev(40)])).toEqual([{ foodId: "bread", unit: "slice", grams: 40, low: 40, high: 40, count: 3, chips: [40] }]);
   });
 
   it("drops a single wild outlier but keeps the rest", () => {

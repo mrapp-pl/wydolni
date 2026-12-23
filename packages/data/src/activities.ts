@@ -128,6 +128,13 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
       return (await streams.listIn("activity_id", [activityId]))[0] ?? null;
     },
 
+    /** Streams of several activities in one read; activities without a stream are missing from the map. */
+    async getStreams(activityIds: readonly string[]): Promise<Map<string, ActivityStreamRow>> {
+      const found = new Map<string, ActivityStreamRow>();
+      for (const s of await streams.listIn("activity_id", activityIds)) if (!found.has(s.activity_id)) found.set(s.activity_id, s);
+      return found;
+    },
+
     /** Aktywność z pliku, która zaczęła się (prawie) w tej samej chwili — zapobiega podwójnemu importowi. */
     async findDuplicate(startedAt: string, toleranceS = DUPLICATE_TOLERANCE_S): Promise<ActivityRow | null> {
       const ms = Date.parse(startedAt);
