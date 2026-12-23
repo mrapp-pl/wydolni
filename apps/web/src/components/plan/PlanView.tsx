@@ -78,14 +78,15 @@ export function PlanView() {
     const from = dates[0]!;
     const to = dates.at(-1)!;
     const r = repos();
-    const [athlete, races, days, executed, all] = await Promise.all([
+    const [athlete, races, days, executed] = await Promise.all([
       loadAthlete(day),
       r.races.list(),
       r.plan.listRange(addDays(from, -7), addDays(to, 1)), // the day after: a hard session there is next to the last day
       r.plan.executed(from, to),
-      r.plan.all(),
     ]);
-    return { athlete, races, days, executed, from, to, hasAnyPlan: all.length > 0 };
+    // The whole plan is read only when nothing is in view, to tell "no plan yet" from "nothing this week".
+    const hasAnyPlan = days.length > 0 || (await r.plan.all()).length > 0;
+    return { athlete, races, days, executed, from, to, hasAnyPlan };
   }, `${view}:${anchor ?? ""}`);
 
   const [exportNote, setExportNote] = useState<string | null>(null);

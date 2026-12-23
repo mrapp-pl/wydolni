@@ -20,6 +20,14 @@ function setup() {
 }
 
 describe("localCollection", () => {
+  it("listBetween keeps both ends of the range and the extra condition", async () => {
+    const days = localCollection<BaseRow & { day: string; kind: string }>(memoryStore(), "days");
+    const between = async (...args: Parameters<typeof days.listBetween>) => (await days.listBetween(...args)).map((d) => d.day).sort();
+    for (const [day, kind] of [["2026-12-01", "a"], ["2026-12-02", "b"], ["2026-12-03", "a"], ["2026-12-04", "a"]] as const) await days.insert({ day, kind });
+    expect(await between("day", "2026-12-02", "2026-12-03")).toEqual(["2026-12-02", "2026-12-03"]);
+    expect(await between("day", "2026-12-01", "2026-12-03", (d) => d.kind === "a")).toEqual(["2026-12-01", "2026-12-03"]);
+  });
+
   it("nadaje id i created_at, sortuje po [created_at, id]", async () => {
     const { shoes } = setup();
     const a = await shoes.insert({ user_id: "u1", name: "Pegasus", km: 280 });
