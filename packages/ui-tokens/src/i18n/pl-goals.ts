@@ -132,10 +132,6 @@ export const plGoals = {
     },
     noData: "brak pomiarów z ostatnich 7 dni",
     weekDone: "w tym tygodniu {value} km",
-    predicted: "prognoza {value}",
-    raceOnTrack: "Prognoza mieści się w celu",
-    raceGap: "brakuje {value}",
-    noPrediction: "Prognoza pojawi się po uzupełnieniu wyniku w Profilu.",
     saveError: "Nie udało się zapisać celu. Spróbuj ponownie.",
     errors: {
       time: "Wpisz czas w formacie g:mm:ss albo mm:ss.",
@@ -406,6 +402,7 @@ export const plGoals = {
     week: {
       title: "Ten tydzień",
       none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
+      quiet: "W ostatnich 7 dniach nic szczególnego się nie wyróżnia.",
       note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",
       time: "Czas treningu: {parts}",
       timeRun: "bieganie {time}",

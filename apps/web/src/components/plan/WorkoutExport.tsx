@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
 import { workoutFromPlanDay } from "@wydolni/core/workout";
 import { catalogCodeFromId, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -20,6 +21,8 @@ export function WorkoutExport({ row, athlete }: { row: PlanDayRow; athlete: Athl
   const workout = workoutFromPlanDay({
     unitCode: code,
     title: row.title,
+    description: row.description,
+    paces: parsePlanPaces(row.intensity),
     distanceKm: planDayKm(row),
     t10k: athlete.zones.t10k,
     hrZones,

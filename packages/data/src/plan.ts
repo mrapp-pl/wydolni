@@ -4,7 +4,8 @@
 import { getUnit, type Level } from "@wydolni/core/catalog";
 import type { AdaptChange } from "@wydolni/core/plan-adapt";
 import type { PlanDayEntry } from "@wydolni/core/meals";
-import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm } from "@wydolni/core/plan-week";
+import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm, isFittedDay, parseWorkKm } from "@wydolni/core/plan-week";
+import { easyPacesOnly, shortenWarmUp } from "@wydolni/core/plan-paces";
 import type { HrZone } from "@wydolni/core/zones";
 import { readWorkoutAmount, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
 import type { Tables } from "@wydolni/db";
@@ -341,10 +342,11 @@ export interface PlanDayHeadline {
 /**
  * Nagłówek karty dnia planu (web i mobile, także „Dziś”). Nie zestawia obok siebie skalowanego tytułu i nazwy
  * z katalogu („D1 11 km spokojnie” + „Wybieganie 16–18 km”): główny tekst to rozpiska na dziś, a nazwa katalogu
- * idzie do etykiety. Dzień dodany ręcznie (tytuł = nazwa jednostki) dostaje jako tekst same km.
+ * idzie do etykiety. Dzień z planu dopasowanego do poziomu ma własną rozpiskę, więc nazwy z katalogu („22 km z 8 km
+ * @THM” przy 17 km z 3×2 km) nie pokazujemy wcale. Dzień dodany ręcznie (tytuł = nazwa jednostki) dostaje jako tekst same km.
  */
 export function planDayHeadline(
-  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m">,
+  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & { intensity?: string | null },
   raceName?: string | null,
 ): PlanDayHeadline {
   const km = planDayKm(row);
@@ -356,7 +358,8 @@ export function planDayHeadline(
   const title = row.title?.trim() || null;
   const scaled = title !== null && title !== unit?.name;
   const text = scaled ? title : km > 0 ? kmText : (unit?.name ?? code ?? "");
-  const catalog = code ? { code, name: unit && unit.name !== text ? unit.name : null, slug: code.toLowerCase() } : null;
+  const ownPlan = isFittedDay(row.intensity) && (scaled || /\d/.test(unit?.name ?? ""));
+  const catalog = code ? { code, name: unit && unit.name !== text && !ownPlan ? unit.name : null, slug: code.toLowerCase() } : null;
   return { ...withKm(text), catalog };
 }
 
@@ -365,7 +368,7 @@ export function planDayHeadline(
  * text yet, and the catalog name when the text is only the km ("10 km · Bieg spokojny").
  */
 export function planDayLine(
-  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m">,
+  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & { intensity?: string | null },
   raceName?: string | null,
 ): string {
   const head = planDayHeadline(row, raceName);
@@ -381,7 +384,7 @@ export function planDayLine(
  */
 export function adaptChangePatch(
   change: AdaptChange,
-  row: Pick<PlanDayRow, "planned_distance_m" | "planned_duration_s">,
+  row: Pick<PlanDayRow, "planned_distance_m" | "planned_duration_s"> & Partial<Pick<PlanDayRow, "catalog_unit_id" | "description" | "intensity">>,
   opts: { note: string | null; minimumTitle: string },
 ): RowPatch<PlanDayRow> | null {
   const athlete_note = opts.note;
@@ -401,7 +404,7 @@ export function adaptChangePatch(
         description: null,
         planned_distance_m: null,
         planned_duration_s: change.durationS,
-        intensity: null,
+        intensity: easyPacesOnly(row.intensity, "E"),
         hr_limit: null,
         athlete_note,
       };
@@ -412,18 +415,29 @@ export function adaptChangePatch(
         description: null,
         planned_distance_m: meters(change.distanceKm),
         planned_duration_s: change.durationS > 0 ? change.durationS : null,
-        intensity: null,
+        intensity: easyPacesOnly(row.intensity, "E"),
         hr_limit: null,
         athlete_note,
       };
-    default:
+    default: {
       // shorten: keep the old amount where the change gives none
-      return {
-        title: null,
+      const amount = {
         planned_distance_m: meters(change.distanceKm) ?? row.planned_distance_m,
         planned_duration_s: change.durationS > 0 ? change.durationS : row.planned_duration_s,
-        intensity: null,
         athlete_note,
       };
+      const code = catalogCodeFromId(row.catalog_unit_id);
+      const long = getUnit(code ?? "")?.category === "D";
+      const easy = easyPacesOnly(row.intensity, long ? "L" : "E");
+      // a day of a level-based plan with a hard part: the session stays when a shorter warm-up is enough,
+      // otherwise (long runs too) it becomes a plain easy run, because the parts do not fit fewer km
+      if (easy !== null && Object.keys(parseWorkKm(row.intensity)).length > 0) {
+        const lessKm = ((row.planned_distance_m ?? 0) - (amount.planned_distance_m ?? 0)) / 1000;
+        const description = change.distanceKm > 0 ? shortenWarmUp(row.description, lessKm) : null;
+        if (description !== null) return { ...amount, description };
+        return { ...amount, catalog_unit_id: catalogUnitId(long ? "D1" : "E1"), title: null, description: null, intensity: easy, hr_limit: null };
+      }
+      return { ...amount, title: null, intensity: easy };
+    }
   }
 }

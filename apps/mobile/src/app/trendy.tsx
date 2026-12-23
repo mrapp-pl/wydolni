@@ -10,13 +10,14 @@ import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
-import { observationTextKey, observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
+import { observationTextKey, observationTextParams, trendsLoggedDays, trendsObservations } from "@wydolni/core/week-observations";
 import { WEEK_LOAD_INTAKE, weekLoadExportRows, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { runnerForm } from "@wydolni/core/runner-form";
 import { deltasForModules, observationAllowed, patternsForModules, trendsCardVisible, weekLoadColumns, weekTimeForModules, type TrendsCard } from "@wydolni/core/trends-modules";
 import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
 import { strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { weekNoteKind } from "@wydolni/core/week-report";
 import { type TrainingKind, weekTimeByKind } from "@wydolni/core/week-time";
 import { currentHrZones } from "@wydolni/data/easy-share";
 import { strengthDatedSessions, strengthLoadIn } from "@wydolni/data/strength-calendar";
@@ -247,7 +248,7 @@ function TrendsScreen() {
           {weekObs.length > 0 ? (
             weekObs.map((o) => <AppText key={o.rule}>• {t(`nutrition.weekSummary.obs.${observationTextKey(o)}` as MessageKey, observationTextParams(o.params))}</AppText>)
           ) : (
-            <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
+            <AppText tone="muted">{t(weekNoteKind(weekObs, trendsLoggedDays({ days, runs: runDays, today })) === "quiet" ? "goals.trends.week.quiet" : "goals.trends.week.none")}</AppText>
           )}
           {weekTime ? (
             <AppText testID="week-time">
