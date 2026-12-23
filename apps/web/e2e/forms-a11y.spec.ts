@@ -118,21 +118,26 @@ for (const v of variants) {
 
     test("strony z sitemap: nazwy pól i przycisków, unikalne id, cele dotykowe", async ({ context, request }) => {
       test.setTimeout(150_000);
-      // Only reads the markup of several hundred pages, so a plain page: no wait for the handlers on each of them.
-      const page = await context.newPage();
       const problems: string[] = [];
-      for (const path of await sitemapPaths(request)) {
-        await page.goto(path, { waitUntil: "load" });
-        const a = await audit(page);
-        const checks: [string, string[]][] = [
-          ["pola", a.fields],
-          ["nazwy", a.names],
-          ...(v.name === "telefon" ? ([["cele", a.targets]] as [string, string[]][]) : []),
-        ];
-        for (const [kind, list] of checks) {
-          if (list.length && !KNOWN.has(`${path}|${kind}`)) problems.push(`${path} [${kind}]: ${list.slice(0, 4).join(" ; ")}`);
+      const queue = await sitemapPaths(request);
+      // Only reads the markup of several hundred pages, so four plain pages share the list: no wait for the handlers, and
+      // one after another they no longer fit the time limit on a busy machine.
+      const scan = async () => {
+        const page = await context.newPage();
+        for (let path = queue.shift(); path !== undefined; path = queue.shift()) {
+          await page.goto(path, { waitUntil: "load" });
+          const a = await audit(page);
+          const checks: [string, string[]][] = [
+            ["pola", a.fields],
+            ["nazwy", a.names],
+            ...(v.name === "telefon" ? ([["cele", a.targets]] as [string, string[]][]) : []),
+          ];
+          for (const [kind, list] of checks) {
+            if (list.length && !KNOWN.has(`${path}|${kind}`)) problems.push(`${path} [${kind}]: ${list.slice(0, 4).join(" ; ")}`);
+          }
         }
-      }
+      };
+      await Promise.all(Array.from({ length: 4 }, scan));
       expect(problems, problems.join("\n")).toEqual([]);
     });
 
