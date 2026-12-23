@@ -7,7 +7,7 @@ import type { MoveOption } from "@wydolni/core/week-missed";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
 import { sameWorkout } from "@wydolni/core/workout-form";
 import { RowChangedError } from "@wydolni/data/collection";
-import { catalogCodeFromId, isFromCoach, planDayHeadline, planDayLine, planDayOwnText, workoutFormFields, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
+import { catalogCodeFromId, editedWorkoutFields, isFromCoach, planDayHeadline, planDayLine, planDayOwnText, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -84,12 +84,13 @@ export function PlanDayCard({
       <DayForm
         initial={{ workout: workoutFormOfRow(row), note: row.athlete_note ?? "" }}
         noUnit={code ? undefined : head.text}
+        row={row}
         currentText={planDayLine(row, raceName)}
         onCancel={() => setEditing(false)}
         onSave={async ({ workout, note }) => {
           // The note alone never needs the version check; a new workout must not replace one the athlete has not seen.
           const changed = !sameWorkout(workout, workoutFormOfRow(row));
-          const fields = changed ? workoutFormFields(workout, workoutAthlete(athlete), durationLabel) : null;
+          const fields = changed ? editedWorkoutFields(workout, row, workoutAthlete(athlete), durationLabel) : null;
           try {
             await repos().plan.update(row.id, { ...fields, athlete_note: note || null }, changed ? row : undefined);
           } catch (error) {
