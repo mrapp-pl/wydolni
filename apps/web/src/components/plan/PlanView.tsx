@@ -1,8 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useMarkPlanSeen } from "@/lib/coach-news";
 import { usePinnedFlag } from "./usePinnedFlag";
-import { addDays, addMonths, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
+import { addDays, addMonths, linkedDay, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { getUnit } from "@wydolni/core/catalog";
 import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
 import { weekWithAvailableSessions } from "@wydolni/core/plan-availability";
@@ -21,7 +22,9 @@ import { choiceToSessions, loadSessionsChoice, saveSessionsChoice, type Sessions
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
 import { dayButtonLabel, dayLabel, dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
 import { GeneratorPanel } from "./GeneratorPanel";
-import { FeelingPanel, MissedCard } from "./AdaptPanel";
+import { useSearchParams } from "next/navigation";
+import { FeelingPanel } from "./AdaptPanel";
+import { MissedCard } from "./MissedCard";
 import { AvailablePanel } from "./AvailablePanel";
 import { PausePanel } from "./PausePanel";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -70,7 +73,11 @@ function amount(row: PlanDayRow, short: boolean): string {
 
 export function PlanView() {
   const [view, setView] = useState<View>("week");
-  const [anchor, setAnchor] = useState<string | null>(null);
+  // The calendar day sheet links here with `?dzien=YYYY-MM-DD`: that week opens with that day selected.
+  const startDay = linkedDay(useSearchParams().get("dzien"));
+  const [anchor, setAnchor] = useState<string | null>(startDay);
+  // Day the week view opens on: from the link, or the one picked in the month view.
+  const [openDay, setOpenDay] = useState<string | null>(startDay);
 
   const { data, today, error, reload } = useLocalData(async (day): Promise<PlanData> => {
     const a = anchor ?? day;
@@ -78,16 +85,18 @@ export function PlanView() {
     const from = dates[0]!;
     const to = dates.at(-1)!;
     const r = repos();
-    const [athlete, races, days, executed, all] = await Promise.all([
+    const [athlete, races, days, executed] = await Promise.all([
       loadAthlete(day),
       r.races.list(),
       r.plan.listRange(addDays(from, -7), addDays(to, 1)), // the day after: a hard session there is next to the last day
       r.plan.executed(from, to),
-      r.plan.all(),
     ]);
-    return { athlete, races, days, executed, from, to, hasAnyPlan: all.length > 0 };
+    // The whole plan is read only when nothing is in view, to tell "no plan yet" from "nothing this week".
+    const hasAnyPlan = days.length > 0 || (await r.plan.all()).length > 0;
+    return { athlete, races, days, executed, from, to, hasAnyPlan };
   }, `${view}:${anchor ?? ""}`);
 
+  useMarkPlanSeen();
   const [exportNote, setExportNote] = useState<string | null>(null);
   // Tools first only for someone without any plan; decided once per visit so the panels never jump (#1207 review).
   const toolsFirst = usePinnedFlag(data ? !data.hasAnyPlan : null);
@@ -203,7 +212,7 @@ export function PlanView() {
 
       {view === "week" ? (
         <>
-          <WeekView data={data} today={today} onChanged={reload} />
+          <WeekView data={data} today={today} startDay={openDay} onChanged={reload} />
           <div className="flex print:hidden">
             <Button variant="secondary" size="sm" onClick={() => window.print()}>
               {t("plan.week.print")}
@@ -219,6 +228,7 @@ export function PlanView() {
           today={today}
           month={addDays(data.from, 7).slice(0, 7)}
           onPick={(date) => {
+            setOpenDay(date);
             setView("week");
             setAnchor(date);
           }}
@@ -246,9 +256,9 @@ function unitBadgeTone(row: PlanDayRow): BadgeTone {
  * Tydzień jako siatka 7 dni (na telefonie wąski pasek dni): w komórce jednostka, km i stan, a pełne szczegóły
  * i akcje wybranego dnia są pod siatką. Dzięki temu cały tydzień widać naraz, bez przewijania listy.
  */
-function WeekView({ data, today, onChanged }: { data: PlanData; today: string; onChanged: () => void }) {
+function WeekView({ data, today, startDay, onChanged }: { data: PlanData; today: string; startDay: string | null; onChanged: () => void }) {
   const [adding, setAdding] = useState<string | null>(null);
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(startDay);
   const [moved, setMoved] = useState<{ id: string; from: string; to: string; text: string } | null>(null);
   const [moveError, setMoveError] = useState(false);
   /** Day a session was dropped on that cannot take it. */

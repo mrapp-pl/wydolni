@@ -22,7 +22,7 @@ export function Checkbox({ label, error, ...props }: ComponentProps<"input"> & {
         <input
           id={id}
           type="checkbox"
-          className="size-5 accent-[var(--accent)]"
+          className="size-5 shrink-0 accent-[var(--accent)]"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? `${id}-error` : undefined}
           {...props}

@@ -58,6 +58,12 @@ export function useAccount(): AccountState {
   return state;
 }
 
+/** Can the user choose the water target? Only without an account: the account has no column for it, so the default applies. */
+export function useWaterTargetEditable(): boolean {
+  const { status } = useAccount();
+  return status === "signedOut" || status === "disabled";
+}
+
 /** Zdanie „gdzie zapisują się dane” (konto albo to urządzenie); null, dopóki stan sesji się wczytuje. */
 export function useStorageNote(): string | null {
   const account = useAccount();

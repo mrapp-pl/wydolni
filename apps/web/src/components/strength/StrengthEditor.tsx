@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { buildBlock, insertBlock, moveId, nextProgramTitle, parsePastedRows, removeBlock, removeWeek, setsToNumber, type StrengthBlock, type StrengthProgram, type WeekRemovalSession } from "@wydolni/core";
+import { buildBlock, insertBlock, removeBlock, type StrengthBlock } from "@wydolni/core/strength-blocks";
+import { moveId, parsePastedRows, setsToNumber } from "@wydolni/core/strength-paste";
+import { nextProgramTitle } from "@wydolni/core/strength-program-title";
+import { removeWeek, type WeekRemovalSession } from "@wydolni/core/strength-week";
+import type { StrengthProgram } from "@wydolni/core/strength";
 import { matchExercise, suggestExercises } from "@wydolni/core/strength-catalog";
 import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
 import type { LoadedProgram } from "@wydolni/data/strength";
@@ -164,6 +168,8 @@ function ProgramView({
   const accessory = loaded.accessory.find((s) => s.session.week === current) ?? null;
   const importedRef = useRef<HTMLParagraphElement>(null);
   const [notice, setNotice] = useState("");
+  /** The row just added with "Dodaj ćwiczenie": it takes the focus. */
+  const [added, setAdded] = useState<{ id: string; n: number } | null>(null);
   const [copying, setCopying] = useState(false);
   const [addReps, setAddReps] = useState("");
   const [addKg, setAddKg] = useState("");
@@ -206,6 +212,13 @@ function ProgramView({
       setNotice(t("strength.coach.saveDenied"));
     }
     reload();
+  }
+
+  async function addRow(sessionId: string) {
+    await run(async () => {
+      const { id } = await repo.addPrescription(sessionId, { exercise: "" });
+      setAdded((old) => ({ id, n: (old?.n ?? 0) + 1 }));
+    });
   }
 
   async function addWeek() {
@@ -469,11 +482,12 @@ function ProgramView({
                 selected={selected.has(prescription.id)}
                 onSelect={selectRow}
                 onRemove={(rowId) => void run(() => repo.removePrescription(rowId))}
+                focusKey={added?.id === prescription.id ? added.n : 0}
               />
             ))}
           </ul>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" onClick={() => void run(() => repo.addPrescription(session.id, { exercise: "" }))}>
+            <Button variant="secondary" size="sm" onClick={() => void addRow(session.id)}>
               {t("strength.coach.addRow")}
             </Button>
             <Button

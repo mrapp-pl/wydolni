@@ -2,15 +2,23 @@
 
 import { useEffect, useState } from "react";
 import { weekView, type WeekView } from "@wydolni/core/week-view";
+import { weekDates } from "@wydolni/core/calendar";
 import { planDayKm } from "@wydolni/data/plan";
 import { useConsents } from "@/components/legal/useConsents";
 import { useRepos } from "@/components/nutrition/model";
-import { useLocalData } from "@/components/plan/data";
-import { loadDashboard } from "./model";
+import { repos as planRepos, useLocalData } from "@/components/plan/data";
+
+/** Only this week's plan and runs; the rest of the dashboard (goals, races, half a year of history) is not needed here. */
+async function loadWeek(today: string) {
+  const week = weekDates(today);
+  const { plan } = planRepos();
+  const [days, executed] = await Promise.all([plan.listRange(week[0]!, week[6]!), plan.executed(week[0]!, week[6]!)]);
+  return { days, executed };
+}
 
 /** The current week (Monday to Sunday) as core `weekView` rows; shared by the week screen and the compact strip. */
 export function useWeekViewModel(): { view: WeekView | null; today: string | null; error: boolean; reload: () => void } {
-  const { data, today, error, reload } = useLocalData(loadDashboard);
+  const { data, today, error, reload } = useLocalData(loadWeek);
   const { states } = useConsents();
   const repos = useRepos();
   // Logged-meal marks come from the user's own meals and only with the nutrition consent; otherwise no marks.

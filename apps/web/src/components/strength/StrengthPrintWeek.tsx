@@ -1,7 +1,7 @@
 "use client";
 
-import type { StrengthPrescription } from "@wydolni/core";
-import { formatAccessoryLine } from "@wydolni/core";
+import type { StrengthPrescription } from "@wydolni/core/strength";
+import { formatAccessoryLine } from "@wydolni/core/strength-accessory";
 import type { LoadedSession } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
