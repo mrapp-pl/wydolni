@@ -10,7 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { formatDayLong } from "@/lib/format-day";
 import { navDescription, panelNav, type NavItem } from "@/lib/navigation";
 import { useAiStatus } from "@/lib/ai-status";
-import { useCoachesAnyone } from "@/lib/coaching";
+import { useCoachesAnyone, useProgramFromCoach } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { useUserType } from "@/lib/user-type";
 import { useToday } from "@/components/nutrition/ui";
@@ -25,7 +25,7 @@ type Target = JumpTarget & { icon: NavItem["icon"] };
  */
 export function PanelJump({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
-  const nav = panelNav(useUserType(), { assistant: useAiStatus().status.visible, modules: useModules(), athletes: useCoachesAnyone() });
+  const nav = panelNav(useUserType(), { assistant: useAiStatus().status.visible, modules: useModules(), athletes: useCoachesAnyone(), strength: useProgramFromCoach() });
   const today = useToday();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);

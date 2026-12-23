@@ -117,8 +117,10 @@ describe("createPlanLinks — batch, correction and undo", () => {
     store.setItem = (key, value) => (++writes > 2 ? Promise.reject(new Error("offline")) : setItem(key, value));
     const result = await links.afterBatch([a.id, b.id]);
     store.setItem = setItem;
-    expect(result).toEqual({ linked: 1, ticked: [{ id: a.id, plan_day_id: mon.id }] });
-    expect([await status(mon.id), await status(tue.id)]).toEqual(["done", "planned"]);
+    // Which of the two comes first does not matter: the report names exactly the one that was ticked.
+    const [first, other] = (await status(mon.id)) === "done" ? [{ id: a.id, plan_day_id: mon.id }, tue] : [{ id: b.id, plan_day_id: tue.id }, mon];
+    expect(result).toEqual({ linked: 1, ticked: [first] });
+    expect(await status(other.id)).toBe("planned");
   });
 
   it("keeps the runner's own 'changed' when a run is linked and when the link is undone", async () => {

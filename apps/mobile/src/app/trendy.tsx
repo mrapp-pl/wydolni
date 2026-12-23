@@ -10,13 +10,13 @@ import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
-import { observationTextKey, observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
+import { observationTextKey, observationTextParams, trendsLoggedDays, trendsObservations } from "@wydolni/core/week-observations";
 import { WEEK_LOAD_INTAKE, weekLoadExportRows, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { runnerForm } from "@wydolni/core/runner-form";
 import { deltasForModules, observationAllowed, patternsForModules, trendsCardVisible, weekLoadColumns, weekTimeForModules, type TrendsCard } from "@wydolni/core/trends-modules";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
 import { strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
+import { weekNoteKind } from "@wydolni/core/week-report";
 import { type TrainingKind, weekTimeByKind } from "@wydolni/core/week-time";
 import { currentHrZones } from "@wydolni/data/easy-share";
 import { strengthDatedSessions, strengthLoadIn } from "@wydolni/data/strength-calendar";
@@ -31,6 +31,7 @@ import { space } from "@wydolni/ui-tokens";
 import { type MessageKey, t, tp } from "@wydolni/ui-tokens/i18n";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { store } from "@/lib/data";
+import { useStrengthOn } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { useOpenTrendsSections } from "@/lib/trends-sections";
 import { RunnerFormCards } from "@/components/goals/RunnerFormCards";
@@ -149,9 +150,9 @@ export default function TrendsRoute() {
 /** Trendy (uproszczone): średnie tygodni każdego wskaźnika i zależności z danych. Kcal tylko ze zgodą żywieniową. */
 function TrendsScreen() {
   // `chosen` = the saved choice (null = none saved: everything shows). Running-only and eating-only content follows it (#2170).
-  const { chosen: modules, modules: activeModules, ready: modulesReady } = useModules();
+  const { chosen: modules } = useModules();
   const show = (card: TrendsCard) => trendsCardVisible(card, modules);
-  const strengthOn = modulesReady && isModuleOn(activeModules, "strength");
+  const { on: strengthOn } = useStrengthOn();
   // Folded sections (#2169): the week notes are always open; the rest opens on tap and is remembered on this phone.
   const { open: openSections, toggle: toggleSection } = useOpenTrendsSections();
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
@@ -247,7 +248,7 @@ function TrendsScreen() {
           {weekObs.length > 0 ? (
             weekObs.map((o) => <AppText key={o.rule}>• {t(`nutrition.weekSummary.obs.${observationTextKey(o)}` as MessageKey, observationTextParams(o.params))}</AppText>)
           ) : (
-            <AppText tone="muted">{t("goals.trends.week.none")}</AppText>
+            <AppText tone="muted">{t(weekNoteKind(weekObs, trendsLoggedDays({ days, runs: runDays, today })) === "quiet" ? "goals.trends.week.quiet" : "goals.trends.week.none")}</AppText>
           )}
           {weekTime ? (
             <AppText testID="week-time">

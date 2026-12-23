@@ -5,7 +5,7 @@
 import { addDays, addMonths, daysBetween, startOfMonth } from "./calendar";
 import { withoutOpenDay } from "./local-day";
 import { round1, round2 } from "./round";
-import { withoutJournalDuplicates } from "./strength-load";
+import { type StrengthLoadRow, withoutJournalDuplicates } from "./strength-load";
 import type { LoadActivity } from "./training-load";
 import type { TrendDay } from "./trends";
 import { weightTrend } from "./wellness";
@@ -125,8 +125,8 @@ export function monthDeltaParams(d: MonthDelta, fmt: (n: number, digits: number)
 export interface MonthStrengthInput {
   /** today, local `YYYY-MM-DD` */
   today: string;
-  /** strength-module sessions as estimated load rows (`strengthLoadActivities`; date = Warsaw day of the logs) */
-  module: readonly Pick<LoadActivity, "date" | "durationS">[];
+  /** strength-module sessions as estimated load rows (`strengthLoadActivities`; date = the day of training) */
+  module: readonly Pick<StrengthLoadRow, "date" | "durationS" | "otherDay">[];
   /** journal activities of any sport (date = local day) */
   journal: readonly Pick<LoadActivity, "date" | "durationS" | "sport">[];
 }

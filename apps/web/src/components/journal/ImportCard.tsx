@@ -119,6 +119,7 @@ function ImportSummary({ batch, undone }: { batch: PlannedBatch; undone: number 
             duplicates: String(batch.duplicates),
             unreadable: String(batch.unreadable.length),
           }) + ".",
+          batch.duplicates > 0 ? t("journal.import.batch.duplicatesNote") : null,
           batch.rated > 0 ? tp("journal.import.batch.rated", batch.rated) : null,
           batch.linked > 0 ? t("journal.import.match.batch", { count: batch.linked }) : null,
           batch.filled.length > 0 ? tp("journal.import.batch.filled", batch.filled.length) : null,

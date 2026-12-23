@@ -203,9 +203,9 @@ test("coach: list → athlete execution → reply → athlete sees it as new →
   await expect(page.getByText("Masz tylko podgląd tego planu.")).toBeVisible();
   await expect(page.locator('input[data-field="repsText"]')).toHaveCount(0);
 
-  // Unlinked athlete: RLS returns no rows, so the coach sees the empty state (no exception, nothing of another athlete)
+  // Unlinked athlete: the coach is told there is no access, not that the plan is missing (and sees nothing of another athlete)
   await page.goto("/app/trener/podopieczni/00000000-0000-4000-8000-0000000000ff/silownia");
-  await expect(page.getByRole("heading", { name: "Nie ma jeszcze planu do pokazania" })).toBeVisible();
+  await expect(page.getByText("Brak dostępu do planu tego sportowca.", { exact: false })).toBeVisible();
   await expect(page.getByText("Przysiad ze sztangą")).toHaveCount(0);
   // …and the hub of an unlinked athlete says there is no access.
   await page.goto("/app/trener/podopieczni/00000000-0000-4000-8000-0000000000ff");

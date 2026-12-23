@@ -67,7 +67,7 @@ export const plJournal = {
   },
   import: {
     title: "Import z pliku",
-    drop: "Masz zegarek? Dodaj plik z treningiem",
+    drop: "Dodaj plik z treningiem albo całe archiwum ZIP z Garmina lub Stravy",
     or: "albo",
     choose: "Wybierz plik",
     merge: "Połącz dwa pliki w jeden trening",
@@ -87,11 +87,12 @@ export const plJournal = {
     batch: {
       progress: "Wczytano {done} z {total}…",
       summary: "Zaimportowano: {imported} · duplikaty: {duplicates} · nie do odczytu: {unreadable}",
+      duplicatesNote: "Duplikaty to treningi, które już są w dzienniku — nie dodaliśmy ich drugi raz.",
       rated: {
-        one: "Ocenę wysiłku z zegarka ma {count} trening.",
-        few: "Ocenę wysiłku z zegarka mają {count} treningi.",
-        many: "Ocenę wysiłku z zegarka ma {count} treningów.",
-        other: "Ocenę wysiłku z zegarka ma {count} treningu.",
+        one: "Ocenę wysiłku z pliku ma {count} trening.",
+        few: "Ocenę wysiłku z pliku mają {count} treningi.",
+        many: "Ocenę wysiłku z pliku ma {count} treningów.",
+        other: "Ocenę wysiłku z pliku ma {count} treningu.",
       },
       filled: {
         one: "Uzupełniliśmy nazwę lub ocenę wysiłku w {count} wcześniejszym treningu.",
@@ -497,6 +498,7 @@ export const plJournal = {
   raceReview: {
     title: "Po starcie",
     note: "Porównanie przebiegu z planem tempa startu {race}.",
+    noteNoTarget: "Przebieg startu {race}.",
     colKm: "km",
     colActual: "Czas",
     colPlan: "Plan",

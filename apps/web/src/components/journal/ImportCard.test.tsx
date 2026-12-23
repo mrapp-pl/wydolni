@@ -192,6 +192,7 @@ describe("ImportCard batch import", () => {
       });
     }
     expect(host.textContent).toContain("Zaimportowano: 0 · duplikaty: 2");
+    expect(host.textContent).toContain("Duplikaty to treningi, które już są w dzienniku");
     expect(rows.map((r) => r.title)).toEqual(["Z pliku", "Z pliku"]);
     rows[1]!.title = "Moja nazwa";
     const undo = Array.from(host.querySelectorAll("button")).find((b) => b.textContent === "Cofnij import") as HTMLButtonElement;

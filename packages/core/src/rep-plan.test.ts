@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { IntervalRep, IntervalRest } from "./activity-analysis";
+import { parsePlanPaces } from "./plan-paces";
 import { compareReps, plannedReps, type PlannedReps } from "./rep-plan";
 
 const rep = (index: number, distanceM: number, paceSPerKm: number, durationS = (distanceM / 1000) * paceSPerKm): IntervalRep => ({
@@ -18,6 +19,19 @@ describe("plannedReps", () => {
 
   it("a race pace is one number, so the range is the ±3 s target of the watch", () => {
     expect(plannedReps({ ...input, unitCode: "S1", title: "8×1 km" })).toMatchObject({ count: 8, pace: { fastS: 247, slowS: 253 } });
+  });
+
+  it("a day of a level-based plan: the paces, length and rest saved with the day, not those of the profile", () => {
+    const day = { ...input, distanceKm: 11, unitCode: "V1", title: "5×1 km", description: "Rozgrzewka ok. 2 km, przerwa 1:30, Schłodzenie ok. 2 km" };
+    const threshold = parsePlanPaces("Q 5 km @4:30–4:35 · E @5:40–6:20");
+    expect(plannedReps({ ...day, paces: threshold })).toEqual({ count: 5, distanceM: 1000, durationS: null, pace: { fastS: 270, slowS: 275 }, restS: 90, restM: null });
+    expect(plannedReps({ ...day, paces: threshold, t10k: null })?.pace).toEqual({ fastS: 270, slowS: 275 });
+    // one number (race pace): the ±3 s target of the watch
+    expect(plannedReps({ ...day, paces: parsePlanPaces("T10K 5 km @4:20 · E @5:40–6:20") })?.pace).toEqual({ fastS: 257, slowS: 263 });
+  });
+
+  it("says nothing about a day described in the coach's own words", () => {
+    expect(plannedReps({ ...input, unitCode: "V1", title: "5×1000 m", ownText: true })).toBeNull();
   });
 
   it("timed repetitions, no pace without a 10 km time, nothing for an easy or a continuous run", () => {

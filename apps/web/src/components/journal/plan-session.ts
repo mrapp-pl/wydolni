@@ -4,10 +4,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { plannedReps, type PlannedReps, type RepComparison } from "@wydolni/core/rep-plan";
-import { formatKm } from "@wydolni/core/plan-week";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
 import type { KeyValueStore } from "@wydolni/data";
 import type { ActivityRow } from "@wydolni/data/activities";
-import { catalogCodeFromId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, planDayKm, planDayName, planDayOwnText, type PlanDayRow } from "@wydolni/data/plan";
 import { createPlanLinks, type PlanLinks, type RunPlanView } from "@wydolni/data/plan-link";
 import type { ProfileRepo } from "@wydolni/data/profile";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -37,7 +37,7 @@ export function rememberMatchDismissed(activityId: string) {
 
 /** Name of a planned session: own title, catalogue name, or its amount ("8 km", "45 min"). */
 export function sessionName(row: PlanDayRow): string {
-  return row.title?.trim() || planDayHeadline(row).catalog?.name || (planDayKm(row) > 0 ? `${formatKm(planDayKm(row))} km` : durationLabel(row.planned_duration_s ?? 0)) || t("journal.plan.unnamed");
+  return planDayName(row) || durationLabel(row.planned_duration_s ?? 0) || t("journal.plan.unnamed");
 }
 
 export interface PlanSession extends RunPlanView {
@@ -76,7 +76,7 @@ export function usePlanSession(activity: ActivityRow | null, store?: KeyValueSto
   return { links, plan: state && state.id === activity?.id ? state.plan : null, reload };
 }
 
-/** Planned repetitions of the session, with the paces that were valid on the day of the run. */
+/** Planned repetitions of the session, with the paces saved with it, otherwise those valid on the day of the run. */
 export function usePlannedReps(session: PlanDayRow | null, day: string | null, profile: ProfileRepo): PlannedReps | null {
   const [state, setState] = useState<{ id: string; reps: PlannedReps | null } | null>(null);
   useEffect(() => {
@@ -87,6 +87,9 @@ export function usePlannedReps(session: PlanDayRow | null, day: string | null, p
         const reps = plannedReps({
           unitCode: catalogCodeFromId(session.catalog_unit_id),
           title: session.title,
+          description: session.description,
+          paces: parsePlanPaces(session.intensity),
+          ownText: planDayOwnText(session) !== null,
           distanceKm: planDayKm(session),
           t10k: athlete.zones.t10k,
           level: athlete.level,

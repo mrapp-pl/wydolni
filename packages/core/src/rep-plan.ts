@@ -5,7 +5,7 @@
 import type { IntervalAnalysis } from "./activity-analysis";
 import { WORK_SPECS } from "./generator";
 import { zonePace } from "./paces";
-import { type PlanDayWorkoutInput, workoutFromPlanDay, type WorkoutRepeat } from "./workout";
+import { PACE_TOLERANCE_S, type PlanDayWorkoutInput, workoutFromPlanDay, type WorkoutRepeat } from "./workout";
 
 /** A recorded repetition counts as a planned one when its length is within this fraction of the plan. */
 export const REP_SIZE_TOLERANCE = 0.2;
@@ -24,7 +24,8 @@ export interface PlannedReps {
 
 /**
  * The repetitions of a planned day; null when it has no repeated block with a measurable work step. The pace range is the
- * one the plan shows for the zone; race paces are a single number there, so for them it is the target sent to the watch.
+ * one the plan shows for the zone: the paces saved with the day, otherwise those of the 10 km pace. Race paces are a
+ * single number there, so for them it is the target sent to the watch.
  */
 export function plannedReps(input: Omit<PlanDayWorkoutInput, "target">): PlannedReps | null {
   const block = workoutFromPlanDay({ ...input, target: "pace" })?.steps.find((s): s is WorkoutRepeat => s.kind === "repeat" && s.count >= 2);
@@ -32,13 +33,16 @@ export function plannedReps(input: Omit<PlanDayWorkoutInput, "target">): Planned
   if (!block || !work || work.duration.type === "open") return null;
   const rest = block.steps.find((s) => s !== work)?.duration;
   const zone = input.unitCode ? WORK_SPECS[input.unitCode]?.zone : null;
-  const shown = zone && input.t10k ? zonePace(input.t10k, zone) : null;
+  const target = work.target.type === "pace" ? work.target : null;
+  // The watch gets the middle of the range ± a few seconds; the range with the same middle is the one the plan shows.
+  const ranges = [...Object.values(input.paces ?? {}), ...(zone && input.t10k ? [zonePace(input.t10k, zone)] : [])];
+  const shown = ranges.find((r) => target !== null && Math.round((r.fast + r.slow) / 2 - PACE_TOLERANCE_S) === target.fastSecPerKm);
   const [fastS, slowS] = shown ? [Math.round(shown.fast), Math.round(shown.slow)] : [0, 0];
   return {
     count: block.count,
     distanceM: work.duration.type === "distance" ? work.duration.meters : null,
     durationS: work.duration.type === "time" ? work.duration.seconds : null,
-    pace: work.target.type !== "pace" ? null : slowS > fastS ? { fastS, slowS } : { fastS: work.target.fastSecPerKm, slowS: work.target.slowSecPerKm },
+    pace: target === null ? null : slowS > fastS ? { fastS, slowS } : { fastS: target.fastSecPerKm, slowS: target.slowSecPerKm },
     restS: rest?.type === "time" ? rest.seconds : null,
     restM: rest?.type === "distance" ? rest.meters : null,
   };

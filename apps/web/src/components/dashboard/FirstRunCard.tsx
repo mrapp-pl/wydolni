@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
+import { CoachPlansLine } from "@/components/plan/CoachPlansLine";
 import { RUN_WALK_HASH } from "@/components/plan/RunWalkPanel";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { StepFlow } from "@/components/ui/StepFlow";
@@ -69,6 +70,7 @@ export function FirstRunCard({
         hint={t("dashboard.firstRun.hint")}
         actions={skip}
       >
+        <CoachPlansLine />
         <ul className="flex flex-col gap-2">
           {choices.map((c) => (
             <li key={c}>

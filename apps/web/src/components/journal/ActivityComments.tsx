@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { COMMENT_MAX_LENGTH, commentAuthor, commentBody, lastCommentAt, linkifyComment } from "@wydolni/core/activity-comments";
+import { COMMENT_MAX_LENGTH, commentAuthor, commentBody, lastCommentAt } from "@wydolni/core/activity-comments";
 import { warsawLocalDate, warsawLocalTime } from "@wydolni/core/activity-model";
 import { formatDayLabel } from "@wydolni/core/calendar";
 import { createActivityCommentsRepo, type ActivityComment } from "@wydolni/data/activity-comments";
@@ -10,6 +10,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { LinkedText } from "@/components/ui/LinkedText";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useSave } from "@/components/ui/useSave";
 import { markCommentsSeen, readSeenComments } from "@/lib/comments-seen";
@@ -36,20 +37,11 @@ function commentTime(iso: string): string {
   return `${formatDayLabel(warsawLocalDate(iso), "dayMonthShort")}, ${warsawLocalTime(iso)}`;
 }
 
-/** Comment body: text with https links opened in a new tab (never followed by search engines, no referrer). */
+/** Comment body: text with clickable https links. */
 export function CommentText({ body }: { body: string }) {
   return (
     <p className="whitespace-pre-line break-words text-md text-ink">
-      {linkifyComment(body).map((part, i) =>
-        part.kind === "link" ? (
-          <a key={i} href={part.href} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-accent underline underline-offset-2 hover:text-ink">
-            {part.text}
-            <span className="sr-only"> {t("common.newTab")}</span>
-          </a>
-        ) : (
-          <span key={i}>{part.text}</span>
-        ),
-      )}
+      <LinkedText text={body} />
     </p>
   );
 }
