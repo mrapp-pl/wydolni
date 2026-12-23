@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AdaptDay } from "./plan-adapt";
-import { plannedMoveChange, plannedMoveOptions, chosenMoveChange, loggedRunDates, missedSentenceKind, moveOptions, weekMissed } from "./week-missed";
+import { plannedMoveChange, plannedMoveOptions, chosenMoveChange, loggedRunDates, missedSentenceKind, missedSuggestion, moveOptions, weekMissed } from "./week-missed";
 
 // 2026-12-07 is a Monday. S1 = interval session (quality), E1 = easy run; check catalog codes used elsewhere.
 const day = (id: string, date: string, unit: string | null, status: AdaptDay["status"] = "planned", distanceKm = 8): AdaptDay => ({
@@ -185,5 +185,63 @@ describe("plannedMoveOptions", () => {
     expect(plannedMoveChange("e", "2026-12-10", "2026-12-11", o)).toEqual({ id: "e", date: "2026-12-10", action: "move", toDate: "2026-12-11", reason: "plannedMove" });
     expect(plannedMoveChange("e", "2026-12-10", "2026-12-10", o)).toBeNull();
     expect(plannedMoveChange("e", "2026-12-10", "2026-12-20", o)).toBeNull();
+  });
+});
+
+describe("missedSuggestion", () => {
+  const race = (id: string, date: string): AdaptDay => ({ ...day(id, date, null), kind: "race" });
+  const at = (days: AdaptDay[], today: string, extra: Partial<Parameters<typeof missedSuggestion>[1]> = {}) => missedSuggestion(days, { today, doneDates: [], ...extra });
+
+  it("asks about the key session first, otherwise the most recent one", () => {
+    const days = [day("q", "2026-12-07", "K3"), day("e", "2026-12-08", "E1")];
+    expect(at(days, "2026-12-09")).toEqual({ id: "q", date: "2026-12-07", toDate: "2026-12-09", raceWeek: false });
+    expect(at([day("e1", "2026-12-07", "E1"), day("e2", "2026-12-08", "E1")], "2026-12-09")).toMatchObject({ id: "e2", toDate: "2026-12-09" });
+  });
+
+  it("is silent when nothing was missed, it was logged, or the runner has already answered", () => {
+    const days = [day("q", "2026-12-07", "K3")];
+    expect(at(days, "2026-12-07")).toBeNull();
+    expect(at(days, "2026-12-08", { doneDates: ["2026-12-07"] })).toBeNull();
+    expect(at(days, "2026-12-09", { answeredOn: "2026-12-08" })).toBeNull();
+    // Missed on the day of the answer or later: a new question.
+    expect(at([...days, day("t", "2026-12-08", "K3")], "2026-12-09", { answeredOn: "2026-12-08" })).toMatchObject({ id: "t" });
+  });
+
+  it("a hard session never lands next to another hard day; an easy run may", () => {
+    const rest = [day("h", "2026-12-10", "K3"), day("l", "2026-12-12", "D1")];
+    expect(at([day("q", "2026-12-07", "K3"), ...rest], "2026-12-09")).toMatchObject({ id: "q", toDate: null });
+    expect(at([day("e", "2026-12-07", "E1"), ...rest], "2026-12-09")).toMatchObject({ id: "e", toDate: "2026-12-09" });
+  });
+
+  it("does not move anything in the race week or just before a race", () => {
+    const missed = day("q", "2026-12-07", "K3");
+    expect(at([missed, race("r", "2026-12-13")], "2026-12-08")).toMatchObject({ toDate: null, raceWeek: true });
+    expect(at([missed], "2026-12-08", { raceDates: ["2026-12-14"] })).toMatchObject({ toDate: null, raceWeek: true });
+    // Raced earlier this week: the week stays easy too.
+    expect(at([missed], "2026-12-09", { raceDates: ["2026-12-08"] })).toMatchObject({ toDate: null, raceWeek: true });
+    expect(at([missed], "2026-12-08", { raceDates: ["2026-12-20"] })).toMatchObject({ toDate: "2026-12-08", raceWeek: false });
+  });
+
+  it("does not fill the week up: at most four training days in a row, also into the next week", () => {
+    const run = (date: string, status: AdaptDay["status"] = "planned") => day(date, date, "E1", status);
+    // Missed Tuesday, free Friday between Wed-Thu and Sat-Sun: five in a row.
+    const full = [day("q", "2026-12-08", "E1"), run("2026-12-09"), run("2026-12-10"), run("2026-12-12"), run("2026-12-13")];
+    expect(at(full, "2026-12-09")).toMatchObject({ toDate: null, raceWeek: false });
+    expect(at(full.filter((d) => d.date !== "2026-12-13"), "2026-12-09")).toMatchObject({ toDate: "2026-12-11" });
+    const intoNext = [day("q", "2026-12-12", "E1"), run("2026-12-14"), run("2026-12-15"), run("2026-12-16"), run("2026-12-17")];
+    expect(at(intoNext, "2026-12-13")).toMatchObject({ toDate: null });
+  });
+
+  it("never offers a day already run on, a day of the next week or more than two days ahead", () => {
+    expect(at([day("q", "2026-12-07", "E1")], "2026-12-08", { doneDates: ["2026-12-08"] })).toMatchObject({ toDate: "2026-12-09" });
+    expect(at([day("q", "2026-12-07", "E1")], "2026-12-08", { busyDates: ["2026-12-08"] })).toMatchObject({ toDate: "2026-12-09" });
+    expect(at([day("q", "2026-12-12", "K3"), day("s", "2026-12-13", "E1")], "2026-12-13")).toMatchObject({ toDate: null });
+    const busy = ["2026-12-08", "2026-12-09", "2026-12-10"].map((d) => day(d, d, "E1"));
+    expect(at([day("q", "2026-12-07", "K3"), ...busy], "2026-12-08")).toMatchObject({ toDate: null });
+  });
+
+  it("works across the clock change (Sunday 25 October 2026)", () => {
+    expect(at([day("q", "2026-10-23", "E1")], "2026-10-24")).toMatchObject({ toDate: "2026-10-24" });
+    expect(at([day("q", "2026-10-24", "E1"), day("n", "2026-10-26", "E1")], "2026-10-25")).toMatchObject({ toDate: "2026-10-25" });
   });
 });

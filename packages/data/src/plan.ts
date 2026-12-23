@@ -302,6 +302,19 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
         .sort((a, b) => a.date.localeCompare(b.date));
     },
 
+    /**
+     * Plan dates in [from, to] covered by a logged run: its own day, or the day of the session it is linked to. A run
+     * linked to Monday's session but done on Tuesday covers Monday only, so Tuesday's own session stays open.
+     */
+    async runDates(from: string, to: string): Promise<string[]> {
+      const [runs, planned] = await Promise.all([activities.list((a) => a.user_id === LOCAL_USER_ID && RUN_SPORTS.has(a.sport)), days.list((d) => d.user_id === LOCAL_USER_ID)]);
+      const dayOf = new Map(planned.map((d) => [d.id, d.day]));
+      const dates = runs
+        .filter((a) => (a.distance_m ?? 0) > 0 || (a.duration_s ?? 0) > 0)
+        .map((a) => (a.plan_day_id ? dayOf.get(a.plan_day_id) : undefined) ?? a.local_date);
+      return [...new Set(dates)].filter((d) => d >= from && d <= to).sort();
+    },
+
     /** Biegi z dziennika jako osobne wpisy (bez sumowania po dniu). */
     async executedRuns(from: string, to: string): Promise<ExecutedRun[]> {
       const rows = await activities.list(

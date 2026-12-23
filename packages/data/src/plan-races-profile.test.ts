@@ -6,6 +6,7 @@ import { dayKindFromPlan } from "@wydolni/core/meals";
 import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, planDayLine, PHASE_TO_DB } from "./plan";
 import { createProfileRepo, readPaceZones } from "./profile";
 import { createRacesRepo, readPacing } from "./races";
+import { createActivitiesRepo } from "./activities";
 import { memoryStore } from "./store";
 
 function clock() {
@@ -127,6 +128,21 @@ describe("createPlanRepo", () => {
     const rated = { ...base, local_date: "2027-01-05", distance_m: 6000, sport: "run" as const, rpe: 4, catalog_unit_code: "E1" };
     await activities.insert(rated);
     expect(await plan.executedRuns("2027-01-01", "2027-01-31")).toEqual([{ date: "2027-01-05", distanceKm: 6, durationS: 3000, source: "manual", rpe: 4, unitCode: "E1" }]);
+  });
+});
+
+describe("runDates", () => {
+  it("a run linked to another day's session covers that day only", async () => {
+    const store = memoryStore();
+    const plan = createPlanRepo(store);
+    const journal = createActivitiesRepo(store);
+    const monday = await plan.add({ day: "2026-12-07", unit: "E1", title: null, distanceKm: 8 });
+    const run = (date: string) => journal.addManual({ started_at: `${date}T07:00:00.000Z`, local_date: date, sport: "treadmill", distance_m: 8000, duration_s: 2900 });
+    const late = await run("2026-12-08");
+    await run("2026-12-10");
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-08", "2026-12-10"]);
+    await journal.update(late.id, { plan_day_id: monday.id });
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-07", "2026-12-10"]);
   });
 });
 

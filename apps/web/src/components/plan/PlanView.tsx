@@ -21,7 +21,8 @@ import { choiceToSessions, loadSessionsChoice, saveSessionsChoice, type Sessions
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
 import { dayButtonLabel, dayLabel, dayMonth, durationLabel, minutesShort, monthTitle, totalMinutes, shortDate, weekDayTone, weekdayLong, weekdayShort } from "./format";
 import { GeneratorPanel } from "./GeneratorPanel";
-import { FeelingPanel, MissedCard } from "./AdaptPanel";
+import { FeelingPanel } from "./AdaptPanel";
+import { MissedCard } from "./MissedCard";
 import { AvailablePanel } from "./AvailablePanel";
 import { PausePanel } from "./PausePanel";
 import { Disclosure } from "@/components/ui/Disclosure";

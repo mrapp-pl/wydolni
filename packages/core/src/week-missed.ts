@@ -3,7 +3,7 @@
 // plan days — no new data, no AI. Wording lives in translation files; this only returns codes and numbers.
 
 import { addDays, startOfWeek } from "./calendar";
-import { type AdaptChange, type AdaptDay, adaptAfterMissed, isHard } from "./plan-adapt";
+import { type AdaptChange, type AdaptDay, adaptAfterMissed, isHard, missedDayFinder, type MissedInput, missedInWeek } from "./plan-adapt";
 
 export type MissedAction = "move" | "skip";
 
@@ -31,7 +31,8 @@ export function weekMissed(days: readonly AdaptDay[], input: WeekMissedInput): M
   const week = days.filter((d) => d.date >= monday && d.date <= addDays(monday, 6));
   const byId = new Map(week.map((d) => [d.id, d]));
   const out: MissedSession[] = [];
-  for (const c of adaptAfterMissed(week, { today: input.today, doneDates: input.doneDates ?? [] })) {
+  // All days: a race or a full start of the next week also decides whether a session can be moved.
+  for (const c of adaptAfterMissed(days, { today: input.today, doneDates: input.doneDates ?? [] })) {
     const d = byId.get(c.id);
     if (!d || (c.action !== "move" && c.action !== "skip")) continue;
     if (c.reason !== "missedMove" && c.reason !== "missedDrop" && c.reason !== "missedEasy") continue;
@@ -46,6 +47,28 @@ export function weekMissed(days: readonly AdaptDay[], input: WeekMissedInput): M
     });
   }
   return out;
+}
+
+export interface MissedSuggestion {
+  id: string;
+  date: string;
+  /** The nearest sensible free day; null = the week can go on without the session. */
+  toDate: string | null;
+  /** A race is close, so nothing is moved. */
+  raceWeek: boolean;
+}
+
+/**
+ * One suggestion for the sessions missed this week: the key session first, otherwise the most recent one (an easy run
+ * may stand next to a hard day). `answeredOn` is the day the runner last answered: sessions from before that day are
+ * settled and never come back. Null = nothing to ask about.
+ */
+export function missedSuggestion(plan: readonly AdaptDay[], input: MissedInput & { answeredOn?: string | null }): MissedSuggestion | null {
+  const open = missedInWeek(plan, input).filter((d) => !input.answeredOn || d.date >= input.answeredOn);
+  const session = open.find(isHard) ?? open.at(-1);
+  if (!session) return null;
+  const days = missedDayFinder(plan, input);
+  return { id: session.id, date: session.date, toDate: days.find(session), raceWeek: days.raceWeek };
 }
 
 export type MissedSentenceKind = "move" | "skip" | "moveTime" | "time";
