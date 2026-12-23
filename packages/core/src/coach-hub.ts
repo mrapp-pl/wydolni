@@ -18,7 +18,7 @@ export const COACH_PERMISSIONS = [
 export type CoachPermission = (typeof COACH_PERMISSIONS)[number];
 
 /** Sections of the athlete hub, in display order. */
-export const COACH_HUB_SECTIONS = ["activities", "analysis", "plan", "zones", "health", "nutrition", "strength"] as const;
+export const COACH_HUB_SECTIONS = ["activities", "analysis", "plan", "races", "zones", "health", "nutrition", "strength"] as const;
 export type CoachHubSection = (typeof COACH_HUB_SECTIONS)[number];
 
 const isPermission = (value: unknown): value is CoachPermission =>
@@ -36,6 +36,7 @@ const SECTION_NEEDS: Record<CoachHubSection, readonly CoachPermission[]> = {
   activities: ["activities"],
   analysis: ["activities"],
   plan: ["plan_read", "plan_write"],
+  races: ["races_read"],
   zones: ["zones_read"],
   health: ["wellness_read"],
   nutrition: ["nutrition_read"],

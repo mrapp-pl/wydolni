@@ -160,6 +160,8 @@ export interface SupabaseCollectionOptions {
   cacheMs?: number;
   /** Rozmiar strony przy czytaniu całej tabeli (PostgREST oddaje domyślnie do 1000 wierszy). */
   pageSize?: number;
+  /** Columns to read, comma separated (default all). For a reader that needs only some fields of a row. */
+  columns?: string;
   now?: () => number;
 }
 
@@ -172,6 +174,7 @@ export function supabaseCollection<T extends BaseRow>(
   const spec: TableSpec = TABLE_SPECS[table];
   const db = client as unknown as UntypedClient;
   const pageSize = options.pageSize ?? spec.pageSize ?? 1000;
+  const columns = options.columns ?? "*";
   const now = options.now ?? Date.now;
   // All three belong to one account: after a change of user neither kept rows nor a read in progress may be handed over.
   let cache: { userId: string; at: number; rows: T[] } | null = null;
@@ -235,7 +238,7 @@ export function supabaseCollection<T extends BaseRow>(
   async function readPages(userId: string, field?: string, values?: readonly string[] | { from: string | null; to: string | null }): Promise<T[]> {
     const rows: T[] = [];
     for (let from = 0; ; from += pageSize) {
-      let query = db.from(table).select("*").eq(spec.owner, userId);
+      let query = db.from(table).select(columns).eq(spec.owner, userId);
       if (field !== undefined && values !== undefined) {
         if ("from" in values) {
           if (values.from !== null) query = query.gte(field, values.from);
@@ -249,7 +252,7 @@ export function supabaseCollection<T extends BaseRow>(
         .order("id", { ascending: true })
         .range(from, from + pageSize - 1);
       if (error) throw fail(error);
-      const page = (data ?? []) as Row[];
+      const page = (data ?? []) as unknown as Row[];
       for (const raw of page) rows.push(fromDb(raw, userId));
       if (page.length < pageSize) return rows;
     }
@@ -296,7 +299,7 @@ export function supabaseCollection<T extends BaseRow>(
   }
 
   async function readRow(id: string, userId: string): Promise<T | null> {
-    const row = await single(db.from(table).select("*").eq("id", id).eq(spec.owner, userId).maybeSingle());
+    const row = await single(db.from(table).select(columns).eq("id", id).eq(spec.owner, userId).maybeSingle());
     return row ? fromDb(row, userId) : null;
   }
 
