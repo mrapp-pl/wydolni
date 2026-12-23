@@ -114,6 +114,15 @@ describe("weekTableCsv (#2178)", () => {
     expect(weekTableCsvName("2026-12-16")).toBe("wydolni-8-tygodni-2026-12-16.csv");
   });
 
+  it("a column hidden with its module is not in the file", () => {
+    expect(lines(weekTableCsv(rows, null, { running: false, nutrition: true }))[2]).toBe("2026-11-30;2413;6;-0,3;");
+    expect(lines(weekTableCsv([row({ partial: true }), rows[2]!], [{ done: 1, planned: 2 }, null], { running: true, nutrition: false }))).toEqual([
+      "tydzień od;bieganie (km);bieganie (min);zmiana trendu wagi (kg);tydzień niepełny;siłownia: zrobione;siłownia: zaplanowane",
+      "2026-11-30;32,5;181;-0,3;;1;2",
+      "2026-12-07;0,0;0;;tak;;",
+    ]);
+  });
+
   it("strength as two numbers (never '2/3', which a spreadsheet reads as a date); a week without sessions is empty", () => {
     const out = lines(weekTableCsv(rows, [{ done: 2, planned: 3 }, null, { done: 0, planned: 1 }]));
     expect(out[0]).toMatch(/;siłownia: zrobione;siłownia: zaplanowane$/);
@@ -131,5 +140,12 @@ describe("weekTableCsv (#2178)", () => {
     expect(weekLoadExportRows(shown, [], [own, { ...strava, date: "2026-01-01" }], TODAY)).toEqual(shown);
     // nothing but Strava: no rows, so the screens offer no file
     expect(weekLoadExportRows(shown, [], [strava], TODAY)).toEqual([]);
+  });
+});
+
+describe("open day", () => {
+  it("today's half-logged calories do not lower the current week", () => {
+    const days = [0, 1, 2, 3].map((i) => ({ day: addDays("2026-12-10", -i), weightKg: null, intakeKcal: i === 0 ? 400 : 2400 }));
+    expect(weekLoadVsIntake(days, [], "2026-12-10").at(-1)).toMatchObject({ avgKcal: 2400, kcalDays: 3 });
   });
 });

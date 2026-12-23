@@ -1,16 +1,17 @@
 "use client";
 
-import { isModuleOn } from "@wydolni/core";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ButtonLink } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { useStrengthOn } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 
 /** Direct URL of a strength screen with the module off: the screen still works, a short hint says where to switch it on. */
 export function StrengthModuleHint() {
   const modules = useModules();
+  const on = useStrengthOn();
   // On the server and before the choice is read `modules` is null; show the hint only for an explicit choice without strength.
-  if (modules === null || isModuleOn(modules, "strength")) return null;
+  if (modules === null || on) return null;
   return (
     <Notice tone="info">
       <p>{t("strength.moduleOff.text")}</p>

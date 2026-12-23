@@ -4,6 +4,7 @@ import Link from "next/link";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { blockLink } from "@/components/plan/GeneratorPanel";
 import { SectionTitle } from "@/components/plan/ui";
+import { CoachPlansLine } from "@/components/plan/CoachPlansLine";
 import { RUN_WALK_HASH } from "@/components/plan/RunWalkPanel";
 import { Card } from "@/components/ui/Card";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -19,6 +20,7 @@ export function FirstPlanCard() {
   return (
     <Card className="flex flex-col gap-3">
       <SectionTitle>{t("dashboard.firstPlan.title")}</SectionTitle>
+      <CoachPlansLine />
       <p className="max-w-prose text-md text-muted">{t("dashboard.firstPlan.lead")}</p>
       <ul className="grid gap-2 sm:grid-cols-3">
         {CHOICES.map((c) => (

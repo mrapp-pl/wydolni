@@ -4,13 +4,13 @@
 export const plCoachHub = {
   list: {
     title: "Podopieczni",
-    lead: "Sportowcy, którzy zaprosili Cię jako trenera. Widzisz tylko to, co Ci udostępnili.",
+    lead: "Osoby, które prowadzisz. Widzisz tylko to, co Ci udostępniły.",
     label: "Lista podopiecznych",
     loading: "Wczytuję podopiecznych…",
     loadError: "Nie udało się wczytać listy podopiecznych.",
     retry: "Spróbuj ponownie",
     emptyTitle: "Nie masz jeszcze podopiecznych",
-    emptyText: "Gdy sportowiec zaprosi Cię jako trenera i przyjmiesz zaproszenie, pojawi się tutaj.",
+    emptyText: "Podopieczny pojawi się tutaj, gdy przyjmie Twoje zaproszenie albo gdy przyjmiesz zaproszenie od niego.",
     signedOut: "Zaloguj się, żeby zobaczyć swoich podopiecznych.",
     unnamed: "Sportowiec bez imienia",
     shared: "Udostępnione",
@@ -117,14 +117,27 @@ export const plCoachHub = {
     thisWeek: "Ten tydzień",
     lastWeek: "Poprzedni tydzień",
     empty: "Brak zapisanych posiłków w tym tygodniu.",
-    emptyAll: "Nie widzisz jeszcze posiłków sportowca. Pojawią się, gdy zacznie je zapisywać (i udostępni Ci dietę).",
+    emptyAll: "Nie widzisz jeszcze posiłków sportowca. Pojawią się, gdy zacznie je zapisywać.",
   },
   strength: {
     title: "Siłownia",
     lead: "Plan siłowy, zapis serii i notatki do ćwiczeń.",
+    execTitle: "Wykonanie siłowni",
+    backLabel: "Wróć do podopiecznego: {name}",
     open: "Otwórz wykonanie",
     edit: "Układaj plan",
     readOnly: "Podgląd i odpowiedzi",
+  },
+  /** Ending the cooperation from the coach's side. */
+  end: {
+    button: "Zakończ współpracę",
+    confirm: "Zakończyć współpracę ({name})? Od razu stracisz dostęp do danych tej osoby. Jej plan, notatki i rozmowy zostają u niej. Żeby wrócić do współpracy, trzeba nowego zaproszenia.",
+    confirmLabel: "Zakończ współpracę",
+    error: "Nie udało się zakończyć współpracy. Spróbuj ponownie.",
+  },
+  /** Shown to the athlete. */
+  athlete: {
+    planComing: "Gdy trener doda trening do Twojego planu, zobaczysz go tutaj.",
   },
   detail: {
     back: "Treningi podopiecznego",

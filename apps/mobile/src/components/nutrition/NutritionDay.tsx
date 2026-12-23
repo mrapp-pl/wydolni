@@ -24,6 +24,7 @@ import {
 } from "@wydolni/data/nutrition";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
 import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
+import { trainingMealsForDay } from "@wydolni/data/training-meals";
 import { proteinSpreadOf } from "@wydolni/data/protein-spread";
 import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
@@ -56,9 +57,8 @@ import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutritio
 import { TextLink } from "@/components/ui/TextLink";
 import { useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal, type AddMealRequest, type AddMealSource } from "./AddMeal";
@@ -66,6 +66,7 @@ import { MyFoods } from "./MyFoods";
 import { WhyTargetSheet } from "./WhyTargetSheet";
 import { ExportCard, ExtrasLine, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
+import { PreSessionLine } from "./TrainingMeals";
 import { CatchUpStrip } from "./CatchUpStrip";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
@@ -329,7 +330,7 @@ export function NutritionDay() {
     return () => clearTimeout(id);
   }, [loaded, focus]);
 
-  const strengthOn = isModuleOn(useModules().modules, "strength");
+  const strengthOn = useStrengthOn().on;
   const loadData = useCallback(
     async (d: string): Promise<Loaded> => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.
@@ -417,6 +418,7 @@ export function NutritionDay() {
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
   const fuelHint = fuelHintForDay(data, resolved, meals);
   const recoveryNote = recoveryMealForDay(data, resolved, meals);
+  const training = trainingMealsForDay(data, meals);
 
   return (
     <Screen
@@ -541,9 +543,10 @@ export function NutritionDay() {
           })}
         />
       ) : null}
+      {training.preSession ? <PreSessionLine data={training.preSession} /> : null}
       {recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={recoveryNote} day={day} /> : null}
 
-      <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
+      <MealsSection day={day} groups={groups} windows={training.windows} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
 
       <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
         <AddMeal

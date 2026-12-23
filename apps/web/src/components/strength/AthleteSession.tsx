@@ -45,6 +45,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { ExternalLink } from "@/components/ui/ExternalLink";
 import { Field } from "@/components/ui/Field";
 import { FilterChip } from "@/components/ui/FilterChip";
+import { LinkedText } from "@/components/ui/LinkedText";
 import { Notice } from "@/components/ui/Notice";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { Select } from "@/components/ui/Select";
@@ -365,7 +366,7 @@ function ExerciseCard({
       {rx.coachComment.trim() !== "" ? (
         <div className="rounded-control bg-zebra px-3 py-2">
           <p className="text-sm font-medium text-muted">{t("strength.athlete.coachComment")}</p>
-          <p className="text-md text-ink whitespace-pre-line">{rx.coachComment}</p>
+          <p className="text-md text-ink whitespace-pre-line break-words"><LinkedText text={rx.coachComment} /></p>
         </div>
       ) : null}
       {isHttpUrl(rx.videoUrl) ? <ExternalLink href={rx.videoUrl.trim()}>{t("strength.athlete.video")}</ExternalLink> : null}
@@ -409,7 +410,7 @@ function ExerciseCard({
             {t("strength.athlete.coachReply")}
             {replyIsNew ? <Badge tone="accent" size="xs">{t("strength.athlete.newReply")}</Badge> : null}
           </p>
-          <p className="text-md text-ink whitespace-pre-line">{log.coachReply}</p>
+          <p className="text-md text-ink whitespace-pre-line break-words"><LinkedText text={log.coachReply} /></p>
         </div>
       ) : null}
     </Card>

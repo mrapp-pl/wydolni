@@ -3,7 +3,8 @@ import type { Tables } from "@wydolni/db";
 import { localCollection, type NewRow } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { dayKindFromPlan } from "@wydolni/core/meals";
-import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, planDayLine, PHASE_TO_DB } from "./plan";
+import { getUnit } from "@wydolni/core/catalog";
+import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, planDayLine, planDayName, planDayOwnText, PHASE_TO_DB } from "./plan";
 import { createProfileRepo, readPaceZones } from "./profile";
 import { createRacesRepo, readPacing } from "./races";
 import { memoryStore } from "./store";
@@ -117,16 +118,16 @@ describe("createPlanRepo", () => {
     // executedRuns: osobne wpisy bez sumowania, bez jazdy rowerem, ze źródłem (do wykluczenia Stravy)
     await activities.insert({ ...base, local_date: "2026-12-01", distance_m: 5000, sport: "treadmill", source: "strava" });
     expect(await plan.executedRuns("2026-11-01", "2026-11-30")).toEqual([
-      { date: "2026-11-02", distanceKm: 10, durationS: 3000, source: "manual", rpe: null, unitCode: null },
-      { date: "2026-11-02", distanceKm: 3, durationS: 3000, source: "manual", rpe: null, unitCode: null },
+      { date: "2026-11-02", distanceKm: 10, durationS: 3000, source: "manual", rpe: null, unitCode: null, sport: "run", avgHr: null, avgCadence: null },
+      { date: "2026-11-02", distanceKm: 3, durationS: 3000, source: "manual", rpe: null, unitCode: null, sport: "run", avgHr: null, avgCadence: null },
     ]);
     expect(await plan.executedRuns("2026-12-01", "2026-12-31")).toEqual([
-      { date: "2026-12-01", distanceKm: 5, durationS: 3000, source: "strava", rpe: null, unitCode: null },
+      { date: "2026-12-01", distanceKm: 5, durationS: 3000, source: "strava", rpe: null, unitCode: null, sport: "treadmill", avgHr: null, avgCadence: null },
     ]);
-    // RPE and catalog unit code come through (easy-run effort observation)
-    const rated = { ...base, local_date: "2027-01-05", distance_m: 6000, sport: "run" as const, rpe: 4, catalog_unit_code: "E1" };
+    // RPE, catalog unit code and average HR come through (easy-run effort, aerobic efficiency trend)
+    const rated = { ...base, local_date: "2027-01-05", distance_m: 6000, sport: "run" as const, rpe: 4, catalog_unit_code: "E1", avg_hr: 142, avg_cadence: 172 };
     await activities.insert(rated);
-    expect(await plan.executedRuns("2027-01-01", "2027-01-31")).toEqual([{ date: "2027-01-05", distanceKm: 6, durationS: 3000, source: "manual", rpe: 4, unitCode: "E1" }]);
+    expect(await plan.executedRuns("2027-01-01", "2027-01-31")).toEqual([{ date: "2027-01-05", distanceKm: 6, durationS: 3000, source: "manual", rpe: 4, unitCode: "E1", sport: "run", avgHr: 142, avgCadence: 172 }]);
   });
 });
 
@@ -240,6 +241,27 @@ describe("planDayHeadline", () => {
     });
     // bez km zostaje nazwa jednostki — bez powtórzenia jej w etykiecie
     expect(planDayHeadline(day("D1", null, 0))).toEqual({ text: "Wybieganie 16–18 km", km: null, catalog: { code: "D1", name: null, slug: "d1" } });
+  });
+
+  it("own description: the unit named after numbers gives way to its category", () => {
+    const own = { ...day("P4", "5×2 km", 14), description: "6×1 km po 4:05, przerwa 2 min" };
+    expect(planDayHeadline(own)).toEqual({ text: "14 km", km: null, catalog: { code: "P4", name: "Próg", slug: "p4" } });
+    expect(planDayName(own)).toBe("Próg");
+    expect(planDayLine(own)).toBe("14 km · Próg");
+    expect(planDayHeadline({ ...own, planned_distance_m: 0 })).toMatchObject({ text: "Próg", catalog: { name: null } });
+    // a unit named with words, and a title scaled by the generator, stay
+    expect(planDayName({ ...day("E7", "Easy w terenie", 9), description: "Las, bez zegarka" })).toBe("Easy w terenie");
+    expect(planDayName({ ...own, title: "4×2 km" })).toBe("4×2 km");
+  });
+
+  it("planDayOwnText: only text that is not the catalog's or the generator's", () => {
+    const row = day("P4", "5×2 km", 14);
+    expect(planDayOwnText(row)).toBeNull();
+    expect(planDayOwnText({ ...row, description: "  " })).toBeNull();
+    expect(planDayOwnText({ ...row, description: getUnit("P4")!.description })).toBeNull();
+    expect(planDayOwnText({ ...row, description: `Rozgrzewka 2 km, 5×2 km. ${getUnit("P4")!.description}` })).toBeNull();
+    expect(planDayOwnText({ ...row, description: "6×1 km" })).toBe("6×1 km");
+    expect(planDayOwnText({ ...row, race_id: "r1", description: "Start A: 10 km." })).toBeNull();
   });
 
   it("start: nazwa startu, bez katalogu", () => {

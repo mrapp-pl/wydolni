@@ -1,11 +1,11 @@
 // "Did I eat for recovery?" note on the nutrition day (shared by web and phone).
 // Gathers the day's sessions and meals; every number and rule comes from @wydolni/core.
 
-import { warsawLocalTime } from "@wydolni/core/activity-model";
 import { mealMinutesOnDay, mealTimeOnDay } from "@wydolni/core/eating-window";
 import { localDay } from "@wydolni/core/local-day";
-import { type RecoveryMealNote, type RecoverySession, recoveryMealCheck } from "@wydolni/core/recovery-meal";
+import { type RecoveryMealNote, recoveryMealCheck } from "@wydolni/core/recovery-meal";
 import type { NutritionDayInput, ResolvedNutritionDay } from "./nutrition-day";
+import { daySessions } from "./training-meals";
 
 interface TimedMeal {
   created_at: string;
@@ -13,12 +13,6 @@ interface TimedMeal {
   eaten_at?: string | null;
   carbs_g?: number | null;
   protein_g?: number | null;
-}
-
-/** minutes since local (Warsaw) midnight, null for an unreadable time */
-function minutesOf(iso: string): number | null {
-  const [h, m] = warsawLocalTime(iso).split(":").map(Number);
-  return Number.isFinite(h) && Number.isFinite(m) ? (h as number) * 60 + (m as number) : null;
 }
 
 /**
@@ -33,13 +27,7 @@ export function recoveryMealForDay(
   today: string = localDay(),
 ): RecoveryMealNote | null {
   if (input.day > today || meals.length === 0) return null;
-  const sessions: RecoverySession[] = [];
-  for (const a of input.activities ?? []) {
-    if (a.local_date !== input.day || !a.duration_s || a.duration_s <= 0) continue;
-    const startMin = minutesOf(a.started_at);
-    if (startMin === null) continue;
-    sessions.push({ startMin, durationMin: a.duration_s / 60, distanceKm: a.distance_m ? a.distance_m / 1000 : null, rpe: a.rpe });
-  }
+  const sessions = daySessions(input);
   if (sessions.length === 0) return null;
   const timed = meals.flatMap((m) => {
     const atMin = input.day === today ? (mealTimeOnDay(input.day, { eaten_at: m.eaten_at ?? null, created_at: m.created_at })?.minutes ?? null) : mealMinutesOnDay(input.day, m.eaten_at ?? null);

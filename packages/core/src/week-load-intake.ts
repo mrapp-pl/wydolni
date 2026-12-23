@@ -4,6 +4,7 @@
 
 import { addDays, startOfWeek } from "./calendar";
 import { weightTrendSeries, type EnergyDay } from "./adaptive-tdee";
+import { isOpenDay } from "./local-day";
 import { round1 } from "./round";
 import type { StrengthWeekCount } from "./strength-weeks";
 
@@ -27,7 +28,7 @@ export interface WeekLoadRow {
   weekStart: string;
   runKm: number;
   runMinutes: number;
-  /** average logged intake in kcal; null with fewer than `minKcalDays` logged days */
+  /** average logged intake in kcal without today (still being logged); null with fewer than `minKcalDays` logged days */
   avgKcal: number | null;
   kcalDays: number;
   /** weight trend at week end minus at previous week end, kg (1 decimal); null without trend points on both sides */
@@ -59,7 +60,7 @@ export function weekLoadVsIntake(days: readonly EnergyDay[], runs: readonly RunT
     const weekStart = addDays(first, 7 * i);
     const weekEnd = addDays(weekStart, 6);
     const current = weekStart === thisWeek;
-    const kcal = days.filter((d) => d.day >= weekStart && d.day <= weekEnd && num(d.intakeKcal) && d.intakeKcal > 0).map((d) => d.intakeKcal as number);
+    const kcal = days.filter((d) => d.day >= weekStart && d.day <= weekEnd && !isOpenDay(d.day, today) && num(d.intakeKcal) && d.intakeKcal > 0).map((d) => d.intakeKcal as number);
     const inWeek = runs.filter((r) => r.date >= weekStart && r.date <= weekEnd && num(r.distanceKm) && r.distanceKm >= 0);
     const seconds = inWeek.reduce((s, r) => s + (num(r.durationS) ? r.durationS : 0), 0);
     const end = trendAt(weekEnd > today ? today : weekEnd);
@@ -131,21 +132,26 @@ const csvNumber = (v: number | null, digits: number): string => (num(v) ? v.toFi
 /**
  * The 8-week table as CSV: the rows and numbers from Trends, oldest first. Polish Excel conventions (";" separator,
  * decimal comma, UTF-8 BOM). A missing value is an empty cell, never 0; a partial week says "tak". `strength` follows
- * the order of the table's weeks (`strengthWeeksTable` from the same first Monday).
+ * the order of the table's weeks (`strengthWeeksTable` from the same first Monday). `columns` = the module columns of
+ * the screen (`weekLoadColumns`): a hidden one is not in the file, and without nutrition only the current week is partial.
  */
-export function weekTableCsv(rows: readonly WeekLoadRow[], strength: readonly (StrengthWeekCount | null)[] | null = null): string {
-  const lines: string[] = [[...WEEK_TABLE_CSV_HEADER, ...(strength ? WEEK_TABLE_CSV_STRENGTH_HEADER : [])].join(";")];
+export function weekTableCsv(
+  rows: readonly WeekLoadRow[],
+  strength: readonly (StrengthWeekCount | null)[] | null = null,
+  { running, nutrition }: { running: boolean; nutrition: boolean } = { running: true, nutrition: true },
+): string {
+  const [week, km, min, kcal, kcalDays, weight, partial] = WEEK_TABLE_CSV_HEADER;
+  const header = [week, ...(running ? [km, min] : []), ...(nutrition ? [kcal, kcalDays] : []), weight, partial, ...(strength ? WEEK_TABLE_CSV_STRENGTH_HEADER : [])];
+  const lines: string[] = [header.join(";")];
   rows.forEach((r, i) => {
     const gym = strength?.[i] ?? null;
     lines.push(
       [
         r.weekStart,
-        csvNumber(r.runKm, 1),
-        csvNumber(r.runMinutes, 0),
-        csvNumber(r.avgKcal, 0),
-        String(r.kcalDays),
+        ...(running ? [csvNumber(r.runKm, 1), csvNumber(r.runMinutes, 0)] : []),
+        ...(nutrition ? [csvNumber(r.avgKcal, 0), String(r.kcalDays)] : []),
         csvNumber(r.weightTrendDeltaKg, 1),
-        r.partial ? "tak" : "",
+        (nutrition ? r.partial : r.current) ? "tak" : "",
         ...(strength ? [gym ? String(gym.done) : "", gym ? String(gym.planned) : ""] : []),
       ].join(";"),
     );

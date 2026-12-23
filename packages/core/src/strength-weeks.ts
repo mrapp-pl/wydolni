@@ -59,8 +59,6 @@ export function strengthWeeksTable(sessions: readonly DatedSession[], journal: r
 export interface StrengthWeekLine extends StrengthWeekCount {
   /** ticked sets (each side of a unilateral set counts once); 0 when the sessions were only recorded with a watch */
   sets: number;
-  /** exercises marked as skipped */
-  skipped: number;
 }
 
 /** Strength line of the weekly report (#2101) for the week starting on `weekStart`; null without a dated session. */
@@ -68,5 +66,5 @@ export function strengthWeekLine(sessions: readonly DatedSession[], journal: rea
   const week = inWeekOf(sessions, weekStart);
   if (week.length === 0) return null;
   const sum = weekExecutionSummary(week);
-  return { planned: sum.sessions, done: doneSessions(week, journal), sets: sum.done.sets, skipped: sum.skipped };
+  return { planned: sum.sessions, done: doneSessions(week, journal), sets: sum.done.sets };
 }

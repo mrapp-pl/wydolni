@@ -5,9 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
 import type { ActivitySample } from "@wydolni/core/activity-model";
 import { athleteZones } from "@wydolni/core/athlete";
-import { bestEfforts } from "@wydolni/core/best-efforts";
 import { todayLocal } from "@wydolni/core/calendar";
-import { suggestFitnessUpdate } from "@wydolni/core/fitness-update";
+import { fitnessEfforts, suggestFitnessUpdate } from "@wydolni/core/fitness-update";
 import { attempt } from "@wydolni/data/attempt";
 import { applyFitnessSuggestion } from "@wydolni/data/fitness-update";
 import { athleteInputFromZones, createProfileRepo, type ZonesRow } from "@wydolni/data/profile";
@@ -25,11 +24,14 @@ const dismissKey = (activityId: string) => `wydolni:fitness-update-dismissed:${a
 interface Props {
   activityId: string;
   source: string;
+  sport: string;
+  /** effort rating of the activity, null = not rated */
+  rpe: number | null;
   localDate: string;
   samples: readonly ActivitySample[] | undefined;
 }
 
-export function FitnessUpdateCard({ activityId, source, localDate, samples }: Props) {
+export function FitnessUpdateCard({ activityId, source, sport, rpe, localDate, samples }: Props) {
   const [current, setCurrent] = useState<ZonesRow | null>(null);
   const [dismissed, setDismissed] = useState(true);
   const [done, setDone] = useState(false);
@@ -56,10 +58,10 @@ export function FitnessUpdateCard({ activityId, source, localDate, samples }: Pr
     const t10k = athleteZones(athleteInputFromZones(current) ?? {}).t10k;
     if (t10k === null) return null;
     return suggestFitnessUpdate(
-      bestEfforts(samples).map((effort) => ({ effort, date: localDate })),
+      fitnessEfforts({ sport, date: localDate, samples, rpe, lthr: current.lthr, hrMax: current.hr_max }),
       { t10kSPerKm: t10k },
     );
-  }, [source, samples, current, localDate]);
+  }, [source, sport, rpe, samples, current, localDate]);
 
   if (done) {
     return (
