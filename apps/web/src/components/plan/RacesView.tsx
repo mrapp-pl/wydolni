@@ -241,6 +241,7 @@ function RaceForm({
   };
 
   const [saveError, setSaveError] = useState(false);
+  const saving = useSave();
   const errorCount = Object.values(errors).filter(Boolean).length;
   const { ref: formRef, attempt } = useFocusFirstError<HTMLDivElement>(errorCount);
 
@@ -336,7 +337,9 @@ function RaceForm({
         </p>
       ) : null}
       <div className="flex flex-wrap gap-3">
-        <Button onClick={save}>{t("races.form.save")}</Button>
+        <Button onClick={() => void saving.run(save)} disabled={saving.busy}>
+          {t("races.form.save")}
+        </Button>
         <Button variant="secondary" onClick={onCancel}>
           {t("races.form.cancel")}
         </Button>
@@ -561,6 +564,7 @@ export function ResultForm({
   const { ref, attempt } = useFocusFirstError<HTMLDivElement>(error ? 1 : 0);
 
   const [saveError, setSaveError] = useState(false);
+  const saving = useSave();
 
   async function save() {
     setSubmitted(true);
@@ -610,7 +614,9 @@ export function ResultForm({
         </p>
       ) : null}
       <div>
-        <Button onClick={save}>{t("races.result.save")}</Button>
+        <Button onClick={() => void saving.run(save)} disabled={saving.busy}>
+          {t("races.result.save")}
+        </Button>
       </div>
     </div>
   );

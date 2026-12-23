@@ -12,6 +12,7 @@ import { parseTime } from "@/components/plan/format";
 import { SectionTitle, Select } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { useSave } from "@/components/ui/useSave";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
@@ -77,6 +78,7 @@ function SimpleGoalForm({ kind, row, goals, today, onDone }: { kind: SimpleKind;
   );
   const [raceId, setRaceId] = useState(row?.race_id ?? goals.races[0]?.race.id ?? "");
   const [error, setError] = useState<string | null>(null);
+  const saving = useSave();
 
   async function save(e: FormEvent) {
     e.preventDefault();
@@ -87,12 +89,15 @@ function SimpleGoalForm({ kind, row, goals, today, onDone }: { kind: SimpleKind;
     // Zakresy celu sprawdza core (te same, co w repozytorium).
     const issue = validateSimpleGoal(kind, target ?? Number.NaN);
     if (issue || target === null) return setError(issue?.message ?? t("goals.simple.errors.time"));
-    try {
-      await goalRepos().goals.saveSimple({ kind, target, startDate: today, raceId: kind === "raceTime" ? raceId : null });
-      onDone(true);
-    } catch (err) {
-      setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
-    }
+    const saved = await saving.run(async () => {
+      try {
+        await goalRepos().goals.saveSimple({ kind, target, startDate: today, raceId: kind === "raceTime" ? raceId : null });
+      } catch (err) {
+        setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
+        throw err;
+      }
+    });
+    if (saved) onDone(true);
   }
 
   if (kind === "raceTime" && goals.races.length === 0) {
@@ -132,7 +137,7 @@ function SimpleGoalForm({ kind, row, goals, today, onDone }: { kind: SimpleKind;
         />
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="secondary">
+        <Button type="submit" variant="secondary" disabled={saving.busy}>
           {t("goals.simple.save")}
         </Button>
         <Button variant="ghost" onClick={() => onDone(false)}>

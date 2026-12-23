@@ -5,6 +5,8 @@ import { useState } from "react";
 import { DAY_KINDS, type DayKind, carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Card } from "@/components/ui/Card";
+import { SaveError } from "@/components/ui/SaveError";
+import { attemptSave } from "@/components/ui/useSave";
 import { TextButton } from "@/components/ui/StepButton";
 import { Icon } from "@/components/ui/Icon";
 import { Field } from "@/components/ui/Field";
@@ -53,7 +55,7 @@ export function ExtrasLine({ extras }: { extras: DayModel["extras"] }) {
               )}
             </dd>
             {r.total.value !== null && r.total.covered < extras.meals ? (
-              <span className="text-xs text-muted">{t("nutrition.extras.coverage", { covered: r.total.covered, total: extras.meals })}</span>
+              <dd className="text-xs text-muted">{t("nutrition.extras.coverage", { covered: r.total.covered, total: extras.meals })}</dd>
             ) : null}
           </div>
         ))}
@@ -86,10 +88,17 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
   const manualKm = data.nutritionDay?.run_km ?? null;
   const [kmText, setKmText] = useState(toField(manualKm));
   const [kmError, setKmError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  /** No guard against a second write: a quick change of mind ("Akcent", then "Długi") must win, not get dropped. */
+  async function write(patch: { kind: DayKind | null } | { run_km: number | null }) {
+    const ok = await attemptSave(() => repos.nutrition.saveDay(data.day, patch));
+    setFailed(!ok);
+    if (ok) onSaved();
+  }
 
   async function saveKind(kind: DayKind | null) {
-    await repos.nutrition.saveDay(data.day, { kind });
-    onSaved();
+    await write({ kind });
   }
 
   async function saveKm() {
@@ -100,8 +109,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
     }
     setKmError(null);
     if (value === manualKm) return;
-    await repos.nutrition.saveDay(data.day, { run_km: value });
-    onSaved();
+    await write({ run_km: value });
   }
 
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
@@ -238,6 +246,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
           />
         </form>
       )}
+      <SaveError show={failed} />
       </details>
     </Card>
   );

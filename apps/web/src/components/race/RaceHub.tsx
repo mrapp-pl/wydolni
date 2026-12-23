@@ -19,6 +19,7 @@ import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { HubHeader } from "@/components/ui/HubHeader";
 import { Icon } from "@/components/ui/Icon";
+import { H1_CLASS } from "@/components/ui/layout";
 import { getStore } from "@/lib/data";
 import { loadAthlete, useLocalData } from "@/components/plan/data";
 import { dayLabel } from "@/components/plan/format";
@@ -48,7 +49,8 @@ export function RaceHub({ id }: { id: string }) {
   if (!hub) {
     return (
       <Card className="flex flex-col gap-3">
-        <p className="text-md text-ink">{t("races.hub.notFound")}</p>
+        <h1 className={H1_CLASS}>{t("races.hub.notFound")}</h1>
+        <p className="text-md text-ink">{t("races.hub.notFoundHint")}</p>
         <ButtonLink href="/app/starty" variant="secondary" className="self-start">
           {t("races.hub.back")}
         </ButtonLink>
@@ -171,7 +173,7 @@ export function RaceHub({ id }: { id: string }) {
             <p className="text-md text-muted">{t("races.card.noPrediction")}</p>
           )}
         </div>
-        {strategy.targetS !== null ? (
+        {finished ? null : strategy.targetS !== null ? (
           <p className="text-sm text-muted">
             {strategy.range
               ? t("races.hub.targetNote", { time: formatDuration(strategy.targetS) })
@@ -182,25 +184,27 @@ export function RaceHub({ id }: { id: string }) {
             <p>{t("races.hub.noTarget")}</p>
           </Notice>
         )}
-        <div className="flex flex-wrap items-end gap-3">
-          <Field
-            label={t("races.hub.startTime")}
-            hint={t("races.hub.startTimeHint")}
-            inputMode="text"
-            enterKeyHint="done"
-            numeric
-            placeholder={t("common.placeholderClock")}
-            value={timeValue}
-            error={timeError}
-            onChange={(e) => setTime(e.target.value)}
-            className="w-60"
-          />
-          {time !== null ? (
-            <Button variant="secondary" onClick={saveTime} className="mb-6">
-              {t("races.hub.save")}
-            </Button>
-          ) : null}
-        </div>
+        {!finished ? (
+          <div className="flex flex-wrap items-end gap-3">
+            <Field
+              label={t("races.hub.startTime")}
+              hint={t("races.hub.startTimeHint")}
+              inputMode="text"
+              enterKeyHint="done"
+              numeric
+              placeholder={t("common.placeholderClock")}
+              value={timeValue}
+              error={timeError}
+              onChange={(e) => setTime(e.target.value)}
+              className="w-60"
+            />
+            {time !== null ? (
+              <Button variant="secondary" onClick={saveTime} className="mb-6">
+                {t("races.hub.save")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
       </Card>
 
       {finished || days <= 0 ? (
@@ -245,21 +249,24 @@ export function RaceHub({ id }: { id: string }) {
 
       {sleep ? <RaceSleepCard sleep={sleep} /> : null}
 
-      {strategy.pacing ? <PacingCard plan={strategy.pacing} /> : null}
+      {/* A finished race keeps its result, course and splits against the plan; the preparation cards have nothing left to say. */}
+      {strategy.pacing && !finished ? <PacingCard plan={strategy.pacing} /> : null}
 
-      <FuelCard
-        raceId={race.id}
-        targetS={strategy.targetS}
-        settings={pacing.fuel}
-        plan={strategy.fuel}
-        products={hub.products}
-        ownProducts={hub.ownProducts}
-        aidStationsKm={strategy.aidStationsKm}
-        latestWeightKg={hub.latestWeightKg}
-        onChanged={reload}
-      />
+      {!finished ? (
+        <FuelCard
+          raceId={race.id}
+          targetS={strategy.targetS}
+          settings={pacing.fuel}
+          plan={strategy.fuel}
+          products={hub.products}
+          ownProducts={hub.ownProducts}
+          aidStationsKm={strategy.aidStationsKm}
+          latestWeightKg={hub.latestWeightKg}
+          onChanged={reload}
+        />
+      ) : null}
 
-      <RaceDayCard items={strategy.day} />
+      {!finished ? <RaceDayCard items={strategy.day} /> : null}
 
       {readiness && race.goal_time_s ? <ReadinessCard readiness={readiness} goalS={race.goal_time_s} /> : null}
 

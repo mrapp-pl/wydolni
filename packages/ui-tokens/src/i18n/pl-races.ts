@@ -118,7 +118,8 @@ export const plRaces = {
   hub: {
     open: "Mój start",
     back: "Wszystkie starty",
-    notFound: "Nie znalazłem tego startu na tym urządzeniu.",
+    notFound: "Nie ma takiego startu",
+    notFoundHint: "Mógł zostać usunięty. Pozostałe znajdziesz na liście startów.",
     lead: "Cel, prognoza, plan tempa, fueling i plan dnia — wszystko pod jeden start.",
     startTime: "Godzina startu",
     startTimePlaceholder: "9:00",

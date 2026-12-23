@@ -130,7 +130,7 @@ export const plNutrition = {
     hintCarbs: "węglowodanów",
     hintProtein: "białka",
     unknown: "brak danych",
-    dismiss: "Ukryj na dziś",
+    dismiss: "Ukryj",
   },
   target: {
     title: "Bilans dnia",
@@ -516,6 +516,7 @@ export const plNutrition = {
     note: "Dane z bazy tworzonej przez społeczność — mogą zawierać błędy. Sprawdź z etykietą.",
   },
   foods: {
+    removeConfirm: "Usunąć produkt „{name}”? Zapisane posiłki zostają bez zmian. Przepisy z tym produktem stracą ten składnik.",
     mobile: {
       hint: "Własne produkty z wartościami na 100 g. Pojawią się w wyszukiwarce i w „Jedz ponownie”.",
       add: "Dodaj własny produkt",
@@ -898,6 +899,7 @@ export const plNutrition = {
   recipes: {
     title: "Przepisy (wartości na porcję)",
     empty: "Brak przepisów.",
+    removeConfirm: "Usunąć przepis „{name}”? Zapisane posiłki zostają bez zmian.",
     add: "Ułóż przepis",
     name: "Nazwa przepisu",
     servings: "Liczba porcji",

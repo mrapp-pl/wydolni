@@ -33,9 +33,9 @@ function amountText(m: Meal): string | undefined {
   const grams = m.grams !== null ? t("nutrition.grams", { value: fmt(m.grams, 0) }) : null;
   const count =
     m.servings !== null && m.amount_unit === "piece"
-      ? t("nutrition.meals.pieces", { value: fmt(m.servings) })
+      ? t("nutrition.meals.pieces", { value: fmt(m.servings, 2) })
       : m.servings !== null && (m.amount_unit === "serving" || m.recipe_id)
-        ? t("nutrition.meals.servings", { value: fmt(m.servings) })
+        ? t("nutrition.meals.servings", { value: fmt(m.servings, 2) })
         : null;
   return [count, grams].filter(Boolean).join(" · ") || undefined;
 }
@@ -46,13 +46,13 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const initialUnit: AmountUnit = meal.amount_unit && UNITS.includes(meal.amount_unit) ? (meal.amount_unit as AmountUnit) : "g";
   const [mealType, setMealType] = useState<MealType>(meal.meal_type);
   const [unit, setUnit] = useState<AmountUnit>(initialUnit);
-  const [amount, setAmount] = useState(fmt((initialUnit === "g" ? meal.grams : meal.servings) ?? 100).replace(/\s/g, ""));
+  const [amount, setAmount] = useState((initialUnit === "g" ? fmt(meal.grams ?? 100) : fmt(meal.servings ?? 100, 2)).replace(/\s/g, ""));
   const [name, setName] = useState(meal.name);
   const [kcal, setKcal] = useState(fmt(meal.kcal ?? 0, 0).replace(/\s/g, ""));
   const [protein, setProtein] = useState(meal.protein_g === null ? "" : fmt(meal.protein_g).replace(/\s/g, ""));
   const [carbs, setCarbs] = useState(meal.carbs_g === null ? "" : fmt(meal.carbs_g).replace(/\s/g, ""));
   const [fat, setFat] = useState(meal.fat_g === null ? "" : fmt(meal.fat_g).replace(/\s/g, ""));
-  const [servingsText, setServingsText] = useState(fmt(meal.servings ?? 1).replace(/\s/g, ""));
+  const [servingsText, setServingsText] = useState(fmt(meal.servings ?? 1, 2).replace(/\s/g, ""));
   const [dayText, setDayText] = useState(meal.day);
   const initialTime = mealTimeInputOf(meal.day, meal.eaten_at);
   const [timeText, setTimeText] = useState(initialTime);

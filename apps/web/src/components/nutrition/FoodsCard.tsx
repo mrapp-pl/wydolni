@@ -7,10 +7,13 @@ import type { Food } from "@wydolni/data/nutrition";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { SaveError } from "@/components/ui/SaveError";
+import { useSave } from "@/components/ui/useSave";
 import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { errorText } from "./entry";
-import { checkNumber, fmt, toField } from "./format";
+import { checkNumber, editedValue, fmt, toField } from "./format";
 import { type DayData, type Repos, foodLabel, per100, recipeServing } from "./model";
 import { OffAttribution } from "./OffSearch";
 import { EditIcon, RemoveIcon, SectionTitle, Select, SmallButton, StarIcon } from "./ui";
@@ -33,6 +36,7 @@ function FoodForm({ repos, food, onDone }: { repos: Repos; food?: Food; onDone: 
     gi: toField(food?.glycemic_index, 0),
   });
   const [submitted, setSubmitted] = useState(false);
+  const save = useSave();
   const checks = {
     kcal: checkNumber(v.kcal, 0, 900, true),
     protein: checkNumber(v.protein, 0, 100),
@@ -52,17 +56,15 @@ function FoodForm({ repos, food, onDone }: { repos: Repos; food?: Food; onDone: 
     const values = {
       name: v.name.trim(),
       brand: v.brand.trim() || null,
-      kcal_per_100g: checks.kcal.value ?? 0,
-      protein_g_per_100g: checks.protein.value,
-      carbs_g_per_100g: checks.carbs.value,
-      fat_g_per_100g: checks.fat.value,
-      serving_g: checks.serving.value,
-      piece_g: checks.piece.value,
+      kcal_per_100g: editedValue(v.kcal, checks.kcal.value, food?.kcal_per_100g) ?? 0,
+      protein_g_per_100g: editedValue(v.protein, checks.protein.value, food?.protein_g_per_100g),
+      carbs_g_per_100g: editedValue(v.carbs, checks.carbs.value, food?.carbs_g_per_100g),
+      fat_g_per_100g: editedValue(v.fat, checks.fat.value, food?.fat_g_per_100g),
+      serving_g: editedValue(v.serving, checks.serving.value, food?.serving_g),
+      piece_g: editedValue(v.piece, checks.piece.value, food?.piece_g),
       glycemic_index: checks.gi.value === null ? null : Math.round(checks.gi.value),
     };
-    if (food) await repos.nutrition.updateFood(food.id, values);
-    else await repos.nutrition.addFood(values);
-    onDone();
+    if (await save.run(() => (food ? repos.nutrition.updateFood(food.id, values) : repos.nutrition.addFood(values)))) onDone();
   }
 
   return (
@@ -90,8 +92,9 @@ function FoodForm({ repos, food, onDone }: { repos: Repos; food?: Food; onDone: 
         </div>
         <p className="text-sm text-muted">{t("nutrition.foods.portionHint")}</p>
       </div>
+      <SaveError show={save.error} />
       <div className="flex flex-wrap gap-3">
-        <Button type="submit">{food ? t("nutrition.foods.saveChanges") : t("nutrition.foods.save")}</Button>
+        <Button type="submit" disabled={save.busy}>{food ? t("nutrition.foods.saveChanges") : t("nutrition.foods.save")}</Button>
         <Button variant="secondary" onClick={onDone}>
           {t("nutrition.cancel")}
         </Button>
@@ -169,6 +172,7 @@ function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDo
   const list = useIngredientRows(data.foods);
   const { parsed } = list;
   const [submitted, setSubmitted] = useState(false);
+  const save = useSave();
   const servings = checkNumber(servingsText, 0.5, 50, true);
   const valid = parsed.filter((p) => p.food && p.grams.value !== null);
   const perServing =
@@ -184,12 +188,14 @@ function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDo
     setSubmitted(true);
     focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!name.trim() || servings.error || parsed.some((p) => !p.food || p.grams.error)) return;
-    await repos.nutrition.addRecipe({
-      name,
-      servings: servings.value!,
-      ingredients: parsed.map((p) => ({ food_id: p.food!.id, grams: p.grams.value! })),
-    });
-    onDone();
+    const saved = await save.run(() =>
+      repos.nutrition.addRecipe({
+        name,
+        servings: servings.value!,
+        ingredients: parsed.map((p) => ({ food_id: p.food!.id, grams: p.grams.value! })),
+      }),
+    );
+    if (saved) onDone();
   }
 
   return (
@@ -216,8 +222,9 @@ function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDo
           })}
         </p>
       ) : null}
+      <SaveError show={save.error} />
       <div className="flex flex-wrap gap-3">
-        <Button type="submit">{t("nutrition.recipes.save")}</Button>
+        <Button type="submit" disabled={save.busy}>{t("nutrition.recipes.save")}</Button>
         <Button variant="secondary" onClick={onDone}>
           {t("nutrition.cancel")}
         </Button>
@@ -236,6 +243,7 @@ function CookedDishForm({ data, repos, onDone }: { data: DayData; repos: Repos; 
   const list = useIngredientRows(data.foods);
   const { parsed } = list;
   const [submitted, setSubmitted] = useState(false);
+  const save = useSave();
   const weight = checkNumber(weightText, 1, 50000);
   const ingredients = parsed
     .filter((p) => p.food && p.grams.value !== null)
@@ -258,17 +266,19 @@ function CookedDishForm({ data, repos, onDone }: { data: DayData; repos: Repos; 
     focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!name.trim() || parsed.some((p) => !p.food || p.grams.error) || !result || !result.ok) return;
     const v = result.per100;
-    await repos.nutrition.addFood({
-      name: name.trim(),
-      kcal_per_100g: v.kcal,
-      protein_g_per_100g: v.proteinG,
-      carbs_g_per_100g: v.carbsG,
-      fat_g_per_100g: v.fatG,
-      fiber_g_per_100g: v.fiberG,
-      sugar_g_per_100g: v.sugarG,
-      salt_g_per_100g: v.saltG,
-    });
-    onDone();
+    const saved = await save.run(() =>
+      repos.nutrition.addFood({
+        name: name.trim(),
+        kcal_per_100g: v.kcal,
+        protein_g_per_100g: v.proteinG,
+        carbs_g_per_100g: v.carbsG,
+        fat_g_per_100g: v.fatG,
+        fiber_g_per_100g: v.fiberG,
+        sugar_g_per_100g: v.sugarG,
+        salt_g_per_100g: v.saltG,
+      }),
+    );
+    if (saved) onDone();
   }
 
   return (
@@ -296,8 +306,9 @@ function CookedDishForm({ data, repos, onDone }: { data: DayData; repos: Repos; 
           })}
         </p>
       ) : null}
+      <SaveError show={save.error} />
       <div className="flex flex-wrap gap-3">
-        <Button type="submit">{t("nutrition.cooked.save")}</Button>
+        <Button type="submit" disabled={save.busy}>{t("nutrition.cooked.save")}</Button>
         <Button variant="secondary" onClick={onDone}>
           {t("nutrition.cancel")}
         </Button>
@@ -309,30 +320,33 @@ function CookedDishForm({ data, repos, onDone }: { data: DayData; repos: Repos; 
 export function FoodsCard({ data, repos, onSaved }: Props) {
   const [form, setForm] = useState<"food" | "recipe" | "cooked" | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<{ kind: "food" | "recipe"; id: string; name: string } | null>(null);
+  const change = useSave();
 
   const close = () => {
     setForm(null);
     onSaved();
   };
 
-  async function removeFood(id: string) {
-    await repos.nutrition.removeFood(id);
-    onSaved();
-  }
-
-  async function removeRecipe(id: string) {
-    await repos.nutrition.removeRecipe(id);
-    onSaved();
+  async function remove({ kind, id }: { kind: "food" | "recipe"; id: string }) {
+    setRemoving(null);
+    if (await change.run(() => (kind === "food" ? repos.nutrition.removeFood(id) : repos.nutrition.removeRecipe(id)))) onSaved();
   }
 
   async function toggleFavorite(id: string) {
-    await repos.nutrition.toggleFavorite(id);
-    onSaved();
+    if (await change.run(() => repos.nutrition.toggleFavorite(id))) onSaved();
   }
 
   return (
     <Card className="flex flex-col gap-5" aria-labelledby="foods-title">
       <SectionTitle id="foods-title">{t("nutrition.foods.title")}</SectionTitle>
+      <SaveError show={change.error} />
+      <ConfirmDialog
+        open={removing !== null}
+        message={removing ? t(removing.kind === "food" ? "nutrition.foods.removeConfirm" : "nutrition.recipes.removeConfirm", { name: removing.name }) : ""}
+        onConfirm={() => removing && void remove(removing)}
+        onCancel={() => setRemoving(null)}
+      />
 
       <section className="flex flex-col gap-3" aria-labelledby="products-title">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -379,7 +393,7 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
               ) : (
                 <li key={f.id} className="flex items-center gap-1 border-b border-line py-2 last:border-b-0">
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-md text-ink">{foodLabel(f)}</span>
+                    <span className="text-md text-ink [overflow-wrap:anywhere]">{foodLabel(f)}</span>
                     <span className="font-numeric text-sm text-muted">
                       {t("nutrition.foods.per100", {
                         kcal: fmt(f.kcal_per_100g, 0),
@@ -402,7 +416,7 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
                   <SmallButton onClick={() => setEditing(f.id)} aria-label={t("nutrition.foods.edit", { name: f.name })}>
                     <EditIcon />
                   </SmallButton>
-                  <SmallButton onClick={() => void removeFood(f.id)} aria-label={t("nutrition.removeItem", { name: f.name })}>
+                  <SmallButton onClick={() => setRemoving({ kind: "food", id: f.id, name: f.name })} aria-label={t("nutrition.removeItem", { name: f.name })}>
                     <RemoveIcon />
                   </SmallButton>
                 </li>
@@ -434,7 +448,7 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
               return (
                 <li key={r.id} className="flex items-center gap-2 border-b border-line py-2 last:border-b-0">
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-md text-ink">{r.name}</span>
+                    <span className="text-md text-ink [overflow-wrap:anywhere]">{r.name}</span>
                     <span className="font-numeric text-sm text-muted">
                       {t("nutrition.recipes.perServing", {
                         kcal: fmt(perServing.kcal, 0),
@@ -445,7 +459,7 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
                     </span>
                     {missing > 0 ? <span className="text-sm text-warn">{t("nutrition.recipes.missing")}</span> : null}
                   </div>
-                  <SmallButton onClick={() => void removeRecipe(r.id)} aria-label={t("nutrition.removeItem", { name: r.name })}>
+                  <SmallButton onClick={() => setRemoving({ kind: "recipe", id: r.id, name: r.name })} aria-label={t("nutrition.removeItem", { name: r.name })}>
                     <RemoveIcon />
                   </SmallButton>
                 </li>
