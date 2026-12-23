@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, daysBetween, isoWeekday } from "./calendar";
 import type { BlockRace } from "./generator";
-import { type LevelPlan, type LevelPlanInput, type RunningDays, buildPattern, generateLevelPlan, levelPhases, weeksToRace } from "./level-plan";
+import { type LevelPlan, type LevelPlanInput, RACE_EVE_MAX_KM, RACE_WEEK_KM_SHARE, type RunningDays, buildPattern, generateLevelPlan, levelPhases, weeksToRace } from "./level-plan";
 import { LEVEL_DISTANCE_KM, LEVEL_TABLE, type LevelKind, THIRD_HARD_DAY, raceTimeFor, runnerLevel } from "./plan-levels";
 import { formatPlanPaces } from "./plan-paces";
 import { planWeekViolations, type StoredPlanDay } from "./plan-week";
@@ -69,12 +69,26 @@ function broken(p: LevelPlan, i: LevelPlanInput): string[] {
   const lighter = p.weeks.find((w) => w.kind === "taper");
   if (lighter && lastFull !== null && lighter.volumeKm >= lastFull) out.push("the lighter week is not lighter");
   const beforeRace = p.days.filter((d) => d.week === p.weeks.length && d.date < raceDate).reduce((s, d) => s + d.distanceKm, 0);
-  if (lighter && beforeRace >= lighter.volumeKm) out.push(`race week ${beforeRace} km ≥ ${lighter.volumeKm} km`);
+  if (lighter && !p.weeks.at(-1)!.otherRaces.length && beforeRace >= lighter.volumeKm) out.push(`race week ${beforeRace} km ≥ ${lighter.volumeKm} km`);
   for (const d of p.days) {
     const before = daysBetween(d.date, raceDate);
     if (d.kind === "race" || before < 0) continue;
     if (d.long && before <= 5) out.push(`long run ${before} days before the race`);
     if (d.quality && before <= 3) out.push(`hard run ${before} days before the race`);
+  }
+  // other races: each in the plan or named as missing, no hard running on their day or the day before
+  const inPlan = (r: BlockRace) => p.days.some((d) => d.kind === "race" && d.raceId === r.id && d.date === r.date && d.distanceKm === r.distanceKm);
+  for (const r of i.otherRaces ?? []) {
+    if (r.date < p.start || r.date > p.end || p.weeks.length === 0) continue;
+    const missing = p.missingRaces.some((m) => m.race === r);
+    if (inPlan(r) === missing) out.push(`race ${r.date} ${missing ? "both in the plan and missing" : "lost"}`);
+    if (!missing && p.days.some((d) => d.kind === "run" && d.date === r.date)) out.push(`a run on the day of the race ${r.date}`);
+    if (p.days.some((d) => (d.quality || d.long) && [0, 1].includes(daysBetween(d.date, r.date)))) out.push(`hard or long run just before the race ${r.date}`);
+  }
+  for (const w of p.weeks) {
+    const days = p.days.filter((d) => d.week === w.index);
+    if (Math.abs(w.volumeKm - days.reduce((s, d) => s + d.distanceKm, 0)) > 0.05) out.push(`week ${w.index}: km do not add up`);
+    if (days.length > Math.max(i.daysPerWeek, days.filter((d) => d.kind === "race").length + 1) + (w.index === p.weeks.length ? 2 : 0)) out.push(`week ${w.index}: ${days.length} days`);
   }
   const races = p.days.filter((d) => d.kind === "race" && d.date === raceDate);
   if (p.weeks.length > 0 && races.length !== 1) out.push("no race day");
@@ -117,11 +131,15 @@ describe("any level, volume, days and length", () => {
     const some = cases.filter((_, i) => i % (full ? 23 : 211) === 0);
     const variants = some.flatMap((c, i) => {
       const weeks = weeksToRace(TODAY, c.input.race.date);
-      const other = (day: number, km: number): BlockRace => ({ date: addDays(TODAY, day), distanceKm: km, name: "Bieg B", priority: "B" });
+      const other = (day: number, km: number): BlockRace => ({ date: addDays(TODAY, day), distanceKm: km, name: "Bieg B", priority: "B", id: `b${day}` });
       const otherRaces = weeks > 7 ? [other(3 * 7 + (i % 7), 5), other(5 * 7 + ((i + 3) % 7), 10)] : [];
       return [
         { name: `${c.name} calmer`, input: { ...c.input, calmer: true } },
         { name: `${c.name} other races ${i % 7}`, input: { ...c.input, otherRaces } },
+        {
+          name: `${c.name} many races ${i % 7}`,
+          input: { ...c.input, otherRaces: [i % 7, (i + 1) % 7, 7, 13, 14 + (i % 7), (weeks - 2) * 7 + 6, (weeks - 1) * 7 + (i % 6), (weeks - 1) * 7 + ((i + 2) % 6)].filter((d, k, all) => d >= 0 && all.indexOf(d) === k).map((d) => other(d, d % 2 ? 5 : 10)) },
+        },
         ...[1, 2, 3, 4, 5, 6].map((k) => ({ name: `${c.name} race ${k} days earlier`, input: { ...c.input, race: { ...c.input.race, date: addDays(c.input.race.date, -k) } } })),
       ];
     });
@@ -319,7 +337,137 @@ describe("calendar", () => {
     const week = p.days.filter((d) => d.week === 5);
     expect(week.find((d) => d.kind === "race")).toMatchObject({ raceId: "b", title: "Dycha" });
     expect(week.filter((d) => d.quality).length).toBeLessThanOrEqual(1);
-    expect(week.some((d) => d.long)).toBe(false);
+    expect(week.filter((d) => d.long).map((d) => isoWeekday(d.date))).toEqual([3]);
+  });
+
+  it("two races in one week and one in the race week are all in the plan", () => {
+    const at = (date: string, distanceKm: number, id: string): BlockRace => ({ date, distanceKm, name: id, priority: "C", id });
+    const p = generateLevelPlan({
+      ...input(),
+      race: { date: "2027-03-14", distanceKm: LEVEL_DISTANCE_KM.hm, name: "Połówka", priority: "A", id: "main" },
+      today: "2026-12-10",
+      otherRaces: [at("2027-02-06", 5, "sob"), at("2027-02-07", 10, "niedz"), at("2027-02-07", 3, "drugi"), at("2027-03-10", 5, "sroda")],
+    })!;
+    expect(p.days.filter((d) => d.kind === "race").map((d) => d.raceId)).toEqual(["sob", "niedz", "sroda", "main"]);
+    expect(p.days.filter((d) => d.date === "2027-03-10")).toHaveLength(1);
+    expect(p.missingRaces).toMatchObject([{ race: { id: "drugi" }, reason: "sameDay" }]);
+    const last = p.weeks.at(-1)!;
+    expect(last.key).toMatchObject({ title: "Połówka", race: true });
+    expect(last.otherRaces).toEqual([{ date: "2027-03-10", title: "sroda" }]);
+    expect(last.hardDays).toBe(0);
+    expect(p.violations).toEqual([]);
+  });
+
+  it("an extra race on any weekday leaves the week most of its km; only the hard session gives way", { timeout: 60_000 }, () => {
+    const low: string[] = [];
+    for (const [kind, targetSeconds, baseWeeklyKm] of [["hm", 6000, 45], ["hm", 7200, 25], ["hm", 4500, 85], ["10k", 3000, 35], ["10k", 2100, 75], ["5k", 1500, 20], ["5k", 1000, 65]] as const) {
+      for (const daysPerWeek of [3, 4, 5, 6, 7] as const) {
+        const over = { km: LEVEL_DISTANCE_KM[kind], targetSeconds, baseWeeklyKm, daysPerWeek };
+        const without = plan(over);
+        for (const distanceKm of [5, 10]) {
+          for (let day = 0; day < 13 * 7; day++) {
+            const race: BlockRace = { date: addDays(TODAY, day), distanceKm, name: "Bieg C", priority: "C", id: "x" };
+            const p = plan({ ...over, otherRaces: [race] });
+            const own = Math.floor(day / 7);
+            // the race's own week, and the one before it when its long run has to move
+            for (const i of day % 7 < 2 && own > 0 ? [own - 1, own] : [own]) {
+              const w = p.weeks[i]!;
+              const usual = without.weeks[i]!;
+              const name = `${kind} ${targetSeconds}s ${daysPerWeek}d, ${distanceKm} km on day ${day}: week ${i + 1} (${usual.kind})`;
+              if (w.volumeKm < usual.volumeKm * RACE_WEEK_KM_SHARE && !w.lessForRaces) low.push(`${name} ${usual.volumeKm} → ${w.volumeKm} km`);
+              if (w.lessForRaces && usual.kind === "build" && baseWeeklyKm >= 25) low.push(`${name} only ${w.volumeKm} of ${usual.volumeKm} km`);
+              if (w.volumeKm > usual.volumeKm + 3 && usual.kind !== "build") low.push(`${name} grows ${usual.volumeKm} → ${w.volumeKm} km`);
+              if (w.hardDays > 0) low.push(`${name} has a hard session`);
+            }
+          }
+        }
+      }
+    }
+    expect(low.slice(0, 15)).toEqual([]);
+  });
+
+  it("two races and only three running days: fewer km, and the week says why", () => {
+    const at = (day: number): BlockRace => ({ date: addDays(TODAY, day), distanceKm: 5, name: "Bieg C", priority: "C", id: `c${day}` });
+    const p = plan({ targetSeconds: 6000, baseWeeklyKm: 45, daysPerWeek: 3, otherRaces: [at(47), at(48)] });
+    expect(p.weeks[6]).toMatchObject({ lessForRaces: true, longKm: 8 });
+    expect(p.weeks.filter((w) => w.lessForRaces)).toHaveLength(1);
+  });
+
+  it("long runs are at least two days apart, whatever two races a week has; without room for one the km stay", { timeout: 60_000 }, () => {
+    const wrong: string[] = [];
+    let withoutLong = 0;
+    for (const [kind, targetSeconds, baseWeeklyKm] of [["hm", 6000, 45], ["10k", 2700, 50], ["5k", 1200, 40]] as const) {
+      for (const daysPerWeek of [3, 4, 5, 6, 7] as const) {
+        const over = { km: LEVEL_DISTANCE_KM[kind], targetSeconds, baseWeeklyKm, daysPerWeek };
+        const without = plan(over);
+        for (const week of [0, 1, 2, 6, 7, 11, 12, 13]) {
+          for (let a = 0; a < 8; a++) {
+            for (let b = a + 1; b < 9; b++) {
+              const at = (day: number): BlockRace => ({ date: addDays(TODAY, week * 7 + day), distanceKm: 5, name: "Bieg C", priority: "C", id: `c${day}` });
+              const p = plan({ ...over, otherRaces: [at(a), at(b)] });
+              const name = `${kind} ${daysPerWeek}d, week ${week + 1}, races on days ${a} and ${b}`;
+              const long = p.days.filter((d) => d.long).map((d) => d.date);
+              long.slice(1).forEach((date, i) => {
+                if (daysBetween(long[i]!, date) < 2) wrong.push(`${name}: long runs on ${long[i]} and ${date}`);
+              });
+              for (const d of p.days.filter((x) => x.kind === "run")) {
+                // Monday is short after the long run of the day before, when this week's long run is not on Sunday
+                const before = p.days.find((x) => x.long && daysBetween(x.date, d.date) === 1);
+                const longSunday = p.days.some((x) => x.week === d.week && x.long && isoWeekday(x.date) === 7);
+                if (before && isoWeekday(d.date) === 1 && !longSunday && d.distanceKm > Math.max(3, before.distanceKm * 0.6)) wrong.push(`${name}: ${d.distanceKm} km the day after ${before.distanceKm} km`);
+                // and so is the day before a race
+                const eve = p.days.some((x) => x.kind === "race" && daysBetween(d.date, x.date) === 1);
+                if (eve && (d.distanceKm > RACE_EVE_MAX_KM || d.long || d.quality)) wrong.push(`${name}: ${d.title} on ${d.date}, the day before a race`);
+              }
+              const w = p.weeks[week]!;
+              if (w.longKm === 0) withoutLong++;
+              // the plan compares with its own week without races, which can be a few km off the week of a plan without them
+              if (w.volumeKm < without.weeks[week]!.volumeKm * (RACE_WEEK_KM_SHARE - 0.05) && !w.lessForRaces) wrong.push(`${name}: ${w.volumeKm} of ${without.weeks[week]!.volumeKm} km`);
+              if (daysPerWeek >= 5 && w.volumeKm < without.weeks[week]!.volumeKm * (RACE_WEEK_KM_SHARE - 0.05)) wrong.push(`${name}: only ${w.volumeKm} of ${without.weeks[week]!.volumeKm} km`);
+            }
+          }
+        }
+      }
+    }
+    expect(wrong.slice(0, 15)).toEqual([]);
+    expect(withoutLong).toBeGreaterThan(0);
+  });
+
+  it("a long run moved to the middle of the week: Monday after Sunday's long run is free or short, also with 3 and 4 days", () => {
+    const at = (day: number): BlockRace => ({ date: addDays(TODAY, day), distanceKm: 5, name: "Bieg C", priority: "C", id: `c${day}` });
+    for (const [daysPerWeek, races] of [[3, [11, 14]], [3, [13]], [4, [12]]] as const) {
+      const p = plan({ targetSeconds: 6000, baseWeeklyKm: 45, daysPerWeek, otherRaces: races.map(at) });
+      const sunday = p.days.find((d) => d.week === 1 && d.long)!;
+      expect(isoWeekday(sunday.date)).toBe(7);
+      const second = p.days.filter((d) => d.week === 2);
+      expect(isoWeekday(second.find((d) => d.long)!.date)).toBeLessThan(5);
+      expect(second.find((d) => isoWeekday(d.date) === 1)?.distanceKm ?? 0).toBeLessThanOrEqual(sunday.distanceKm * 0.6);
+    }
+  });
+
+  it("week 1 has no long run the day before, so its Monday is not cut", () => {
+    const races = [2, 4].map((day): BlockRace => ({ date: addDays(TODAY, day), distanceKm: 5, name: "Bieg C", priority: "C", id: `c${day}` }));
+    const p = plan({ km: 5, targetSeconds: 1300, baseWeeklyKm: 50, daysPerWeek: 5, otherRaces: races });
+    const easy = p.days.filter((d) => d.week === 1 && d.kind === "run");
+    expect(p.weeks[0]!.longKm).toBe(0);
+    expect(easy.map((d) => isoWeekday(d.date))).toEqual([1, 6, 7]);
+    expect(easy[0]!.distanceKm).toBeGreaterThanOrEqual(easy[2]!.distanceKm);
+  });
+
+  it("the day before a race is free or a short easy run", () => {
+    const races = [45, 47].map((day): BlockRace => ({ date: addDays(TODAY, day), distanceKm: 5, name: "Bieg C", priority: "C", id: `c${day}` }));
+    const p = plan({ targetSeconds: 6000, baseWeeklyKm: 45, daysPerWeek: 6, otherRaces: races });
+    const friday = p.days.find((d) => d.date === addDays(TODAY, 46))!;
+    expect(friday).toMatchObject({ kind: "run", long: false, quality: false });
+    expect(friday.distanceKm).toBeLessThanOrEqual(RACE_EVE_MAX_KM);
+  });
+
+  it("a planned lighter week before a Monday race stays lighter", () => {
+    const recovery = plan().weeks.find((w) => w.kind === "recovery")!;
+    const p = plan({ otherRaces: [{ date: addDays(TODAY, recovery.index * 7), distanceKm: 5, name: "Piątka", priority: "C", id: "x" }] });
+    const w = p.weeks[recovery.index - 1]!;
+    expect(w).toMatchObject({ kind: "recovery", hardDays: 0 });
+    expect(w.volumeKm).toBeLessThanOrEqual(recovery.volumeKm);
   });
 
   it("days: hard on Tuesday and Friday, long on Sunday", () => {

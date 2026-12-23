@@ -12,9 +12,7 @@ import {
 } from "@wydolni/core/today-decision";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Segmented } from "@/components/calc/fields";
-import { SectionTitle } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 
 /** „Nie chce mi się”: trzy pytania → jedna decyzja na dziś (tabela w core, bez AI i bez zapisu odpowiedzi). */
 export function ReluctanceCard() {
@@ -35,8 +33,8 @@ export function ReluctanceCard() {
 
   const decision = todayDecision(time, energy, weather);
   return (
-    <Card className="flex flex-col gap-3">
-      <SectionTitle>{t("dashboard.reluctance.title")}</SectionTitle>
+    <div className="flex flex-col gap-3 border-t border-line pt-4">
+      <h3 className="text-md font-semibold text-ink">{t("dashboard.reluctance.title")}</h3>
       <p className="max-w-prose text-md text-muted">{t("dashboard.reluctance.lead")}</p>
       <Segmented
         label={t("dashboard.reluctance.time")}
@@ -62,7 +60,7 @@ export function ReluctanceCard() {
       </div>
       <div className="flex flex-wrap gap-2">
         {decision.kind === "minimum" || decision.kind === "walk" ? (
-          <ButtonLink href="/narzedzia/marszobieg" size="sm">
+          <ButtonLink href="/narzedzia/marszobieg" variant="secondary" size="sm">
             {t("dashboard.reluctance.timer")}
           </ButtonLink>
         ) : null}
@@ -70,6 +68,6 @@ export function ReluctanceCard() {
           {t("dashboard.reluctance.close")}
         </Button>
       </div>
-    </Card>
+    </div>
   );
 }

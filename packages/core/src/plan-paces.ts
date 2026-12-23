@@ -88,6 +88,43 @@ export function parsePlanPaces(text: string | null | undefined): PlanPaces | nul
   return Object.keys(paces).length > 0 ? paces : null;
 }
 
+/** The `intensity` text with its km of work but without paces; null when nothing is left. For a day a person rewrote. */
+export function dropPlanPaces(text: string | null | undefined): string | null {
+  const parts = (text ?? "").split(" · ").map((part) => part.replace(/ @\d{1,2}:\d{2}(–\d{1,2}:\d{2})?/, "").trim());
+  return parts.filter((part) => / /.test(part)).join(" · ") || null;
+}
+
+/**
+ * What stays of a day's own paces when it becomes easy (eased, shortened): its easy pace, never the hard one.
+ * null for days without paces of their own.
+ */
+export function easyPacesOnly(text: string | null | undefined, zone: "E" | "L"): string | null {
+  const paces = parsePlanPaces(text);
+  const easy = paces?.[zone] ?? paces?.E ?? paces?.L;
+  return easy ? formatPlanPaces({}, { [zone]: easy }) : null;
+}
+
+/** Shortest warm-up and cool-down (km) with which a hard session still makes sense. */
+export const MIN_WARM_KM = 1;
+
+/** Warm-up and cool-down (km) written in the description of a hard session of a level-based plan; null = none there. */
+export function warmUpKm(description: string | null | undefined): number | null {
+  const parts = [...(description ?? "").matchAll(WARM_UP)].map((m) => Number(m[2]!.replace(",", ".")));
+  return parts.length === 2 ? Math.min(...parts) : null;
+}
+
+const WARM_UP = /(Rozgrzewka|Schłodzenie) ok\. (\d+(?:,\d+)?) km/g;
+
+/**
+ * Description of a hard session from a level-based plan done on fewer km (below zero: more): repetitions, rest and
+ * paces stay, only the warm-up and the cool-down get shorter. null when they would be under 1 km, or the text has none (long and easy runs).
+ */
+export function shortenWarmUp(description: string | null | undefined, lessKm: number): string | null {
+  const warm = warmUpKm(description);
+  if (warm === null || warm - lessKm / 2 < MIN_WARM_KM - 1e-9) return null;
+  return description!.replace(WARM_UP, (_, name: string, km: string) => `${name} ok. ${kmText(Number(km.replace(",", ".")) - lessKm / 2)} km`);
+}
+
 /** "THM 4:16 · L 5:13–5:56" for the day card; null when the day has no paces of its own. */
 export function planPacesText(intensity: string | null | undefined): string | null {
   const paces = parsePlanPaces(intensity);

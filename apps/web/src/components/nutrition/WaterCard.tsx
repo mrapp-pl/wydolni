@@ -12,6 +12,7 @@ import { SectionTitle } from "./ui";
 import { WaterStrip } from "./WaterStrip";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
+import { useWaterTargetEditable } from "@/lib/account";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -20,6 +21,7 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
   const progress = waterProgress(data.waterMl, model.waterTargetMl);
   const range = model.weightKg !== null ? waterRange(model.weightKg) : null;
 
+  const editable = useWaterTargetEditable();
   const { busy, error, run } = useSave();
 
   async function add(ml: number) {
@@ -68,6 +70,7 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
           <WaterStrip data={data} model={model} />
           <p className="text-xs text-muted">
             {range ? t("nutrition.water.goalHint", { perKg: fmt(model.waterMlPerKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
+            {range && editable ? ` ${t("nutrition.water.goalChange")}` : null}
           </p>
         </div>
       </details>

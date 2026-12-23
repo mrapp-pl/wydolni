@@ -19,6 +19,7 @@ import { RUN_SPORTS, resolveNutritionDay, scoreMeals } from "./nutrition-day";
 import { optionalCollection } from "./optional";
 import { catalogCodeFromId } from "./plan";
 import type { KeyValueStore } from "./store";
+import { ownStrengthMinutesReader } from "./strength-calendar";
 import { buildXlsx, type Cell, type Sheet } from "./xlsx";
 
 export const EXPORT_SHEETS = ["calories", "body", "training", "planVsDone", "races", "shoes", "foods"] as const;
@@ -144,11 +145,16 @@ async function rows<T extends { id: string; created_at: string }>(store: KeyValu
 const mine = <T extends { user_id: string }>(r: T) => r.user_id === LOCAL_USER_ID;
 
 /** Arkusze eksportu miesięcznego (dane do `buildXlsx`). */
+export interface MonthlyExportOptions extends CollectionOptions {
+  /** false: the races sheet has no forecast column (web panel); the phone still exports it */
+  raceForecast?: boolean;
+}
+
 export async function monthlyExportSheets(
   store: KeyValueStore,
   month: string,
   labels: ExportLabels,
-  options: CollectionOptions = {},
+  options: MonthlyExportOptions = {},
 ): Promise<Sheet[]> {
   const days = monthDays(month);
   if (days.length === 0) throw new Error(`Niepoprawny miesiąc: ${month}`);
@@ -179,18 +185,19 @@ export async function monthlyExportSheets(
   const shoeName = (s: Shoe) => s.nickname || `${s.brand} ${s.model}`.trim();
 
   // Cel dnia jak na ekranie Żywienie: od startu aktywnego celu wagowego deficyt bierzemy z celu.
-  const goalEnergy = await activeGoalEnergy(store, todayLocal(), options);
+  const [goalEnergy, strengthMinutes] = await Promise.all([activeGoalEnergy(store, todayLocal(), options), ownStrengthMinutesReader(store, options)]);
   const resolve = (day: string) =>
     resolveNutritionDay({
       day,
       goalKcalChange: goalChangeOn(goalEnergy, day),
       goalFrom: goalEnergy?.from ?? null,
-      week: { nutritionDays, planDays: hasPlan ? planDays : null },
+      week: { nutritionDays, planDays: hasPlan ? planDays : null, activities: hasActivities ? activities : null },
       settings,
       profile: profile ? { birth_year: profile.birth_year, height_cm: profile.height_cm } : null,
       nutritionDay: nutritionDays.find((d) => d.day === day) ?? null,
       planDays: hasPlan ? planDays.filter((p) => p.day === day) : null,
       activities: hasActivities ? activities.filter((a) => a.local_date === day) : null,
+      strength: strengthMinutes(day, activities),
       wellness,
     });
 
@@ -390,6 +397,7 @@ export async function monthlyExportSheets(
 
   // --- 5. Starty (wszystkie, z wynikami) ----------------------------------------------------
   const raceRows = races.filter(mine).sort((a, b) => a.race_date.localeCompare(b.race_date));
+  const withForecast = options.raceForecast !== false;
   const racesSheet: Sheet = {
     name: labels.sheet("races"),
     columns: [
@@ -398,7 +406,7 @@ export async function monthlyExportSheets(
       { header: col("raceDistanceKm") },
       { header: col("priority") },
       { header: col("goal") },
-      { header: col("prediction") },
+      ...(withForecast ? [{ header: col("prediction") }] : []),
       { header: col("result") },
       { header: col("lessons"), width: 40 },
       { header: col("notes"), width: 32 },
@@ -411,7 +419,7 @@ export async function monthlyExportSheets(
         km(r.distance_m),
         labels.racePriority(r.priority),
         r.goal_time_s ? formatDuration(r.goal_time_s) : null,
-        r.predicted_time_s ? formatDuration(r.predicted_time_s) : null,
+        ...(withForecast ? [r.predicted_time_s ? formatDuration(r.predicted_time_s) : null] : []),
         result ? formatDuration(result.official_time_s) : null,
         result?.lessons ?? null,
         r.notes,
@@ -489,7 +497,7 @@ export async function monthlyExportSheets(
 }
 
 /** Plik XLSX eksportu miesięcznego (bajty) i jego nazwa. */
-export async function buildMonthlyExport(store: KeyValueStore, month: string, labels: ExportLabels, options: CollectionOptions = {}) {
+export async function buildMonthlyExport(store: KeyValueStore, month: string, labels: ExportLabels, options: MonthlyExportOptions = {}) {
   const sheets = await monthlyExportSheets(store, month, labels, options);
   return { fileName: monthlyExportFileName(month), bytes: buildXlsx(sheets), sheets };
 }

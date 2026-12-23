@@ -1,7 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
 import { grantHealthConsent } from "./fixtures/consent";
+import { test } from "./fixtures/interactive";
 import { zipStored } from "../../../packages/data/src/xlsx";
 
 // Fitbit Google Takeout JSON import (#2106): preview first, weight unit chosen by the user, save writes the days.

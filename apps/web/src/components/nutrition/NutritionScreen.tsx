@@ -2,7 +2,7 @@
 
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { addDays, isDay } from "@wydolni/core/local-day";
+import { addDays, linkedDay } from "@wydolni/core/calendar";
 import { withoutPending } from "@wydolni/core/pending-delete";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
@@ -35,8 +35,7 @@ import { WeekSummaryCard } from "./WeekSummaryCard";
 import { WellnessCard, wellnessSummary } from "./WellnessCard";
 import { CARD_SURFACE } from "@/components/ui/Card";
 import { usePendingDelete } from "@/lib/usePendingDelete";
-import { isModuleOn } from "@wydolni/core/app-modules";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 
 /** Long enough to find the button with a keyboard or a screen reader. */
 const UNDO_WINDOW_MS = 8000;
@@ -68,12 +67,11 @@ export function NutritionScreen() {
 function NutritionDay() {
   const today = useToday();
   const params = useSearchParams();
-  const fromLink = params.get("day");
   const focusMeal = wantsMealFocus(params.get("focus"));
-  const day = fromLink && isDay(fromLink) ? fromLink : today;
+  const day = linkedDay(params.get("day")) ?? today;
   const repos = useRepos();
   const { states } = useConsents();
-  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null, isModuleOn(useModules(), "strength"));
+  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null, useStrengthOn());
   // A request to add a meal belongs to the day it was made on.
   const [addRequest, setAddRequest] = useState<{ day: string; n: number } | null>(null);
   const [wellnessOpen, setWellnessOpen] = useState(false);

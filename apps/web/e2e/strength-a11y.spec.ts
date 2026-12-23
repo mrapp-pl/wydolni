@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // axe-core on the strength screens (#2005): athlete empty state, editor empty state, editor with a plan,
 // athlete session with a ticked set, coach execution view. Local mode, no login.

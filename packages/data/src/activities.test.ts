@@ -3,7 +3,12 @@ import { syntheticSamples } from "@wydolni/core/activity-fixtures";
 import { prepareImport, type ParsedActivity } from "@wydolni/core/activity-model";
 import { createActivitiesRepo, loadActivityDetail, loadActivityList, toLoadActivity } from "./activities";
 import { LOCAL_USER_ID } from "./index";
+import { withRemote } from "./remote";
 import { memoryStore } from "./store";
+import { supabaseRemote } from "./supabase";
+import { fakeSupabase } from "./testing/fake-supabase";
+
+const ME = "11111111-1111-4111-8111-111111111111";
 
 function setup() {
   let seq = 0;
@@ -197,6 +202,60 @@ describe("createActivitiesRepo", () => {
     expect(detail?.laps).toEqual(stream.laps);
     expect(await repo.list()).toHaveLength(1);
     expect(await repo.streams.list()).toHaveLength(1);
+  });
+
+  it("brings a deleted run back on an account, with its recording under the id of the new row", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const repo = createActivitiesRepo(withRemote(memoryStore(), supabaseRemote(fake.client)));
+    const { activity } = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const stream = await repo.getStream(activity.id);
+    await repo.remove(activity.id);
+    const restored = await repo.restore(activity, stream);
+    expect(await repo.list()).toHaveLength(1);
+    expect((await repo.getStream(restored.activity.id))?.samples).toEqual(stream!.samples);
+    expect(fake.rows("activity_streams").at(-1)?.storage_path).toBe(`${ME}/${restored.activity.id}/stream.json`);
+  });
+
+  it.each(["the recording and the clean-up fail", "the row is saved but the answer is lost"])("a second undo saves the run once: %s", async (failure) => {
+    const fake = fakeSupabase({ userId: ME });
+    let armed = false;
+    let down = false;
+    const client = new Proxy(fake.client, {
+      get(target, key, receiver) {
+        if (key !== "from") return Reflect.get(target, key, receiver);
+        return (table: string) => {
+          if (down) throw new Error("Failed to fetch");
+          const query = target.from(table as "activities");
+          if (!armed || table !== "activities") return query;
+          return new Proxy(query, {
+            get(q, method) {
+              const value: unknown = Reflect.get(q, method);
+              if (method !== "insert" || typeof value !== "function") return typeof value === "function" ? value.bind(q) : value;
+              return (row: never) => {
+                down = true;
+                if (failure.startsWith("the recording")) return q.insert(row);
+                return { select: () => ({ single: async () => (await q.insert(row).select("*").single(), Promise.reject(new Error("Failed to fetch"))) }) };
+              };
+            },
+          });
+        };
+      },
+    });
+    const repo = createActivitiesRepo(withRemote(memoryStore(), supabaseRemote(client)));
+    const data = prepareImport(parsed("2026-11-01T06:00:00.000Z"));
+    const { activity: other } = await repo.addImported(data);
+    const { activity } = await repo.addImported(data);
+    const stream = await repo.getStream(activity.id);
+    await repo.remove(activity.id);
+    armed = true;
+    await expect(repo.restore(activity, stream)).rejects.toThrow();
+    expect(fake.rows("activities")).toHaveLength(2);
+    armed = false;
+    down = false;
+    const { activity: restored } = await repo.restore(activity, stream);
+    expect((await repo.list()).map((a) => a.id).sort()).toEqual([other.id, restored.id].sort());
+    expect(await repo.getStream(other.id)).not.toBeNull();
+    expect(await repo.getStream(restored.id)).not.toBeNull();
   });
 
   it("cofnięcie usunięcia ręcznego wpisu (bez strumienia)", async () => {

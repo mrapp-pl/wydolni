@@ -1,6 +1,7 @@
 "use client";
 
-import { addDays, isDay } from "@wydolni/core/local-day";
+import { useState } from "react";
+import { addDays, linkedDay } from "@wydolni/core/calendar";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StepButton } from "@/components/ui/StepButton";
 import { dayLabel } from "./format";
@@ -9,6 +10,8 @@ type DateNavProps = { day: string; today: string | null; onChange: (day: string)
 
 /** Nawigacja po dniach: poprzedni / data (wybór z kalendarza) / następny + powrót do dziś. */
 export function DateNav({ day, today, onChange }: DateNavProps) {
+  // A year typed on the keyboard passes through 0002, 0020 and 0202: the field keeps the text, the screen waits for a day it can open.
+  const [typing, setTyping] = useState<string | null>(null);
   return (
     <nav aria-label={t("nutrition.date.pick")} className="flex flex-wrap items-center gap-1.5">
       <StepButton direction="prev" onClick={() => onChange(addDays(day, -1))} aria-label={t("nutrition.date.prev")} />
@@ -22,10 +25,13 @@ export function DateNav({ day, today, onChange }: DateNavProps) {
         <span className="sr-only">{`${dayLabel(day)}. ${t("nutrition.date.pick")}`}</span>
         <input
           type="date"
-          value={day}
+          value={typing ?? day}
           onChange={(e) => {
-            if (isDay(e.target.value)) onChange(e.target.value);
+            const picked = linkedDay(e.target.value);
+            setTyping(picked ? null : e.target.value);
+            if (picked) onChange(picked);
           }}
+          onBlur={() => setTyping(null)}
           className="absolute inset-0 cursor-pointer opacity-0"
         />
       </label>

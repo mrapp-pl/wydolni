@@ -7,7 +7,7 @@ import type { MoveOption } from "@wydolni/core/week-missed";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
 import { sameWorkout } from "@wydolni/core/workout-form";
 import { RowChangedError } from "@wydolni/data/collection";
-import { catalogCodeFromId, planDayHeadline, planDayLine, workoutFormFields, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
+import { catalogCodeFromId, editedWorkoutFields, isFromCoach, planDayHeadline, planDayLine, planDayOwnText, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -19,6 +19,7 @@ import { dayLabel, durationLabel, dayPaceText } from "./format";
 import { Badge } from "./ui";
 import { WorkoutExport } from "./WorkoutExport";
 import { CoachNote } from "./CoachNote";
+import { DayOwnText } from "./DayOwnText";
 
 export const STATUSES: readonly PlanDayStatus[] = ["planned", "done", "changed", "skipped"];
 
@@ -83,12 +84,13 @@ export function PlanDayCard({
       <DayForm
         initial={{ workout: workoutFormOfRow(row), note: row.athlete_note ?? "" }}
         noUnit={code ? undefined : head.text}
+        row={row}
         currentText={planDayLine(row, raceName)}
         onCancel={() => setEditing(false)}
         onSave={async ({ workout, note }) => {
           // The note alone never needs the version check; a new workout must not replace one the athlete has not seen.
           const changed = !sameWorkout(workout, workoutFormOfRow(row));
-          const fields = changed ? workoutFormFields(workout, workoutAthlete(athlete), durationLabel) : null;
+          const fields = changed ? editedWorkoutFields(workout, row, workoutAthlete(athlete), durationLabel) : null;
           try {
             await repos().plan.update(row.id, { ...fields, athlete_note: note || null }, changed ? row : undefined);
           } catch (error) {
@@ -131,12 +133,13 @@ export function PlanDayCard({
       ) : !race && unit && unit.paceZones.length > 0 ? (
         <p className="text-sm text-muted">{t("plan.day.noPaces")}</p>
       ) : null}
+      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
+      <DayOwnText row={row} />
       {executedKm !== null ? (
         <p className="text-sm text-ok">{t("plan.day.executed", { km: formatKm(executedKm) })}</p>
       ) : null}
       {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
-      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
-      {row.description ? (
+      {row.description && planDayOwnText(row) === null ? (
         <details className="text-sm text-muted">
           <summary className="flex min-h-9 cursor-pointer items-center font-medium pointer-coarse:min-h-11">{t("plan.day.details")}</summary>
           <p className="max-w-prose whitespace-pre-line pt-1">{row.description}</p>
@@ -205,19 +208,17 @@ export function PlanDayCard({
             </div>
             {!race && onMove && moveTargets && row.status === "planned" ? (
               moveTargets.length > 0 ? (
-                <select
-                  aria-label={t("plan.adapt.moveLabel")}
-                  value=""
-                  onChange={(e) => e.target.value && onMove(e.target.value)}
-                  className="min-h-9 w-fit rounded-control border border-line-strong bg-surface px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11"
-                >
-                  <option value="">{t("plan.adapt.moveLabel")}…</option>
-                  {moveTargets.map((o) => (
-                    <option key={o.date} value={o.date}>
-                      {o.flag === "adjacent-hard" ? t("plan.adapt.chooseDayCaution", { day: dayLabel(o.date) }) : dayLabel(o.date)}
-                    </option>
-                  ))}
-                </select>
+                <div role="group" aria-label={t("plan.adapt.moveLabel")} className="flex flex-col gap-1.5">
+                  <span className="text-sm text-muted">{t("plan.adapt.moveLabel")}</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    {moveTargets.map((o) => (
+                      <Button key={o.date} variant="secondary" size="sm" onClick={() => onMove(o.date)}>
+                        {o.flag === "adjacent-hard" ? t("plan.adapt.chooseDayCaution", { day: dayLabel(o.date) }) : dayLabel(o.date)}
+                      </Button>
+                    ))}
+                  </span>
+                  <span className="text-sm text-muted">{t(isFromCoach(row) ? "plan.adapt.moveCoach" : "plan.adapt.moveDrag")}</span>
+                </div>
               ) : (
                 <p className="text-sm text-muted">{t("plan.adapt.moveNone")}</p>
               )

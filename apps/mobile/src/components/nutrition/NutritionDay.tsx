@@ -55,11 +55,10 @@ import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { gramsPerKg } from "@wydolni/core/nutrition-week";
 import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
-import { useStorageNote } from "@/lib/account";
+import { useStorageNote, useWaterTargetEditable } from "@/lib/account";
 import { store } from "@/lib/data";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { useAppTheme } from "@/theme";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
 import { AddMeal, type AddMealRequest, type AddMealSource } from "./AddMeal";
@@ -144,6 +143,7 @@ function SettingsForm({
 }) {
   const profileYear = profile?.birth_year ?? null;
   const profileHeight = profile?.height_cm ?? null;
+  const waterEditable = useWaterTargetEditable();
   const draft = settingsFormDraft(existing);
   const [sex, setSex] = useState<"male" | "female" | null>(draft.sex);
   const [birth, setBirth] = useState(draft.birth);
@@ -156,17 +156,17 @@ function SettingsForm({
   const b = profileYear ?? readNumber(birth, 1900, year - 10);
   const h = profileHeight ?? readNumber(height, 100, 250);
   const w = readNumber(weight, 25, 300);
-  const wa = readNumber(water, WATER.settingMlPerKg.min, WATER.settingMlPerKg.max);
+  const wa = waterEditable ? readNumber(water, WATER.settingMlPerKg.min, WATER.settingMlPerKg.max) : null;
   function submit() {
     setTried(true);
     if (!sex || b === null || h === null || w === null || [b, h, w, wa].some(Number.isNaN)) return;
     void onSave({ sex, birth_year: Math.round(b), height_cm: Math.round(h), weight_kg: w, deficit_per_day: settingsDeficitToKeep(existing), water_ml_per_kg: wa });
   }
-  // Android Return: birth year > height (only when not taken from the profile) > weight > water; the last one saves.
+  // Android Return: birth year > height (only when not taken from the profile) > weight > water (only without an account); the last one saves.
   const birthIdx = 0;
   const heightIdx = birthIdx + (profileYear === null ? 1 : 0);
   const weightIdx = heightIdx + (profileHeight === null ? 1 : 0);
-  const chain = useFieldChain(weightIdx + 2, submit);
+  const chain = useFieldChain(weightIdx + (waterEditable ? 2 : 1), submit);
   const bad = (v: number | null, required: boolean) => (tried && (Number.isNaN(v) || (required && v === null)) ? t("nutrition.errors.number") : undefined);
 
   return (
@@ -200,17 +200,19 @@ function SettingsForm({
         <Field label={t("nutrition.settings.height")} keyboardType="number-pad" numeric value={height} onChangeText={setHeight} error={bad(h, true)} {...chain(heightIdx)} />
       )}
       <Field label={t("nutrition.settings.weight")} keyboardType="decimal-pad" numeric value={weight} onChangeText={setWeight} error={bad(w, true)} {...chain(weightIdx)} />
-      <Field
-        label={t("nutrition.water.setting")}
-        keyboardType="number-pad"
-        numeric
-        value={water}
-        placeholder={String(WATER.defaultMlPerKg)}
-        onChangeText={setWater}
-        hint={t("nutrition.water.settingHint")}
-        error={bad(wa, false)}
-        {...chain(weightIdx + 1)}
-      />
+      {waterEditable ? (
+        <Field
+          label={t("nutrition.water.setting")}
+          keyboardType="number-pad"
+          numeric
+          value={water}
+          placeholder={String(WATER.defaultMlPerKg)}
+          onChangeText={setWater}
+          hint={t("nutrition.water.settingHint")}
+          error={bad(wa, false)}
+          {...chain(weightIdx + 1)}
+        />
+      ) : null}
       <Button
         label={t("nutrition.settings.save")}
         onPress={submit}
@@ -331,7 +333,7 @@ export function NutritionDay() {
     return () => clearTimeout(id);
   }, [loaded, focus]);
 
-  const strengthOn = isModuleOn(useModules().modules, "strength");
+  const strengthOn = useStrengthOn().on;
   const loadData = useCallback(
     async (d: string): Promise<Loaded> => {
       // Waga z regeneracji i cel wagowy tylko ze zgodą na Dane o zdrowiu; bez niej cel liczy się z „Danych do wyliczeń”.

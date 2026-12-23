@@ -4,18 +4,27 @@ import { useEffect, useId, useRef, useState } from "react";
 import { OPEN_JUMP_EVENT } from "./shortcuts";
 import { useRouter } from "next/navigation";
 import { matchJumpTargets, parseJumpDate, type JumpTarget } from "@wydolni/core/panel-jump";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { CARD_SURFACE } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { formatDayLong } from "@/lib/format-day";
 import { navDescription, panelNav, type NavItem } from "@/lib/navigation";
 import { useAiStatus } from "@/lib/ai-status";
-import { useCoachesAnyone } from "@/lib/coaching";
+import { useCoachesAnyone, useProgramFromCoach } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { useUserType } from "@/lib/user-type";
 import { useToday } from "@/components/nutrition/ui";
 
 const CALENDAR_HREF = "/app/zywienie/kalendarz";
+
+/** Words people type that are not in the name or description of the screen. */
+const JUMP_KEYWORDS: Partial<Record<string, MessageKey>> = {
+  "/app/zywienie": "nav.jump.keywords.nutrition",
+  "/app/dziennik": "nav.jump.keywords.journal",
+  "/app/starty": "nav.jump.keywords.races",
+  "/app/trendy": "nav.jump.keywords.trends",
+  "/app/ustawienia": "nav.jump.keywords.settings",
+};
 
 type Target = JumpTarget & { icon: NavItem["icon"] };
 
@@ -25,7 +34,7 @@ type Target = JumpTarget & { icon: NavItem["icon"] };
  */
 export function PanelJump({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
-  const nav = panelNav(useUserType(), { assistant: useAiStatus().status.visible, modules: useModules(), athletes: useCoachesAnyone() });
+  const nav = panelNav(useUserType(), { assistant: useAiStatus().status.visible, modules: useModules(), athletes: useCoachesAnyone(), strength: useProgramFromCoach() });
   const today = useToday();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const openerRef = useRef<HTMLElement | null>(null);
@@ -39,7 +48,9 @@ export function PanelJump({ compact = false }: { compact?: boolean }) {
   const seen = new Set<string>();
   const destinations: Target[] = [...nav.groups.flatMap((g) => g.items), ...nav.tabs, ...nav.more]
     .filter((i) => (seen.has(i.href) ? false : (seen.add(i.href), true)))
-    .map((i) => ({ href: i.href, icon: i.icon, title: t(i.label), description: navDescription[i.href] ? t(navDescription[i.href]!) : "" }));
+    .map((i) => ({ href: i.href, icon: i.icon, title: t(i.label), description: navDescription[i.href] ? t(navDescription[i.href]!) : "", keywords: JUMP_KEYWORDS[i.href] ? t(JUMP_KEYWORDS[i.href]!) : undefined }));
+  // The year page has no menu item (the journal links to it), so typing "rok" found nothing.
+  if (seen.has("/app/dziennik")) destinations.push({ href: "/app/rok", icon: "trends", title: t("journal.year.title"), description: t("nav.jump.yearDescription") });
 
   const day = today ? parseJumpDate(query, today) : null;
   const matched = matchJumpTargets(destinations, query);

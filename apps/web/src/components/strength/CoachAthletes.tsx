@@ -1,18 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { countAwaitingReply, isModuleOn } from "@wydolni/core";
+import Link from "next/link";
+import { useEffect, useState, type ReactNode } from "react";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { countAwaitingReply } from "@wydolni/core/strength-execution";
+import type { StrengthAthleteLink } from "@wydolni/data/strength-coach";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { readCoachSeenNotes } from "@/lib/strength-coach-seen";
-import { useModules, useModulesReady } from "@/lib/modules";
+import { useModules } from "@/lib/modules";
 import { Badge } from "@/components/ui/Badge";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { ButtonLink } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
+import { athleteHref } from "@/components/coach/sections";
+import { Loading } from "@/components/plan/ui";
 import { StrengthEditor } from "./StrengthEditor";
 import { StrengthExecution, type ExecutionSource } from "./StrengthExecution";
-import { canEditAthletePlan, coachEditorScope, coachExecutionSource, loadAthleteLogs, loadCoachAthletes, type CoachAthletesState } from "./coachAccess";
+import { coachEditorScope, coachExecutionSource, loadAthleteLogs, loadCoachAthletes } from "./coachAccess";
 import type { EditorScope } from "./editorSource";
 
 export const ATHLETES_HREF = "/app/trener/podopieczni";
@@ -31,56 +34,6 @@ export function useHasStrengthAthletes(): boolean | null {
   return enabled ? state : false;
 }
 
-/** List of linked athletes (coach module on). */
-export function CoachAthletes() {
-  const modules = useModules();
-  const ready = useModulesReady();
-  const enabled = isModuleOn(modules, "coach");
-  const [state, setState] = useState<CoachAthletesState | null>(null);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    void loadCoachAthletes().then((s) => { if (alive) setState(s); }, () => { if (alive) setState({ kind: "error" }); });
-    return () => { alive = false; };
-  }, [enabled, tick]);
-
-  if (ready && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
-  if (!enabled || state === null) return <p className="text-md text-muted">{t("strength.athletes.loading")}</p>;
-  if (state.kind === "error") {
-    return (
-      <Card>
-        <p className="text-md text-ink">{t("strength.athletes.loadError")}</p>
-        <Button className="mt-3" onClick={() => { setState(null); setTick((n) => n + 1); }}>{t("strength.athletes.retry")}</Button>
-      </Card>
-    );
-  }
-  if (state.kind === "none" || state.athletes.length === 0) {
-    return <EmptyState icon="coach" variant="page" title={t("strength.athletes.emptyTitle")} text={t("strength.athletes.emptyText")} />;
-  }
-  return (
-    <ul aria-label={t("strength.athletes.list")} className="flex flex-col gap-3">
-      {state.athletes.map((a) => (
-        <li key={a.linkId}>
-          <Card className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-1">
-              <p className="text-lg font-semibold text-ink">{a.displayName || t("strength.athletes.unnamed")}</p>
-              <div className="flex flex-wrap gap-2">
-                <Badge tone={a.canEditPlan ? "ok" : "muted"}>{a.canEditPlan ? t("strength.athletes.canEdit") : t("strength.athletes.readOnly")}</Badge>
-                <NewNotesBadge athleteId={a.athleteId} />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {a.canEditPlan ? <ButtonLink variant="secondary" href={`${ATHLETES_HREF}/${a.athleteId}/plan`}>{t("strength.athletes.editPlan")}</ButtonLink> : null}
-              <ButtonLink href={`${ATHLETES_HREF}/${a.athleteId}/silownia`}>{t("strength.athletes.open")}</ButtonLink>
-            </div>
-          </Card>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /** Count of the athlete's notes and skip reasons with no reply that the coach has not opened on this device. */
 export function NewNotesBadge({ athleteId }: { athleteId: string }) {
   const [count, setCount] = useState(0);
@@ -94,63 +47,97 @@ export function NewNotesBadge({ athleteId }: { athleteId: string }) {
   return count > 0 ? <Badge tone="accent">{tp("strength.athletes.newNotes", count)}</Badge> : null;
 }
 
+type LinkState = { kind: "loading" } | { kind: "error" } | { kind: "no-access" } | { kind: "ok"; link: StrengthAthleteLink };
+
+/** The active strength link to one athlete. The link decides, not the coach's own module choice (that one only shapes the menu). */
+function useStrengthLink(athleteId: string): { state: LinkState; retry: () => void } {
+  const [state, setState] = useState<LinkState>({ kind: "loading" });
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    void loadCoachAthletes().then(
+      (list) => {
+        if (!alive) return;
+        if (list.kind === "error") return setState({ kind: "error" });
+        const link = list.kind === "ok" ? list.athletes.find((a) => a.athleteId === athleteId) : undefined;
+        setState(link ? { kind: "ok", link } : { kind: "no-access" });
+      },
+      () => { if (alive) setState({ kind: "error" }); },
+    );
+    return () => { alive = false; };
+  }, [athleteId, tick]);
+  return { state, retry: () => { setState({ kind: "loading" }); setTick((n) => n + 1); } };
+}
+
+/** Whose plan this is, with the way back to that athlete (not to the whole list). */
+function AthleteHeading({ link }: { link: StrengthAthleteLink }) {
+  const name = link.displayName || t("coachHub.list.unnamed");
+  return (
+    <h2 className="text-xl font-semibold text-ink">
+      <Link href={athleteHref(link.athleteId, "strength")} aria-label={t("coachHub.strength.backLabel", { name })} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+        {name}
+      </Link>
+    </h2>
+  );
+}
+
+/** Heading and the strength screen of one linked athlete; every state without access ends in words, not in a blank page. */
+function WithStrengthLink({ athleteId, children }: { athleteId: string; children: (link: StrengthAthleteLink) => ReactNode }) {
+  const { state, retry } = useStrengthLink(athleteId);
+  if (state.kind === "loading" || state.kind === "error") return <Loading text={t("strength.athletes.loading")} error={state.kind === "error"} onRetry={retry} />;
+  if (state.kind === "no-access") return <Notice>{t("strength.athletes.noAccess")}</Notice>;
+  return (
+    <>
+      <AthleteHeading link={state.link} />
+      {children(state.link)}
+    </>
+  );
+}
+
+/** What the screen needs for this athlete (undefined while it loads, null = no session). */
+function useScoped<T>(load: (athleteId: string) => Promise<T | null>, athleteId: string): T | null | undefined {
+  const [value, setValue] = useState<T | null | undefined>(undefined);
+  useEffect(() => {
+    let alive = true;
+    void load(athleteId).then((v) => { if (alive) setValue(v); }, () => { if (alive) setValue(null); });
+    return () => { alive = false; };
+  }, [load, athleteId]);
+  return value;
+}
+
+function Execution({ link }: { link: StrengthAthleteLink }) {
+  const source = useScoped<ExecutionSource>(coachExecutionSource, link.athleteId);
+  if (source === undefined) return <p className="text-md text-muted">{t("strength.athletes.loading")}</p>;
+  if (source === null) return <Notice>{t("strength.athletes.noAccess")}</Notice>;
+  return <StrengthExecution source={source} editorHref={link.canEditPlan ? `${ATHLETES_HREF}/${link.athleteId}/plan` : null} trackSeen />;
+}
+
+function Editor({ link }: { link: StrengthAthleteLink }) {
+  const scope = useScoped<EditorScope>(coachEditorScope, link.athleteId);
+  if (scope === undefined) return <p className="text-md text-muted">{t("strength.athletes.loading")}</p>;
+  if (scope === null) return <Notice>{t("strength.athletes.noAccess")}</Notice>;
+  return <StrengthEditor scope={scope} />;
+}
+
 /** Execution view of one linked athlete: plan versus done, notes, and the coach's reply field. */
 export function CoachAthleteExecution({ athleteId }: { athleteId: string }) {
-  const modules = useModules();
-  const ready = useModulesReady();
-  const enabled = isModuleOn(modules, "coach");
-  const [source, setSource] = useState<ExecutionSource | null | undefined>(undefined);
-  const [canEdit, setCanEdit] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    void coachExecutionSource(athleteId).then((s) => { if (alive) setSource(s); }, () => { if (alive) setSource(null); });
-    void canEditAthletePlan(athleteId).then((v) => { if (alive) setCanEdit(v); }, () => undefined);
-    return () => { alive = false; };
-  }, [enabled, athleteId]);
-
-  if (ready && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
-  if (!enabled || source === undefined) return <p className="text-md text-muted">{t("strength.athletes.loading")}</p>;
-  if (source === null) return <Notice>{t("strength.athletes.noAccess")}</Notice>;
-  return <StrengthExecution source={source} editorHref={canEdit ? `${ATHLETES_HREF}/${athleteId}/plan` : null} trackSeen />;
+  return <WithStrengthLink athleteId={athleteId}>{(link) => <Execution link={link} />}</WithStrengthLink>;
 }
 
 /** Plan editor of one linked athlete. Only with `strength_write`; a read-only link gets a hint and no editor. */
 export function CoachAthleteEditor({ athleteId }: { athleteId: string }) {
-  const modules = useModules();
-  const ready = useModulesReady();
-  const enabled = isModuleOn(modules, "coach");
-  const [state, setState] = useState<{ kind: "read-only" } | { kind: "no-access" } | { kind: "ok"; scope: EditorScope } | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    void (async () => {
-      const canEdit = await canEditAthletePlan(athleteId);
-      if (!canEdit) {
-        // No link at all and a read-only link both land here; the list tells them apart.
-        const list = await loadCoachAthletes();
-        const linked = list.kind === "ok" && list.athletes.some((a) => a.athleteId === athleteId);
-        return linked ? ({ kind: "read-only" } as const) : ({ kind: "no-access" } as const);
+  return (
+    <WithStrengthLink athleteId={athleteId}>
+      {(link) =>
+        link.canEditPlan ? (
+          <Editor link={link} />
+        ) : (
+          <div className="flex flex-col gap-3">
+            <Notice>{t("strength.athletes.readOnlyHint")}</Notice>
+            <div><ButtonLink href={`${ATHLETES_HREF}/${athleteId}/silownia`}>{t("strength.athletes.open")}</ButtonLink></div>
+          </div>
+        )
       }
-      const scope = await coachEditorScope(athleteId);
-      return scope ? ({ kind: "ok", scope } as const) : ({ kind: "no-access" } as const);
-    })().then(
-      (s) => { if (alive) setState(s); },
-      () => { if (alive) setState({ kind: "no-access" }); },
-    );
-    return () => { alive = false; };
-  }, [enabled, athleteId]);
-
-  if (ready && !enabled) return <Notice>{t("strength.athletes.moduleOff")}</Notice>;
-  if (!enabled || state === null) return <p className="text-md text-muted">{t("strength.athletes.loading")}</p>;
-  if (state.kind === "no-access") return <Notice>{t("strength.athletes.noAccess")}</Notice>;
-  if (state.kind === "read-only") {
-    return (
-      <div className="flex flex-col gap-3">
-        <Notice>{t("strength.athletes.readOnlyHint")}</Notice>
-        <div><ButtonLink href={`${ATHLETES_HREF}/${athleteId}/silownia`}>{t("strength.athletes.open")}</ButtonLink></div>
-      </div>
-    );
-  }
-  return <StrengthEditor scope={state.scope} />;
+    </WithStrengthLink>
+  );
 }

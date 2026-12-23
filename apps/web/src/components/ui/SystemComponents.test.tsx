@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from "react";
-import { createRoot } from "react-dom/client";
-import { renderToStaticMarkup } from "react-dom/server";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { Disclosure } from "./Disclosure";
@@ -48,10 +48,21 @@ describe("Breadcrumbs", () => {
 });
 
 describe("SearchField", () => {
-  it("renders nothing on the server so the full list stays usable without JavaScript", () => {
-    expect(
-      renderToStaticMarkup(<SearchField label="Szukaj" containerId="l" countTemplate="{count}" emptyText="Brak" />),
-    ).toBe("");
+  it("keeps its place, unseen, before JavaScript runs, so the links below do not move under the finger", async () => {
+    const field = <SearchField label="Szukaj" containerId="l" countTemplate="{count}" emptyText="Brak" />;
+    const host = document.createElement("div");
+    document.body.append(host);
+    host.innerHTML = renderToString(field);
+    const box = host.querySelector('[role="search"]')!;
+    expect(box.classList.contains("invisible")).toBe(true);
+    expect(box.classList.contains("noscript:hidden")).toBe(true);
+    expect(host.querySelector("input")!.disabled).toBe(true);
+    await act(async () => {
+      hydrateRoot(host, field);
+    });
+    expect(host.querySelector('[role="search"]')).toBe(box);
+    expect(box.classList.contains("invisible")).toBe(false);
+    expect(host.querySelector("input")!.disabled).toBe(false);
   });
 
   it("hides non-matching items (ignoring case and Polish letters) and announces the count", async () => {

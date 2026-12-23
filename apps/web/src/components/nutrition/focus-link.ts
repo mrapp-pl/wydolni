@@ -1,3 +1,5 @@
+import { linkedDay } from "@wydolni/core/calendar";
+
 /** Query parameter that links straight to the meal search field (the phone uses the same `?focus=meal`). */
 export const MEAL_FOCUS_QUERY = "focus=meal";
 const NUTRITION_PATH = "/app/zywienie";
@@ -12,11 +14,14 @@ export function nutritionDayHref(day: string | null, today: string | null): stri
   return day === null || day === today ? NUTRITION_PATH : `${NUTRITION_PATH}?day=${day}`;
 }
 
-/** The link that opens the add-meal form, for the day in `search` (`?day=…`) or for today when there is none. */
+/** The link that opens the add-meal form, for the day in `search` (`?day=…`) or for today when there is none the screen can open. */
 export function mealFocusHref(search: string): string {
-  const day = new URLSearchParams(search).get("day");
-  return day === null ? MEAL_FOCUS_HREF : `${NUTRITION_PATH}?day=${encodeURIComponent(day)}&${MEAL_FOCUS_QUERY}`;
+  const day = linkedDay(new URLSearchParams(search).get("day"));
+  return day === null ? MEAL_FOCUS_HREF : `${NUTRITION_PATH}?day=${day}&${MEAL_FOCUS_QUERY}`;
 }
+
+/** Weight, sleep, resting heart rate and HRV of the day (`WellnessCard`). */
+export const WELLNESS_HREF = "/app/zywienie#wellness";
 
 /** True when the nutrition page was opened with `?focus=meal`; any other value is ignored. */
 export function wantsMealFocus(focus: string | null | undefined): boolean {

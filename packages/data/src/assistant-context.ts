@@ -87,7 +87,6 @@ function planLine(day: PlanDayRow, raceName: string | null): string {
 function raceLine(race: RaceRow): string {
   const parts = [`${race.race_date}: ${race.name}`, `${formatKm(race.distance_m)} km`, `priorytet ${race.priority}`];
   if (race.goal_time_s) parts.push(`cel ${formatDuration(race.goal_time_s)}`);
-  if (race.predicted_time_s) parts.push(`prognoza aplikacji ${formatDuration(race.predicted_time_s)}`);
   return `- ${parts.join(", ")}`;
 }
 

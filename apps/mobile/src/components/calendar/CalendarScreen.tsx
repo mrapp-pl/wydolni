@@ -31,8 +31,7 @@ import { Segmented } from "@/components/ui/Segmented";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
-import { isModuleOn } from "@wydolni/core/app-modules";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { cellLabel, dayLines } from "./calendarText";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -46,7 +45,7 @@ function useMonth(month: string, health: boolean | null, today: string) {
   const [version, setVersion] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshFailed, setRefreshFailed] = useState(false);
-  const strengthOn = isModuleOn(useModules().modules, "strength");
+  const strengthOn = useStrengthOn().on;
   // Reload whenever the tab gets focus again (a meal may have been logged on another tab).
   useFocusEffect(useCallback(() => setVersion((v) => v + 1), []));
   useEffect(() => {
@@ -131,7 +130,7 @@ function CalendarBody() {
         shown.loggedDays === 0
           ? t(weekSummary ? "nutrition.calendar.weekEmpty" : "nutrition.calendar.empty")
           : shown.averageKcal === null
-            ? t("nutrition.calendar.summaryToday")
+            ? t(weekSummary ? "nutrition.calendar.weekSummaryToday" : "nutrition.calendar.summaryToday")
             : t(weekSummary ? "nutrition.calendar.weekSummary" : "nutrition.calendar.summary", { logged: String(shown.loggedDays), onTarget: String(shown.onTargetDays), average: fmt(shown.averageKcal, 0) }),
         shown.partialDays > 0 ? t("nutrition.calendar.partialNote", { count: String(shown.partialDays) }) : "",
         weekSummary && weekSummary.plannedSessions > 0 ? t("nutrition.calendar.weekSessions", { count: String(weekSummary.plannedSessions) }) : "",

@@ -12,7 +12,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseCoachPermissions, type CoachPermission } from "@wydolni/core/coach-hub";
-import { textOf, type BaseRow, type Collection } from "./collection";
+import { inDays, textOf, type BaseRow, type Collection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import type { CollectionBackend } from "./remote";
 import { withRemote } from "./remote";
@@ -91,12 +91,19 @@ export const COACH_READABLE_TABLES = [
 type ReadableTable = (typeof COACH_READABLE_TABLES)[number];
 const isReadable = (name: string): name is ReadableTable => (COACH_READABLE_TABLES as readonly string[]).includes(name);
 
+/** Tables read with a fixed list: only the fields the athlete's card shows (plus the keys the repositories need). */
+const READ_COLUMNS: Partial<Record<ReadableTable, string>> = {
+  races: "id, user_id, name, race_date, distance_m, priority, status, goal_time_s, created_at, updated_at",
+  race_results: "id, user_id, race_id, official_time_s, created_at, updated_at",
+};
+
 const readOnlyError = (table: string) => Promise.reject(new Error(`${table}: read-only for the coach`));
 
 function readOnly<T extends BaseRow>(table: string, inner: Collection<T>): Collection<T> {
   return {
     list: (where) => inner.list(where),
     listIn: (field, values) => inner.listIn(field, values),
+    listBetween: (field, from, to, where) => inner.listBetween(field, from, to, where),
     column: (field) => inner.column(field),
     get: (id) => inner.get(id),
     exportAll: () => inner.exportAll(),
@@ -123,6 +130,7 @@ function linkedProfile<T extends BaseRow>(client: WydolniClient, athleteId: stri
   return {
     list: async (where) => (await read()).filter((row) => !where || where(row)),
     listIn: async (field, values) => (await read()).filter((row) => values.some((v) => v === row[field])),
+    listBetween: async (field, from, to, where) => (await read()).filter((row) => inDays(row, field, from, to) && (where?.(row) ?? true)),
     column: async (field) => (await read()).flatMap((row) => textOf(row[field])),
     get: async (id) => (await read()).find((row) => row.id === id) ?? null,
     exportAll: read,
@@ -162,7 +170,7 @@ export function athleteStore(client: WydolniClient, athleteId: string, options: 
         collection =
           name === "profiles"
             ? linkedProfile<BaseRow>(client, athleteId)
-            : readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000 }));
+            : readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000, columns: READ_COLUMNS[name] }));
         collections.set(name, collection);
       }
       return collection as unknown as Collection<T>;

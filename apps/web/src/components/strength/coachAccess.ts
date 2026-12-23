@@ -1,6 +1,6 @@
 "use client";
 
-import type { StrengthExerciseLog } from "@wydolni/core";
+import type { StrengthExerciseLog } from "@wydolni/core/strength";
 import { createCoachStrengthRepo, listStrengthAthletes, type StrengthAthleteLink } from "@wydolni/data/strength-coach";
 import { browserClient } from "@/lib/supabase/client";
 import type { ExecutionSource } from "./StrengthExecution";
@@ -85,12 +85,6 @@ export async function coachEditorScope(athleteId: string): Promise<EditorScope |
     addAccessory: async (programId, week, line) => must(await repo.addAccessory(programId, week, line)),
   };
   return { source, athleteId };
-}
-
-/** Does the signed-in coach have `strength_write` on this athlete? (false for a read-only link or no link) */
-export async function canEditAthletePlan(athleteId: string): Promise<boolean> {
-  const state = await loadCoachAthletes();
-  return state.kind === "ok" && state.athletes.some((a) => a.athleteId === athleteId && a.canEditPlan);
 }
 
 /**

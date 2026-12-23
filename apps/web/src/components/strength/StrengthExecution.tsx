@@ -1,11 +1,9 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import {
-  countAwaitingReply, executionRows, formatKg, formatLoad, formatPrescription, isNoteUnseen, lighterWeeks, markNotesSeen, tonnageByWeek,
-  weekExecutionSummary, weekStripUnit,
-  type CoachSeenNotes, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog,
-} from "@wydolni/core";
+import { countAwaitingReply, executionRows, isNoteUnseen, lighterWeeks, markNotesSeen, tonnageByWeek, weekExecutionSummary, weekStripUnit, type CoachSeenNotes, type ExecutionRow, type ExecutionTone } from "@wydolni/core/strength-execution";
+import { formatKg, formatLoad, formatPrescription } from "@wydolni/core/strength-notation";
+import type { StrengthProgram, StrengthSetLog } from "@wydolni/core/strength";
 import type { LoadedProgram } from "@wydolni/data/strength";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";

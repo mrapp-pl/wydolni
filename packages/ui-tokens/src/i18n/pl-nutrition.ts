@@ -29,7 +29,7 @@ export const plNutrition = {
   moreHint: "Moje produkty, dane do wyliczeń, eksport",
   waterMore: "Tydzień i cel wody",
   calendar: {
-    title: "Kalendarz żywienia",
+    title: "Kalendarz",
     catchUp: {
       label: "Do uzupełnienia",
       title: "Do uzupełnienia z ostatnich dni",
@@ -49,6 +49,13 @@ export const plNutrition = {
     ofTarget: "cel {value} kcal",
     trained: "dzień z treningiem",
     training: { done: "trening zrobiony", missed: "trening niezrealizowany", planned: "trening zaplanowany" },
+    session: {
+      run: { done: "bieg zrobiony", planned: "bieg w planie", missed: "bieg był w planie" },
+      strength: { done: "siłownia zrobiona", planned: "siłownia w planie", missed: "siłownia była w planie" },
+      other: { done: "inny trening zrobiony", planned: "inny trening w planie", missed: "inny trening był w planie" },
+    },
+    ofDayTarget: "z {value} kcal",
+    kg: "{value} kg",
     weight: "waga {value} kg",
     sleepLogged: "sen zapisany",
     sleepNotLogged: "brak zapisu snu",
@@ -63,7 +70,8 @@ export const plNutrition = {
     emptyAction: "Dodaj posiłek na dziś",
     weekSummary: "Zapisane dni w tygodniu: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
     /** Only today is logged so far: no closed day to average or to compare with the target. */
-    summaryToday: "Na razie zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
+    summaryToday: "W tym miesiącu zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
+    weekSummaryToday: "W tym tygodniu zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
     weekSessions: "Zaplanowane treningi: {count}.",
     keyDay: { met: "dzień kluczowy: węglowodany w zalecanym zakresie", low: "dzień kluczowy: węglowodany poniżej zalecanego zakresu" },
     keyDayMark: { met: "W✓", low: "W↓" },
@@ -91,6 +99,22 @@ export const plNutrition = {
       sleep: { done: "Sen: zapisany", partly: "Sen: częściowo", empty: "Sen: brak" },
     },
     openDay: "Otwórz dziennik dnia",
+    day: {
+      training: "Trening",
+      food: "Jedzenie",
+      body: "Waga i sen",
+      noTraining: "Bez treningu w planie i w dzienniku.",
+      addTraining: "Dodaj trening",
+      openPlan: "Zobacz w planie",
+      weight: "Waga: {value} kg",
+      sleep: "Sen: {h} h {m} min",
+      noBody: "Nie ma jeszcze wpisu z tego dnia.",
+      enter: "Wpisz wagę i sen",
+      edit: "Zmień wagę i sen",
+      sleepField: "Sen (np. 7:30)",
+      hint: "Puste pole usuwa zapisaną wartość.",
+      save: "Zapisz",
+    },
     closeDay: "Zamknij",
     weekRange: "{from} – {to}",
     rampTag: {
@@ -101,6 +125,13 @@ export const plNutrition = {
     },
     status: { onTarget: "w celu", under: "poniżej celu", over: "powyżej celu", open: "dzień w trakcie" },
     legend: { onTarget: "✓ zielony: w celu (±5%)", under: "↓ żółty: poniżej celu", over: "↑ czerwony: powyżej celu", open: "Bez koloru: dzisiaj, dzień w trakcie", partial: "~ przy liczbie kcal: dzień mógł być zapisany tylko częściowo", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany", race: "⚑ start (zapisany w kalendarzu startów)", marks: "Dwa kółka: waga i sen — pełne = zapisane, sam obrys = brak zapisu" },
+    marks: {
+      ring: "Kółko: zjedzone kalorie na tle celu dnia. Szare = brak wpisu, kropkowane = brak celu.",
+      done: "Pełny znak: trening zrobiony",
+      planned: "Sam obrys: trening w planie",
+      body: "Dwie kropki: waga i sen, pełna = zapisane",
+      race: "Start",
+    },
     weekday: { mon: "Pn", tue: "Wt", wed: "Śr", thu: "Cz", fri: "Pt", sat: "So", sun: "Nd" },
   },
   date: {
@@ -145,7 +176,7 @@ export const plNutrition = {
     hintCarbs: "węglowodanów",
     hintProtein: "białka",
     unknown: "brak danych",
-    dismiss: "Ukryj na dziś",
+    dismiss: "Ukryj",
   },
   target: {
     title: "Bilans dnia",
@@ -395,6 +426,13 @@ export const plNutrition = {
     },
     usualChip: "{grams} g",
     usualChipsLabel: "Twoje zwykłe porcje",
+    helpersLabel: "Miary domowe (orientacyjnie)",
+    helper: {
+      teaspoon: "Łyżeczka ok. {grams} g",
+      tablespoon: "Łyżka ok. {grams} g",
+      handful: "Garść ok. {grams} g",
+      glass: "Szklanka ok. {grams} g",
+    },
     usualPortion: "Twoja zwykła porcja: ok. {low}–{high} g (z Twoich zapisanych posiłków).",
     searchHint: "Twoje produkty i produkty podstawowe (owoce, warzywa, kasze, mięso…) od razu; produkty w opakowaniach znajdziesz w Open Food Facts (nazwa albo kod kreskowy).",
     genericResults: "Produkty podstawowe i dania",
@@ -538,6 +576,7 @@ export const plNutrition = {
     note: "Dane z bazy tworzonej przez społeczność — mogą zawierać błędy. Sprawdź z etykietą.",
   },
   foods: {
+    removeConfirm: "Usunąć produkt „{name}”? Zapisane posiłki zostają bez zmian. Przepisy z tym produktem stracą ten składnik.",
     mobile: {
       hint: "Własne produkty z wartościami na 100 g. Pojawią się w wyszukiwarce i w „Jedz ponownie”.",
       add: "Dodaj własny produkt",
@@ -764,7 +803,8 @@ export const plNutrition = {
     added: "Dodano {ml} ml wody",
     reached: "Cel osiągnięty.",
     remaining: "Zostało {ml} ml.",
-    goalHint: "Cel {perKg} ml/kg (zalecane 30–35 ml/kg, u Ciebie {min}–{max} ml). Zmienisz go w danych do wyliczeń.",
+    goalHint: "Cel {perKg} ml/kg (zalecane 30–35 ml/kg, u Ciebie {min}–{max} ml).",
+    goalChange: "Zmienisz go w danych do wyliczeń.",
     strip: {
       title: "Ostatnie 7 dni",
       none: "brak wpisu",
@@ -926,6 +966,7 @@ export const plNutrition = {
   recipes: {
     title: "Przepisy (wartości na porcję)",
     empty: "Brak przepisów.",
+    removeConfirm: "Usunąć przepis „{name}”? Zapisane posiłki zostają bez zmian.",
     add: "Ułóż przepis",
     name: "Nazwa przepisu",
     servings: "Liczba porcji",

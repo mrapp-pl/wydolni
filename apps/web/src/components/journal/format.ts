@@ -49,8 +49,9 @@ export function activityTitle(a: { title: string | null; sport: string }): strin
   return a.title?.trim() || sportLabel(a.sport);
 }
 
+/** Null bez dystansu; zero też (siłownia z zegarka ma w pliku dystans 0), żeby lista nie pokazywała „0,00 km”. */
 export function kmText(distanceM: number | null): string | null {
-  return distanceM === null ? null : formatKm(distanceM);
+  return distanceM === null || distanceM <= 0 ? null : formatKm(distanceM);
 }
 
 export function durationText(seconds: number | null): string | null {

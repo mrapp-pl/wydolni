@@ -2,7 +2,7 @@
 // JSON-LD bez ocen (aggregateRating) — nie zbieramy recenzji. Cena tylko jako darmowa oferta (price "0").
 
 import type { Metadata } from "next";
-import { safeJsonLd } from "@wydolni/core";
+import { safeJsonLd } from "@wydolni/core/json-ld";
 import { resolveSiteUrl } from "@wydolni/core/site";
 import { t } from "@wydolni/ui-tokens/i18n";
 

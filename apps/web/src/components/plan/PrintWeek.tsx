@@ -1,6 +1,6 @@
 import { weekDates } from "@wydolni/core/calendar";
 import { formatKm } from "@wydolni/core/plan-week";
-import { catalogCodeFromId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, planDayHeadline, planDayKm, planDayOwnText, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { dayMonth, durationLabel, dayPaceText, weekdayLong } from "./format";
 import { isRaceDay } from "./PlanDayCard";
@@ -62,6 +62,7 @@ export function PrintWeek({
                   ) : null}
                   <td className="border border-black px-2 py-2">
                     {isRaceDay(r) ? `${t("plan.day.race")}: ${head.text}` : [code, head.catalog?.name ?? head.text].filter(Boolean).join(" — ")}
+                    {planDayOwnText(r) ? <span className="block whitespace-pre-line text-sm">{planDayOwnText(r)}</span> : null}
                   </td>
                   <td className="border border-black px-2 py-2 font-numeric">
                     {km > 0 ? `${formatKm(km)} km` : r.planned_duration_s ? durationLabel(r.planned_duration_s) : "—"}

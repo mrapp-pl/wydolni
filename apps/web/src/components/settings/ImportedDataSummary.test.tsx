@@ -38,10 +38,19 @@ describe("ImportedDataSummary", () => {
     state.activities = [{ source: "fit", created_at: "2026-12-04T10:00:00Z" }];
     const text = await render();
     expect(text).toContain("Garmin (eksport)");
-    expect(text).toContain("Ostatni import: 2026-12-03");
-    expect(text).toContain("noce snu: 1");
+    expect(text).toContain("Ostatni import: 3 grudnia 2026");
+    expect(text).toContain("Noce snu: 1");
     expect(text).toContain("Pliki FIT");
     expect(text).toContain("Treningi: 1");
+    // Zero says nothing about a file with workouts only; it looked like a failed sleep import.
+    expect(text).not.toContain(": 0");
+  });
+  it("a source without any counted entry (only steps) has no date of the last import", async () => {
+    state.wellness = [{ source: "health", created_at: "2026-12-03T10:00:00Z", steps: 8000 }];
+    state.activities = [];
+    const text = await render();
+    expect(text).toContain("Apple Health / Health Connect");
+    expect(text).not.toContain("Ostatni import:");
   });
   it("shows a dismissible hint for a source imported more than 14 days ago", async () => {
     state.wellness = [{ source: "garmin", created_at: "2020-01-01T10:00:00Z", sleep_minutes: 400 }];

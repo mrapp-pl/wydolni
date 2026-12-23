@@ -55,6 +55,8 @@ export interface PlanDayWorkoutInput {
   paces?: PlanPaces | null;
   /** day description, read only for the warm-up ("Rozgrzewka ok. 2 km") and the rest between repetitions ("przerwa 1:30") */
   description?: string | null;
+  /** The day has its own description (e.g. from a coach): intervals from the catalogue could contradict it. Not used with `paces`. */
+  ownText?: boolean;
 }
 
 const step = (intensity: StepIntensity, duration: StepDuration, target: StepTarget = { type: "open" }, name?: string): WorkoutStep => ({
@@ -113,18 +115,18 @@ function fittedSteps(title: string, input: PlanDayWorkoutInput): Workout["steps"
   const reps = repeated ? Number(repeated[1]) : 0;
   const rep = repeated ? number(repeated[2]!) / (repeated[3] === "m" ? 1000 : 1) : 0;
 
-  const strides = /^\d+ km spokojnie \+ /.test(title);
+  const strides = /^\d+(?:,\d+)? km spokojnie \+ /.test(title);
   if (strides && repeated) {
     return [easy(Math.max(1, total - reps * 0.2)), { kind: "repeat", count: reps, steps: [step("active", km(rep), { type: "open" }, "100 m"), step("recovery", km(0.1))] }];
   }
-  if (/^\d+ km spokojnie$/.test(title)) return [step("active", km(total), targetFor(zones.L ? "L" : "E", input, false), title)];
+  if (/^\d+(?:,\d+)? km spokojnie$/.test(title)) return [step("active", km(total), targetFor(zones.L ? "L" : "E", input, false), title)];
 
   const finish = /, ostatnie (\d+(?:,\d+)?) km/.exec(title);
   if (finish) {
     const work = number(finish[1]!);
     return [easy(total - work), step("active", km(work), targetFor(zone, input, true), `${finish[1]} km`)];
   }
-  if (/^\d+ km, w tym /.test(title) && repeated) {
+  if (/^\d+(?:,\d+)? km, w tym /.test(title) && repeated) {
     // 1 km easy after every part; the last of them belongs to the end of the run
     const before = total - reps * (rep + 1);
     const work = step("active", km(rep), targetFor(zone, input, true), `${repeated[2]} ${repeated[3]}`);
@@ -148,8 +150,16 @@ function fittedSteps(title: string, input: PlanDayWorkoutInput): Workout["steps"
   return null;
 }
 
-/** Kroki treningu dla dnia planu; null dla dni bez biegu (odpoczynek, start). */
+/**
+ * Kroki treningu dla dnia planu; null dla dni bez biegu (odpoczynek, start) i dla dnia z własnym opisem, gdy katalog
+ * ma dla tej jednostki rozpiskę z odcinkami (plik mówiłby co innego niż opis).
+ */
 export function workoutFromPlanDay(input: PlanDayWorkoutInput): Workout | null {
+  const workout = catalogWorkout(input);
+  return workout && input.ownText && !input.paces && workoutStepCount(workout) > 1 ? null : workout;
+}
+
+function catalogWorkout(input: PlanDayWorkoutInput): Workout | null {
   const code = input.unitCode;
   const unit = code ? getUnit(code) : undefined;
   const distance = input.distanceKm > 0 ? input.distanceKm : 0;
