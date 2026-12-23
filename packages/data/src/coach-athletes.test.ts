@@ -6,6 +6,7 @@ import { createPlanRepo } from "./plan";
 import { activeBackend } from "./remote";
 import type { WydolniClient } from "./supabase";
 import { createTrendsReader } from "./trends";
+import { createWellnessRepo } from "./wellness";
 
 type Row = Record<string, unknown>;
 type Call = { table: string; op: string; filters: [string, string, unknown][]; payload?: unknown };
@@ -143,6 +144,7 @@ describe("athleteStore", () => {
     await expect(repo.update("p1", { athlete_note: "x" })).rejects.toThrow(/read-only/);
     await expect(repo.remove("p1")).rejects.toThrow(/read-only/);
     await expect(createActivitiesRepo(store).remove("a1")).rejects.toThrow(/read-only/);
+    await expect(createWellnessRepo(store).days.insertMany([])).rejects.toThrow(/read-only/);
     expect(calls.filter((c) => c.op !== "select")).toEqual([]);
     expect((await activeBackend(store))?.consents).toBeUndefined();
   });
