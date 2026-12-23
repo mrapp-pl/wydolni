@@ -7,13 +7,14 @@ import type { PlanDayInput, PlanDayRow } from "@wydolni/data/plan";
 import type { RaceInput, RaceRow } from "@wydolni/data/races";
 import type { Athlete } from "./data";
 
-const db = vi.hoisted(() => ({ days: [] as PlanDayInput[], races: [] as RaceInput[], failOnce: false, planned: [] as PlanDayRow[], range: [] as string[] }));
+const db = vi.hoisted(() => ({ days: [] as PlanDayInput[], races: [] as RaceInput[], failOnce: false, planned: [] as PlanDayRow[], ranges: [] as string[][] }));
 vi.mock("./data", () => ({
   repos: () => ({
     plan: {
       listRange: async () => db.planned,
       replacePlanned: async (from: string, to: string, days: PlanDayInput[]) => {
-        db.range = [from, to];
+        db.ranges.push([from, to]);
+        if (days.length === 0) return { removed: 0, added: 0, coachKept: 0 };
         if (db.failOnce) {
           db.failOnce = false;
           throw new Error("offline");
@@ -87,6 +88,7 @@ describe("GeneratorPanel — plan by level (5 km to half marathon)", () => {
   const open = async (races: RaceRow[], who: Athlete = athlete) => {
     db.days = [];
     db.races = [];
+    db.ranges = [];
     savedFrom = "";
     host = document.createElement("div");
     document.body.append(host);
@@ -124,11 +126,31 @@ describe("GeneratorPanel — plan by level (5 km to half marathon)", () => {
     await type("Kilometry tygodniowo teraz", "50");
     expect(host.textContent).toContain("21 marca");
     await click("Zapisz plan");
-    expect(db.range).toEqual(["2026-11-30", "2027-03-21"]);
+    expect(db.ranges).toEqual([["2026-11-30", "2027-03-07"], ["2027-03-08", "2027-03-21"]]);
     await open([half]);
     await type("Kilometry tygodniowo teraz", "50");
     await click("Zapisz plan");
-    expect(db.range).toEqual(["2026-11-30", "2027-03-07"]);
+    expect(db.ranges).toEqual([["2026-11-30", "2027-03-07"]]);
+  });
+
+  it("another race planned between the new and the old date keeps its days, and the note names both ranges", async () => {
+    db.planned = [{ day: "2027-03-14", race_id: "b1", status: "planned" }, { day: "2027-03-21", race_id: "h1", status: "planned" }] as PlanDayRow[];
+    await open([half]);
+    db.planned = [];
+    await type("Kilometry tygodniowo teraz", "50");
+    expect(host.textContent).toContain("od 30 listopada do 7 marca i usunę od 15 marca do 21 marca, czyli dni do starej daty startu.");
+    await click("Zapisz plan");
+    expect(db.ranges).toEqual([["2026-11-30", "2027-03-07"], ["2027-03-15", "2027-03-21"]]);
+  });
+
+  it("the race was part of a longer plan for a later race: only its old day goes, the days of that plan stay", async () => {
+    db.planned = [{ day: "2027-03-16", race_id: null, status: "planned" }, { day: "2027-03-21", race_id: "h1", status: "planned" }, { day: "2027-04-18", race_id: "c1", status: "planned" }] as PlanDayRow[];
+    await open([half]);
+    db.planned = [];
+    await type("Kilometry tygodniowo teraz", "50");
+    expect(host.textContent).toContain("od 30 listopada do 7 marca i usunę start ze starej daty, 21 marca.");
+    await click("Zapisz plan");
+    expect(db.ranges).toEqual([["2026-11-30", "2027-03-07"], ["2027-03-21", "2027-03-21"]]);
   });
 
   it("a different target gives a different plan", async () => {

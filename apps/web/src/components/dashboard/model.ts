@@ -12,7 +12,7 @@ import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
 import { FOOD_HABIT_DAYS } from "@wydolni/core/today-focus";
-import { isRecapWindow, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
+import { isRecapWindow, SHIELD_EVERY_WEEKS, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, raceTargetS, userTypeFrom } from "@wydolni/data/goals";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
 import { catalogCodeFromId, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
@@ -61,11 +61,12 @@ const HISTORY_WEEKS = 26;
 
 /**
  * Days with a run, for the streak of weeks. The rest of the journal is read only for a streak that fills the weeks
- * already read (a forgiven week may be the first of them); otherwise the tile stopped at the number of weeks read.
+ * already read. The limit is lower by the weeks that earn a shield: an empty week near the start of the half year may be
+ * forgiven by a shield earned in weeks not read yet.
  */
 async function streakDates(recent: string[], from: string, today: string): Promise<string[]> {
   const { weeks, shieldsUsed } = streakSummary(recent, today);
-  if (weeks + shieldsUsed < HISTORY_WEEKS - 1) return recent;
+  if (weeks + shieldsUsed < HISTORY_WEEKS - SHIELD_EVERY_WEEKS) return recent;
   const older = await repos().plan.executed("1970-01-01", addDays(from, -1)).catch(() => []);
   return [...older.map((e) => e.date), ...recent];
 }

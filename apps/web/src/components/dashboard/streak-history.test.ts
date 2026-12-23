@@ -31,6 +31,18 @@ describe("streak of weeks on Today", () => {
     expect(await streak()).toBe("59");
   });
 
+  it.each([
+    [22, true, "59"],
+    [25, true, "59"],
+    [23, true, "59"],
+    [23, false, "58"],
+    [24, true, "59"],
+    [24, false, "58"],
+  ])("a rest week %i weeks ago, run this week: %s", async (rest, thisWeek, weeks) => {
+    await runWeekly(60, thisWeek ? [rest] : [0, rest]);
+    expect(await streak()).toBe(weeks);
+  });
+
   it("a shorter streak stays as it was", async () => {
     await runWeekly(10);
     expect(await streak()).toBe("10");

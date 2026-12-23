@@ -158,6 +158,10 @@ export const plPlan = {
     peak: "Szczyt: {km} km",
     save: "Zapisz plan",
     replaceNote: "Zastąpię dni ze statusem „Plan” od {from} do {to}. Zrobione, zmienione, pominięte i ułożone przez trenera zostają.",
+    /** the race was moved to an earlier date inside a longer plan for another race: only its old day goes */
+    replaceNoteOldDay: "Zastąpię dni ze statusem „Plan” od {from} do {to} i usunę start ze starej daty, {old}. Zrobione, zmienione, pominięte i ułożone przez trenera zostają.",
+    /** the race was moved to an earlier date, and another race is planned between the new date and the old one */
+    replaceNoteTwo: "Zastąpię dni ze statusem „Plan” od {from} do {to} i usunę od {from2} do {to2}, czyli dni do starej daty startu. Zrobione, zmienione, pominięte i ułożone przez trenera zostają.",
     saved: { one: "Zapisano {count} dzień planu.", few: "Zapisano {count} dni planu.", many: "Zapisano {count} dni planu.", other: "Zapisano {count} dnia planu." },
     coachKept: { one: "{count} trening od trenera zostaje bez zmian.", few: "{count} treningi od trenera zostają bez zmian.", many: "{count} treningów od trenera zostaje bez zmian.", other: "{count} treningu od trenera zostaje bez zmian." },
     tooClose: "Start jest za blisko, żeby zbudować blok. Zaplanuj kilka spokojnych tygodni ręcznie.",
