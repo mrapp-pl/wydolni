@@ -166,6 +166,14 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
       this.filters.push([column, (v) => values.includes(v)]);
       return this;
     }
+    gte(column: string, value: string) {
+      this.filters.push([column, (v) => String(v) >= value]);
+      return this;
+    }
+    lte(column: string, value: string) {
+      this.filters.push([column, (v) => String(v) <= value]);
+      return this;
+    }
     order(column: string, opts: { ascending?: boolean } = {}) {
       this.orders.push([column, opts.ascending !== false]);
       return this;

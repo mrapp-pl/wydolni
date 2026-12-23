@@ -32,8 +32,16 @@ export class RowChangedError extends Error {
   }
 }
 
+/** Columns that hold a local day (`day`, `local_date`, …). */
+export type DayColumn<T> = { [K in keyof T]-?: T[K] extends string ? K : never }[keyof T] & string;
+
 export interface Collection<T extends BaseRow> {
   list(where?: (row: T) => boolean): Promise<T[]>;
+  /**
+   * Rows whose day column (`YYYY-MM-DD`) lies in [from, to], both ends included, in the order of `list`. On an account only
+   * these rows are fetched, so a screen that shows a week or a month never downloads the whole history.
+   */
+  listBetween(column: DayColumn<T>, from: string, to: string, where?: (row: T) => boolean): Promise<T[]>;
   get(id: string): Promise<T | null>;
   insert(row: NewRow<T>): Promise<T>;
   /** With `seen`: rejects with `RowChangedError` when the row is not that version any more. */
@@ -70,6 +78,12 @@ function byCreated<T extends BaseRow>(a: T, b: T): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+/** Is the day in `column` within [from, to]? Shared by the device and the account collection. */
+export function inDays<T extends BaseRow>(row: T, column: DayColumn<T>, from: string, to: string): boolean {
+  const day = row[column] as string;
+  return day >= from && day <= to;
+}
+
 /**
  * Kolekcja repozytorium. Bez konta — w urządzeniu; z aktywnym kontem (`store.remote` zwraca backend z tabelą
  * dla tej nazwy) — na koncie. Wybór zapada przy każdej operacji, więc zalogowanie i wylogowanie działa od razu.
@@ -85,6 +99,7 @@ export function localCollection<T extends BaseRow>(
   const target = async (): Promise<Collection<T>> => (await remote.current())?.collection<T>(name) ?? device;
   return {
     list: async (where) => (await target()).list(where),
+    listBetween: async (column, from, to, where) => (await target()).listBetween(column, from, to, where),
     get: async (id) => (await target()).get(id),
     insert: async (row) => (await target()).insert(row),
     update: async (id, patch, seen) => (await target()).update(id, patch, seen),
@@ -135,6 +150,9 @@ export function deviceCollection<T extends BaseRow>(
     async list(where) {
       const rows = await read();
       return (where ? rows.filter(where) : rows).sort(byCreated);
+    },
+    async listBetween(column, from, to, where) {
+      return (await read()).filter((r) => inDays(r, column, from, to) && (where?.(r) ?? true)).sort(byCreated);
     },
     async get(id) {
       return (await read()).find((r) => r.id === id) ?? null;

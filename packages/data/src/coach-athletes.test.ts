@@ -30,6 +30,8 @@ function fakeClient(tables: Record<string, Row[]>, visible: (table: string, row:
         delete: () => { call.op = "delete"; return q; },
         eq: (c: string, v: unknown) => { call.filters.push(["eq", c, v]); return q; },
         in: (c: string, v: unknown[]) => { call.filters.push(["in", c, v]); return q; },
+        gte: (c: string, v: string) => { call.filters.push(["gte", c, v]); return q; },
+        lte: (c: string, v: string) => { call.filters.push(["lte", c, v]); return q; },
         contains: (c: string, v: unknown[]) => { call.filters.push(["cs", c, v]); return q; },
         order: () => q,
         limit: () => q,
@@ -40,7 +42,7 @@ function fakeClient(tables: Record<string, Row[]>, visible: (table: string, row:
           if (error) return Promise.resolve({ data: null, error }).then(f);
           let rows = (tables[table] ?? []).filter((r) => visible(table, r)).filter((r) =>
             call.filters.every(([op, c, v]) =>
-              op === "eq" ? r[c] === v : op === "cs" ? (v as unknown[]).every((x) => (r[c] as unknown[]).includes(x)) : (v as unknown[]).includes(r[c]),
+              op === "eq" ? r[c] === v : op === "gte" ? String(r[c]) >= String(v) : op === "lte" ? String(r[c]) <= String(v) : op === "cs" ? (v as unknown[]).every((x) => (r[c] as unknown[]).includes(x)) : (v as unknown[]).includes(r[c]),
             ),
           );
           if (call.op === "update") rows.forEach((r) => Object.assign(r, call.payload));

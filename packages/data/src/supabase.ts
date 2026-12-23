@@ -8,7 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUnit } from "@wydolni/core/catalog";
 import type { Database } from "@wydolni/db";
-import { RowChangedError, type BaseRow, type Collection } from "./collection";
+import { RowChangedError, inDays, type BaseRow, type Collection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { catalogCodeFromId, catalogUnitId } from "./plan";
 import type { AccountConsents, CollectionBackend, RemoteSource } from "./remote";
@@ -133,7 +133,7 @@ export const isUniqueViolation = (error: unknown) => error instanceof AccountDat
 export interface SupabaseCollectionOptions {
   /** Id konta; bez niego adapter bierze je z bieżącej sesji. */
   userId?: string;
-  /** Jak długo (ms) trzymać wynik pełnego odczytu tabeli; zapis przez tę kolekcję go czyści. Domyślnie 0. */
+  /** Jak długo (ms) trzymać wynik odczytu tabeli albo zakresu dni; zapis przez tę kolekcję go czyści. Domyślnie 0. */
   cacheMs?: number;
   /** Rozmiar strony przy czytaniu całej tabeli (PostgREST oddaje domyślnie do 1000 wierszy). */
   pageSize?: number;
@@ -151,6 +151,16 @@ export function supabaseCollection<T extends BaseRow>(
   const pageSize = options.pageSize ?? 1000;
   const now = options.now ?? Date.now;
   let cache: { at: number; rows: T[] } | null = null;
+  /** Day ranges read lately (also the ones still on their way), so parts of one screen share a request. */
+  let ranges: { at: number; column: string; from: string; to: string; rows: Promise<T[]> }[] = [];
+  const isFresh = (entry: { at: number }) => now() - entry.at < (options.cacheMs ?? 0);
+  /** Counts writes: a read that started before a write must not be kept after it. */
+  let writes = 0;
+  const forget = () => {
+    writes += 1;
+    cache = null;
+    ranges = [];
+  };
 
   async function uid(): Promise<string> {
     if (options.userId) return options.userId;
@@ -184,15 +194,13 @@ export function supabaseCollection<T extends BaseRow>(
     return row as unknown as T;
   }
 
-  async function readAll(): Promise<T[]> {
-    if (cache && now() - cache.at < (options.cacheMs ?? 0)) return cache.rows;
+  /** Own rows page by page, oldest first; with `days` only those of the day range. */
+  async function readPages(days?: { column: string; from: string; to: string }): Promise<T[]> {
     const userId = await uid();
     const rows: T[] = [];
     for (let from = 0; ; from += pageSize) {
-      const { data, error } = await db
-        .from(table)
-        .select("*")
-        .eq(spec.owner, userId)
+      const own = db.from(table).select("*").eq(spec.owner, userId);
+      const { data, error } = await (days ? own.gte(days.column, days.from).lte(days.column, days.to) : own)
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
         .range(from, from + pageSize - 1);
@@ -201,7 +209,27 @@ export function supabaseCollection<T extends BaseRow>(
       for (const raw of page) rows.push(fromDb(raw, userId));
       if (page.length < pageSize) break;
     }
-    cache = { at: now(), rows };
+    return rows;
+  }
+
+  async function readAll(): Promise<T[]> {
+    if (cache && isFresh(cache)) return cache.rows;
+    const before = writes;
+    const rows = await readPages();
+    if (before === writes) cache = { at: now(), rows };
+    return rows;
+  }
+
+  function readDays(column: string, from: string, to: string): Promise<T[]> {
+    ranges = ranges.filter(isFresh);
+    const known = ranges.find((r) => r.column === column && r.from <= from && r.to >= to);
+    if (known) return known.rows;
+    const rows = readPages({ column, from, to });
+    const entry = { at: now(), column, from, to, rows };
+    ranges.push(entry);
+    rows.catch(() => {
+      ranges = ranges.filter((r) => r !== entry); // a failed read is not kept, so "try again" really asks again
+    });
     return rows;
   }
 
@@ -217,6 +245,11 @@ export function supabaseCollection<T extends BaseRow>(
       return where ? rows.filter(where) : rows.slice();
     },
 
+    async listBetween(column, from, to, where) {
+      const rows = cache && isFresh(cache) ? cache.rows : await readDays(column, from, to);
+      return rows.filter((r) => inDays(r, column, from, to) && (where?.(r) ?? true));
+    },
+
     async get(id) {
       const userId = await uid();
       const row = await single(db.from(table).select("*").eq("id", dbId(id, userId)).eq(spec.owner, userId).maybeSingle());
@@ -225,22 +258,24 @@ export function supabaseCollection<T extends BaseRow>(
 
     async insert(row) {
       const userId = await uid();
-      cache = null;
+      forget();
       const values = toDb(row as unknown as Row, userId, true);
       const saved =
         spec.owner === "id"
           ? await single(db.from(table).update(values).eq("id", userId).select("*").single())
           : await single(db.from(table).insert(values).select("*").single());
+      forget(); // again: another part of the screen may have read while the write was on its way
       if (!saved) throw new AccountDataError(table, undefined, "zapis bez wiersza");
       return fromDb(saved, userId);
     },
 
     async update(id, patch, seen) {
       const userId = await uid();
-      cache = null;
+      forget();
       const query = db.from(table).update(toDb(patch as unknown as Row, userId, false)).eq("id", dbId(id, userId)).eq(spec.owner, userId);
       // `updated_at` is set by the database on every update, so the version check and the write are one atomic statement.
       const saved = await single((seen ? query.eq("updated_at", seen.updated_at) : query).select("*").maybeSingle());
+      forget();
       if (!saved && seen) throw new RowChangedError(table);
       if (!saved) throw new Error(`Nie ma rekordu ${id} w kolekcji ${table}`);
       return fromDb(saved, userId);
@@ -250,15 +285,17 @@ export function supabaseCollection<T extends BaseRow>(
       // Profilu nie usuwa się wierszem — tylko razem z kontem (delete_my_account).
       if (spec.owner === "id") return;
       const userId = await uid();
-      cache = null;
+      forget();
       const query = db.from(table).delete().eq("id", dbId(id, userId)).eq(spec.owner, userId);
       if (seen) {
         const { data, error } = await query.eq("updated_at", seen.updated_at).select("id");
+        forget();
         if (error) throw fail(error);
         if (!data || data.length === 0) throw new RowChangedError(table);
         return;
       }
       const { error } = await query;
+      forget();
       if (error) throw fail(error);
     },
 
@@ -267,8 +304,9 @@ export function supabaseCollection<T extends BaseRow>(
     async clear() {
       if (spec.owner === "id") return;
       const userId = await uid();
-      cache = null;
+      forget();
       const { error } = await db.from(table).delete().eq(spec.owner, userId);
+      forget();
       if (error) throw fail(error);
     },
   };

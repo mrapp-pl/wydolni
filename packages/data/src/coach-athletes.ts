@@ -95,6 +95,7 @@ const readOnlyError = (table: string) => Promise.reject(new Error(`${table}: rea
 function readOnly<T extends BaseRow>(table: string, inner: Collection<T>): Collection<T> {
   return {
     list: (where) => inner.list(where),
+    listBetween: (column, from, to, where) => inner.listBetween(column, from, to, where),
     get: (id) => inner.get(id),
     exportAll: () => inner.exportAll(),
     insert: () => readOnlyError(table),

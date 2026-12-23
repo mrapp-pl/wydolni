@@ -21,12 +21,12 @@ export function createWellnessRepo(store: KeyValueStore, options: CollectionOpti
     days,
 
     async getDay(day: string): Promise<WellnessDay | null> {
-      return (await days.list((d) => mine(d) && d.day === day))[0] ?? null;
+      return (await days.listBetween("day", day, day, mine))[0] ?? null;
     },
 
     /** Wpisy z zakresu [from, to] (włącznie), od najstarszego dnia. */
     async range(from: string, to: string): Promise<WellnessDay[]> {
-      const rows = await days.list((d) => mine(d) && d.day >= from && d.day <= to);
+      const rows = await days.listBetween("day", from, to, mine);
       return rows.sort((a, b) => a.day.localeCompare(b.day));
     },
 
