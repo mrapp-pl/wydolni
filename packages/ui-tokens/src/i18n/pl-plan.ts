@@ -281,7 +281,7 @@ export const plPlan = {
       missedDrop: "nie ma dla niego dobrego wolnego dnia, a tydzień może iść dalej bez tego treningu",
       missedEasy: "jeden spokojny bieg mniej niczego nie zmienia",
       plannedMove: "ten dzień wybrano ręcznie",
-      raceKept: "start zostaje — zdecyduj sam, czy biegniesz",
+      raceKept: "start zostaje — zdecyduj, czy biegniesz",
       pauseShift: "plan czeka na Ciebie — wszystko przesuwa się o czas pauzy",
       pauseDrop: "po przesunięciu ten trening wypadłby w dniu startu lub po nim",
       availableDrop: "w tym tygodniu zrobisz mniej treningów, a zostawiamy te najważniejsze — bez nadrabiania",
