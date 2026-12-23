@@ -5,7 +5,7 @@ import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
-import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
+import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
@@ -59,7 +59,8 @@ const TIME_KEYS = { run: "goals.trends.week.timeRun", strength: "goals.trends.we
 
 async function load(today: string, strengthOn: boolean) {
   const weekStart = startOfWeek(today);
-  const [trends, goal, runs, planRows, activities, monthRuns, strength, strengthHistory, strengthWeek] = await Promise.all([
+  const monthFrom = monthWindows(today).previous.start;
+  const [trends, goal, runs, planRows, activities, monthRuns, strength, strengthHistory, strengthMonth, strengthWeek] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
@@ -72,13 +73,24 @@ async function load(today: string, strengthOn: boolean) {
       : Promise.resolve(null),
     // Zapis serii — do obserwacji „ciężka siłownia dzień przed akcentem” (#2102).
     strengthRepo.history(),
+    // Strength line of the month card, only with the module on; a failed read hides the line, not the screen.
+    strengthOn ? strengthLoadIn(store, monthFrom, today).catch(() => null) : Promise.resolve(null),
     // Module sessions of this week for the training-time line; a failed read hides the line, not the screen.
     strengthOn ? strengthLoadIn(store, weekStart, today).catch(() => null) : [],
   ]);
+  const monthLift = strengthMonth
+    ? monthStrength({
+        today,
+        module: strengthMonth,
+        journal: activities
+          .filter((a) => a.local_date >= monthFrom && a.local_date <= today)
+          .map((a) => ({ date: a.local_date, durationS: a.duration_s ?? 0, sport: a.sport })),
+      })
+    : null;
   const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
   const journal = activities.map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 }));
   const weekTime = strengthWeek && weekTimeByKind(journal, strengthWeek, weekStart);
-  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, journal, weekTime, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, journal, weekTime, monthLift, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -247,12 +259,25 @@ function TrendsScreen() {
           </AppText>
         </Card>
       ) : null}
-      {months.length > 0 ? (
+      {months.length > 0 || data.monthLift ? (
         <Card testID="month-deltas">
           <AppText variant="title">{t("goals.trends.month.title")}</AppText>
           {months.map((d) => (
             <AppText key={d.key}>• {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}</AppText>
           ))}
+          {data.monthLift ? (
+            <AppText testID="month-strength">
+              •{" "}
+              {t("goals.trends.month.strength", {
+                sessions: data.monthLift.sessions,
+                prev: data.monthLift.prevSessions,
+                time:
+                  data.monthLift.trainingMinutes >= 60
+                    ? t("goals.trends.month.timeHm", { hours: Math.floor(data.monthLift.trainingMinutes / 60), minutes: data.monthLift.trainingMinutes % 60 })
+                    : t("goals.trends.month.timeM", { minutes: data.monthLift.trainingMinutes }),
+              })}
+            </AppText>
+          ) : null}
           <AppText variant="caption" tone="muted">
             {t("goals.trends.month.note")}
           </AppText>
