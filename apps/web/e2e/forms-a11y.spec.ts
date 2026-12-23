@@ -1,4 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Formularze i klawiatura na stronach z sitemap: nazwy pól i przycisków, cele dotykowe (WCAG 2.2 SC 2.5.8),
 // kolejność Tab, komunikaty błędów i Enter w polu kalkulatora. Bez sieci i bez kont.

@@ -1,20 +1,20 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Food-diary CSV import reads a meal-time column into eaten_at (#2204). Screenshots (light, dark, 390 px) go to
 // test-results/nutrition-csv/ with SHOTS=1.
 const CSV = "Data;Godzina;Posiłek;Nazwa;Kcal\n2026-12-01;7:30;Śniadanie;Owsianka;400\n2026-12-01;13.15;Obiad;Zupa;350\n2026-12-01;;Kolacja;Kanapka;300\n";
 
+/** Gives every consent the screen asks for; each accepted one removes its own button. */
 async function grantConsents(page: Page): Promise<void> {
-  await page.waitForLoadState("networkidle").catch(() => undefined);
-  for (let i = 0; i < 3; i++) {
-    const enable = page.getByRole("button", { name: /Włącz moduł/ }).first();
-    if (!(await enable.isVisible().catch(() => false))) return;
-    const box = page.getByRole("checkbox").first();
-    if (await box.isVisible().catch(() => false)) await box.check();
-    await enable.click();
-    await page.waitForTimeout(500);
+  const enable = page.getByRole("button", { name: /Włącz moduł/ });
+  await expect(enable.first()).toBeVisible();
+  for (let left = await enable.count(); left > 0; left--) {
+    await page.getByRole("checkbox").first().check();
+    await enable.first().click();
+    await expect(enable).toHaveCount(left - 1);
   }
 }
 
