@@ -125,3 +125,32 @@ describe("MealsCard copy undo (#2192)", () => {
     expect(button(host, undoLabel)).toBeUndefined();
   });
 });
+
+describe("saved meal templates", () => {
+  const withTemplate = { ...data, templates: [{ id: "tpl1", name: "Śniadanie", items: [] }] } as unknown as DayData;
+  async function openRemove(removeTemplate: () => Promise<unknown>, onSaved = vi.fn()) {
+    HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) { this.open = true; };
+    HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) { this.open = false; };
+    const host = await mountNode(<AddMealForm data={withTemplate} repos={repoWith({ removeTemplate })} onClose={() => {}} onSaved={onSaved} />);
+    const click = (find: (b: HTMLButtonElement) => boolean) => act(async () => [...host.querySelectorAll("button")].find(find)!.click());
+    await act(async () => host.querySelector<HTMLInputElement>('input[type="radio"][value="templates"]')!.click());
+    await click((b) => b.getAttribute("aria-label") === t("nutrition.add.removeTemplate", { name: "Śniadanie" }));
+    return { host, onSaved, confirm: () => click((b) => b.closest("dialog") !== null && b.textContent === t("common.remove")) };
+  }
+
+  it("removing asks first", async () => {
+    const removeTemplate = vi.fn().mockResolvedValue(undefined);
+    const { onSaved, confirm } = await openRemove(removeTemplate);
+    expect(removeTemplate).not.toHaveBeenCalled();
+    await confirm();
+    expect(removeTemplate).toHaveBeenCalledWith("tpl1");
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it("a failed removal says so", async () => {
+    const { host, onSaved, confirm } = await openRemove(vi.fn().mockRejectedValue(new Error("offline")));
+    await confirm();
+    expect(host.textContent).toContain(t("common.saveError"));
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+});

@@ -81,6 +81,7 @@ describe("shared calendar text keys", () => {
       for (const status of ["onTarget", "under", "over"] as const)
         for (const keyDayCarbs of ["met", "low", null] as const)
           cells.push({ ...base, logged: true, completeness: "partial", targetKcal: 2000, status, training, trained: true, keyDayCarbs, weightKg: 70, sleepLogged: true, plannedTitle: "x", plannedDistanceM: 5000, races, raceWeekCarbs: { raceName: "R", daysBefore: 2, carbsRangeG: { min: 1, max: 2 } } });
+    for (const kind of ["run", "strength", "other"] as const) for (const state of ["done", "planned", "missed"] as const) cells.push({ ...base, training: state, sessions: [{ kind, state }] });
     cells.push({ ...base, races, raceWeekCarbs: { raceName: "R", daysBefore: 1, carbsRangeG: { min: 1, max: 2 } } }, { ...base, logged: true, open: true });
     for (const c of cells) for (const health of [true, false]) {
       expect(cellLabel(c, health)).not.toMatch(/nutrition\./);

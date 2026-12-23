@@ -36,20 +36,26 @@ function wellnessMarks(env: CalendarTextEnv, c: NutritionCalendarCell): string[]
   ];
 }
 
+/** Training of the day in words, one part per kind ("bieg zrobiony", "siłownia w planie"); empty when there is none. */
+export function trainingParts(env: CalendarTextEnv, c: NutritionCalendarCell): string[] {
+  if (c.sessions && c.sessions.length > 0) return c.sessions.map((s) => env.t(`nutrition.calendar.session.${s.kind}.${s.state}`));
+  return c.training ? [env.t(`nutrition.calendar.training.${c.training}`)] : [];
+}
+
 /** One spoken label per cell: date, kcal vs target, status, training (done / planned / missed), weight and sleep marks. */
 export function cellLabel(env: CalendarTextEnv, c: NutritionCalendarCell, health: boolean): string {
   const { t, fmt } = env;
   const date = formatDayLabel(c.date, "weekdayDate");
-  const training = c.training ? t(`nutrition.calendar.training.${c.training}`) : null;
+  const training = trainingParts(env, c);
   const marks = health ? wellnessMarks(env, c) : [];
   const races = raceLines(env, c);
-  if (!c.logged) return [date, t("nutrition.calendar.notLogged"), ...(training ? [training] : []), ...(c.raceWeekCarbs ? [raceWeekCarbsLine(env, c.raceWeekCarbs)] : []), ...races, ...marks].join(". ");
+  if (!c.logged) return [date, t("nutrition.calendar.notLogged"), ...training, ...(c.raceWeekCarbs ? [raceWeekCarbsLine(env, c.raceWeekCarbs)] : []), ...races, ...marks].join(". ");
   const parts = [date, t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) })];
   if (c.targetKcal !== null) parts.push(t("nutrition.calendar.ofTarget", { value: fmt(c.targetKcal, 0) }));
   if (c.open) parts.push(t("nutrition.calendar.status.open"));
   else if (c.status) parts.push(t(`nutrition.calendar.status.${c.status}`));
   if (c.completeness === "partial") parts.push(t("nutrition.calendar.partial"));
-  if (training) parts.push(training);
+  if (training.length > 0) parts.push(...training);
   else if (c.trained) parts.push(t("nutrition.calendar.trained"));
   if (c.keyDayCarbs) parts.push(t(`nutrition.calendar.keyDay.${c.keyDayCarbs}`));
   if (c.raceWeekCarbs) parts.push(raceWeekCarbsLine(env, c.raceWeekCarbs));
@@ -67,7 +73,7 @@ export function dayLines(env: CalendarTextEnv, c: NutritionCalendarCell, health:
     else if (c.status) lines.push(t(`nutrition.calendar.status.${c.status}`));
     if (c.completeness === "partial") lines.push(t("nutrition.calendar.partial"));
   } else lines.push(t("nutrition.calendar.notLogged"));
-  if (c.training) lines.push(t(`nutrition.calendar.training.${c.training}`));
+  lines.push(...trainingParts(env, c));
   const plan = [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x): x is string => x !== null);
   if (plan.length > 0) lines.push(t("nutrition.calendar.plannedSession", { title: plan.join(" · ") }));
   if (c.keyDayCarbs) lines.push(t(`nutrition.calendar.keyDay.${c.keyDayCarbs}`));

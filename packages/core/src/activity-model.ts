@@ -429,6 +429,18 @@ export function warsawLocalTime(iso: string): string {
   return `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
 }
 
+/**
+ * Has the typed wall-clock start (`YYYY-MM-DD`, `HH:MM`) not come yet, neither in Warsaw nor on the user's device? A runner
+ * abroad types the time of their own watch, so a start that has passed on either clock is not a future one.
+ */
+export function startIsLater(date: string, time: string, now: Date = new Date(), deviceOffsetMin: number = -now.getTimezoneOffset()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return false;
+  const iso = now.toISOString();
+  const device = new Date(now.getTime() + deviceOffsetMin * 60_000).toISOString().slice(0, 16);
+  const warsaw = `${warsawLocalDate(iso)}T${warsawLocalTime(iso)}`;
+  return `${date}T${time}` > (device > warsaw ? device : warsaw);
+}
+
 /** Godzina (0–23) w Europe/Warsaw dla chwili; niepoprawna data → null. */
 export function warsawHour(at: Date): number | null {
   const ms = at.getTime();

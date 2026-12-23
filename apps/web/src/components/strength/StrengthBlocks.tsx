@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { StrengthBlock } from "@wydolni/core";
+import type { StrengthBlock } from "@wydolni/core/strength-blocks";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";

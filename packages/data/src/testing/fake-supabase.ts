@@ -1,11 +1,14 @@
 // Atrapa klienta Supabase do testów adaptera: tylko to, czego używa supabase.ts / account-remote.ts
 // (from → select/insert/update/delete → eq/order/range → single/maybeSingle, rpc, auth.getSession/signOut).
 // Naśladuje serwer: id i created_at nadaje „baza”, zapis na cudze konto = 42501, unikalność = 23505.
+// Kolumny jak w migracjach (types.ts jest z nich generowany): zapis nieznanej kolumny = PGRST204, jak w PostgREST.
 // `coach_links` jak w RLS i guard_coach_link_update: widzą obie strony, klient zmienia tylko status na 'revoked';
 // zaproszenia siłowe przez RPC `create_strength_coach_invite` / `accept_strength_coach_invite`, pełne przez
 // `invite_coach` / `invite_athlete` / `accept_invite_as_coach` / `accept_invite_as_athlete` / `coach_invite_details` /
 // `coach_invite_preview` (podgląd także bez sesji). Profil drugiej strony widać przy aktywnym połączeniu.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { isIsoDate } from "@wydolni/core/calendar";
 import { sha256Hex } from "@wydolni/core/sha256";
 import type { WydolniClient } from "../supabase";
@@ -38,6 +41,16 @@ const DEFAULT_UNIQUE: Record<string, string[][]> = {
 const DATE_SHAPED = /^\d{4}-\d{2}-\d{2}$/;
 /** Would PostgreSQL refuse this text as a day? It has no year 0 and no 30 February (error 22008). */
 const refusedDay = (value: unknown): value is string => typeof value === "string" && DATE_SHAPED.test(value) && (value < "0001-01-01" || !isIsoDate(value));
+
+/** Columns of every table and view, read from the generated types (packages/db checks that they match the migrations). */
+export const TABLE_COLUMNS: ReadonlyMap<string, ReadonlySet<string>> = (() => {
+  const source = readFileSync(join(import.meta.dirname, "..", "..", "..", "db", "src", "types.ts"), "utf8");
+  const tables = new Map<string, Set<string>>();
+  for (const [, table, body] of source.matchAll(/^ {6}(\w+): \{\n {8}Row: \{\n([\s\S]*?)^ {8}\}/gm)) {
+    tables.set(table!, new Set([...body!.matchAll(/^ {10}(\w+):/gm)].map((m) => m[1]!)));
+  }
+  return tables;
+})();
 
 /** `max_rows` of the project (supabase/config.toml). */
 const MAX_ROWS = 1000;
@@ -144,7 +157,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
 
   class Query implements PromiseLike<Result> {
     private op: "select" | "insert" | "update" | "delete" | null = null;
-  private payload: Row = {};
+    private payload: Row = {};
     private bulk: Row[] | null = null;
     private returning = false;
     private filters: [string, (value: unknown) => boolean][] = [];
@@ -152,6 +165,8 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     private window: [number, number] | null = null;
     /** A day the database cannot read: the whole statement fails, whatever rows there are. */
     private badDay: string | null = null;
+    /** A written column the table does not have: the API refuses the whole request. */
+    private badColumn: string | null = null;
     private mode: "many" | "single" | "maybe" = "many";
 
     constructor(private readonly table: string) {}
@@ -164,6 +179,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     insert(values: Row | Row[]) {
       this.op = "insert";
       this.checkDays([values].flat().flatMap((row) => Object.values(row)));
+      this.checkColumns([values].flat());
       if (Array.isArray(values)) this.bulk = values;
       else this.payload = values;
       return this;
@@ -171,12 +187,17 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     update(values: Row) {
       this.op = "update";
       this.checkDays(Object.values(values));
+      this.checkColumns([values]);
       this.payload = values;
       return this;
     }
     delete() {
       this.op = "delete";
       return this;
+    }
+    private checkColumns(written: readonly Row[]) {
+      const columns = TABLE_COLUMNS.get(this.table);
+      this.badColumn ??= written.flatMap((row) => Object.keys(row)).find((key) => !columns?.has(key)) ?? null;
     }
     private checkDays(values: readonly unknown[]) {
       this.badDay ??= values.find(refusedDay) ?? null;
@@ -254,12 +275,16 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     private run(): Result {
       if (!userId) return denied("no session");
       if (this.badDay !== null) return { data: null, error: { code: "22008", message: `date/time field value out of range: "${this.badDay}"` } };
+      if (this.badColumn !== null) return { data: null, error: { code: "PGRST204", message: `Could not find the '${this.badColumn}' column of '${this.table}' in the schema cache` } };
       const list = rows(this.table === "linked_profiles" ? "profiles" : this.table);
       if (this.op === "insert") {
         if (failing.delete(this.table)) return { data: null, error: { code: "08006", message: "connection lost" } };
         // One statement: when any row is refused, none of them is saved.
         const added: Row[] = (this.bulk ?? [this.payload]).map((values) => ({ ...values, id: serverId(), created_at: serverTime(), updated_at: serverTime() }));
         if (added.some((row) => row[owner(this.table)] !== userId)) return denied("new row violates row-level security policy");
+        // Like the check of `activity_streams` in the migrations: {user_id}/{activity_id}/…
+        if (this.table === "activity_streams" && added.some((row) => !String(row.storage_path).startsWith(`${row.user_id}/${row.activity_id}/`)))
+          return { data: null, error: { code: "23514", message: "violates check constraint activity_streams_check" } };
         if (added.some((row) => this.violatesUnique(row))) return { data: null, error: { code: "23505", message: "duplicate key" } };
         list.push(...added);
         return this.returning ? this.shape(added.map((row) => ({ ...row }))) : { data: null, error: null };

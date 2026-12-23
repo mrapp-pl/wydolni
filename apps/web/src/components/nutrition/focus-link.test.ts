@@ -27,6 +27,10 @@ describe("the open day stays in the address", () => {
     expect(mealFocusHref("day=2026-12-21&focus=meal")).toBe("/app/zywienie?day=2026-12-21&focus=meal");
   });
 
+  it("a day the screen cannot open does not go into the meal link", () => {
+    for (const day of ["0000-03-15", "2026-02-30", "9999-12-31", "x"]) expect(mealFocusHref(`?day=${day}`)).toBe(MEAL_FOCUS_HREF);
+  });
+
   it("a picked day goes to the address; today has no parameter, so ?day= never holds the screen on an old day", () => {
     expect(nutritionDayHref("2026-12-21", "2026-12-22")).toBe("/app/zywienie?day=2026-12-21");
     expect(nutritionDayHref("2026-12-22", "2026-12-22")).toBe("/app/zywienie");

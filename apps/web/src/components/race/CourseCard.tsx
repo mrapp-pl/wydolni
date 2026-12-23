@@ -17,6 +17,7 @@ import { getStore } from "@/lib/data";
 import { SectionTitle, Stat } from "@/components/plan/ui";
 import { ElevationChart } from "./ElevationChart";
 import { Notice } from "@/components/ui/Notice";
+import { attemptSave } from "@/components/ui/useSave";
 
 const MAX_COURSE_MB = 10;
 
@@ -93,8 +94,10 @@ export function CourseCard({
 
   async function remove() {
     setConfirmingRemove(false);
-    await createRacesRepo(getStore()).setDetails(raceId, { course: undefined, elevationGainM: undefined, elevationLossM: undefined });
-    onChanged();
+    setError(null);
+    const removed = await attemptSave(() => createRacesRepo(getStore()).setDetails(raceId, { course: undefined, elevationGainM: undefined, elevationLossM: undefined }));
+    if (removed) onChanged();
+    else setError(t("common.saveError"));
   }
 
   return (

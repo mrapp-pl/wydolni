@@ -1,6 +1,6 @@
 // Which coach replies the athlete has already seen — kept only in this browser (no server field for it).
 // The rule itself lives in @wydolni/core (strength-reply.ts); this file only reads and writes localStorage.
-import { parseSeenReplies, type SeenReplies } from "@wydolni/core";
+import { parseSeenReplies, type SeenReplies } from "@wydolni/core/strength-reply";
 
 // `wydolni:` prefix: "Usuń wszystkie dane" removes every key with it (packages/data/src/account.ts).
 const KEY = "wydolni:strengthSeenReplies";
