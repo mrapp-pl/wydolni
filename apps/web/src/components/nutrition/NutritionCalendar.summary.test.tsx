@@ -45,14 +45,14 @@ describe("NutritionCalendar summary line", () => {
   it("does not claim an average of 0 kcal when only today is logged", () => {
     facts = new Map([[TODAY, day(1121)]]);
     const shown = text();
-    expect(shown).toContain("Na razie zapisany jest tylko dzisiejszy dzień.");
+    expect(shown).toContain("W tym tygodniu zapisany jest tylko dzisiejszy dzień.");
     expect(shown).not.toContain("średnio 0 kcal");
   });
 
   it("averages the closed days once there are any", () => {
     facts = new Map([["2027-01-01", day(2000)], [TODAY, day(1121)]]);
     const host = text();
-    expect(host).toContain("Na razie zapisany jest"); // the week starts today
+    expect(host).toContain("W tym tygodniu zapisany jest tylko dzisiejszy dzień."); // the week starts today, earlier weeks have entries
     const month = [...document.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find((i) => i.value === "month")!;
     act(() => month.click());
     expect(document.body.textContent).toContain("Zapisane dni: 2, w celu: 1, średnio 2000 kcal na zapisany dzień.");

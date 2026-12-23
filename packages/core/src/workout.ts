@@ -55,6 +55,8 @@ export interface PlanDayWorkoutInput {
   paces?: PlanPaces | null;
   /** day description, read only for the warm-up ("Rozgrzewka ok. 2 km") and the rest between repetitions ("przerwa 1:30") */
   description?: string | null;
+  /** The day has its own description (e.g. from a coach): intervals from the catalogue could contradict it. Not used with `paces`. */
+  ownText?: boolean;
 }
 
 const step = (intensity: StepIntensity, duration: StepDuration, target: StepTarget = { type: "open" }, name?: string): WorkoutStep => ({
@@ -148,8 +150,16 @@ function fittedSteps(title: string, input: PlanDayWorkoutInput): Workout["steps"
   return null;
 }
 
-/** Kroki treningu dla dnia planu; null dla dni bez biegu (odpoczynek, start). */
+/**
+ * Kroki treningu dla dnia planu; null dla dni bez biegu (odpoczynek, start) i dla dnia z własnym opisem, gdy katalog
+ * ma dla tej jednostki rozpiskę z odcinkami (plik mówiłby co innego niż opis).
+ */
 export function workoutFromPlanDay(input: PlanDayWorkoutInput): Workout | null {
+  const workout = catalogWorkout(input);
+  return workout && input.ownText && !input.paces && workoutStepCount(workout) > 1 ? null : workout;
+}
+
+function catalogWorkout(input: PlanDayWorkoutInput): Workout | null {
   const code = input.unitCode;
   const unit = code ? getUnit(code) : undefined;
   const distance = input.distanceKm > 0 ? input.distanceKm : 0;

@@ -131,7 +131,7 @@ export function NutritionCalendar() {
         shown.loggedDays === 0
           ? t(visibleWeek ? "nutrition.calendar.weekEmpty" : "nutrition.calendar.empty")
           : shown.averageKcal === null
-            ? t("nutrition.calendar.summaryToday")
+            ? t(visibleWeek ? "nutrition.calendar.weekSummaryToday" : "nutrition.calendar.summaryToday")
             : t(visibleWeek ? "nutrition.calendar.weekSummary" : "nutrition.calendar.summary", {
               logged: String(shown.loggedDays),
               onTarget: String(shown.onTargetDays),

@@ -12,6 +12,8 @@ import { checkNumber, fmt, fmtSigned, toField } from "@/components/nutrition/for
 import { Badge, SectionTitle, Segmented, Stat } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { SaveError } from "@/components/ui/SaveError";
+import { useSave } from "@/components/ui/useSave";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { goalRepos, type WeightGoalView } from "./model";
@@ -117,6 +119,7 @@ function WeightGoalForm({ data, week, today, current, onSaved, onCancel }: { dat
   const [target, setTarget] = useState(current ? toField(current.row.target_value) : "");
   const [rate, setRate] = useState<number>(current?.row.rate_pct_per_week ?? defaultRatePct("lose"));
   const [error, setError] = useState<string | null>(null);
+  const saving = useSave();
 
   // Waga z trendu liczona przez core (ta sama, od której liczy plan po zapisie).
   const currentKg = energyPicture(data.days, body, today).currentKg!;
@@ -141,20 +144,23 @@ function WeightGoalForm({ data, week, today, current, onSaved, onCancel }: { dat
   async function save(e: FormEvent) {
     e.preventDefault();
     if (targetKg === null || blocks.length > 0) return;
-    try {
-      await goalRepos().goals.saveWeight({
-        direction,
-        startKg: currentKg,
-        targetKg,
-        ratePctPerWeek: effectiveRate,
-        heightCm: body.heightCm,
-        ageYears: body.ageYears,
-        startDate: today,
-      });
-      onSaved();
-    } catch (err) {
-      setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
-    }
+    const saved = await saving.run(async () => {
+      try {
+        await goalRepos().goals.saveWeight({
+          direction,
+          startKg: currentKg,
+          targetKg,
+          ratePctPerWeek: effectiveRate,
+          heightCm: body.heightCm,
+          ageYears: body.ageYears,
+          startDate: today,
+        });
+      } catch (err) {
+        setError(err instanceof GoalValidationError ? err.message : t("goals.simple.saveError"));
+        throw err;
+      }
+    });
+    if (saved) onSaved();
   }
 
   const kgPerWeek = (pct: number) => fmt((pct * currentKg) / 100, 2);
@@ -209,7 +215,7 @@ function WeightGoalForm({ data, week, today, current, onSaved, onCancel }: { dat
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={targetKg === null || blocks.length > 0}>
+        <Button type="submit" disabled={saving.busy || targetKg === null || blocks.length > 0}>
           {t("goals.weight.save")}
         </Button>
         {onCancel ? (
@@ -224,6 +230,7 @@ function WeightGoalForm({ data, week, today, current, onSaved, onCancel }: { dat
 
 export function WeightGoalCard({ view, data, week, today, onChanged }: Props) {
   const [editing, setEditing] = useState(false);
+  const ending = useSave();
   const hasWeight = data.days.some((d) => typeof d.weightKg === "number");
 
   if (!hasWeight || !data.body) {
@@ -266,8 +273,7 @@ export function WeightGoalCard({ view, data, week, today, onChanged }: Props) {
   const limited = plan.target?.limited && plan.target.floor ? t(`goals.weight.limited.${plan.target.floor}` as MessageKey) : null;
 
   async function end() {
-    await goalRepos().goals.setStatus(row.id, "archived");
-    onChanged();
+    if (await ending.run(() => goalRepos().goals.setStatus(row.id, "archived"))) onChanged();
   }
 
   return (
@@ -325,10 +331,11 @@ export function WeightGoalCard({ view, data, week, today, onChanged }: Props) {
         <Button variant="secondary" onClick={() => setEditing(true)}>
           {t("goals.weight.change")}
         </Button>
-        <Button variant="ghost" onClick={end}>
+        <Button variant="ghost" onClick={end} disabled={ending.busy}>
           {t("goals.weight.end")}
         </Button>
       </div>
+      <SaveError show={ending.error} />
     </Card>
   );
 }

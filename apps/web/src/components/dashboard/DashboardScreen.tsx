@@ -25,8 +25,8 @@ import {
   AdherenceCard,
   BreakReturnCard,
   FEELING_HASH,
-  MissedCard,
 } from "@/components/plan/AdaptPanel";
+import { MissedCard } from "@/components/plan/MissedCard";
 import { ADD_WORKOUT_HASH } from "@/components/journal/links";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
@@ -35,8 +35,7 @@ import { FirstPlanCard } from "./FirstPlanCard";
 import { FirstRunCard, readFirstRunDismissed } from "./FirstRunCard";
 import { isFirstRun } from "@wydolni/core/first-run";
 import { runLoadStatus } from "@wydolni/core/training-load";
-import { isModuleOn } from "@wydolni/core/app-modules";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { ReadinessCard } from "./ReadinessCard";
 import { readinessView } from "./readiness-model";
 import { YesterdayNudgeCard } from "./YesterdayNudgeCard";
@@ -162,6 +161,7 @@ export function DashboardScreen() {
   const hiddenTiles = useHiddenTiles();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
   const [breakShown, setBreakShown] = useState(false);
+  const [missedShown, setMissedShown] = useState(false);
   // Pominięcie pierwszego uruchomienia pamiętamy w przeglądarce (nie w bazie).
   const [firstRunSkipped, setFirstRunSkipped] = useState(readFirstRunDismissed);
   // Jedzenie na dziś: ten sam model dnia co ekran „Żywienie” (tylko tryb lifestyle/oba i po zgodzie na dziennik żywienia).
@@ -177,7 +177,7 @@ export function DashboardScreen() {
     nutritionRepos,
     wantFood ? today : null,
     states ? states.health_data.granted : null,
-    isModuleOn(useModules(), "strength"),
+    useStrengthOn(),
   );
 
   if (!data || !today || !states)
@@ -289,10 +289,11 @@ export function DashboardScreen() {
           ) : null}
 
           {showRun && data.hasUpcomingPlan && !breakShown ? (
-            <MissedCard today={today} onApplied={reload} />
+            <MissedCard today={today} notToday={readinessVerdict === "rest" || readinessVerdict === "easy"} onApplied={reload} onVisible={setMissedShown} />
           ) : null}
 
-          {showRun && data.hasUpcomingPlan && !breakShown ? (
+          {/* One proposal at a time: "move this session" and "run less this week" never stand together. */}
+          {showRun && data.hasUpcomingPlan && !breakShown && !missedShown ? (
             <AdherenceCard today={today} onApplied={reload} />
           ) : null}
 

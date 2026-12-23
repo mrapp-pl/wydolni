@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import type { StrengthIcsLabels } from "@wydolni/core/strength-ics";
 import type { PlanDayRow } from "@wydolni/data/plan";
 import { planRangeToIcs } from "@wydolni/data/plan-ics";
@@ -10,7 +9,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { getStore } from "@/lib/data";
 import { downloadBlob } from "@/lib/download";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 
 export const strengthIcsLabels: StrengthIcsLabels = {
   summary: (label, count) => t("strength.calendar.icsSummary", { label, count }),
@@ -23,7 +22,7 @@ export const strengthIcsLabels: StrengthIcsLabels = {
  */
 export function WeekIcsExport({ rows, from, to }: { rows: readonly PlanDayRow[]; from: string; to: string }) {
   const [state, setState] = useState<"idle" | "empty" | "error">("idle");
-  const strengthOn = isModuleOn(useModules(), "strength");
+  const strengthOn = useStrengthOn();
 
   async function download() {
     try {

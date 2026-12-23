@@ -11,10 +11,9 @@ import { resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
 import { store } from "@/lib/data";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -88,7 +87,7 @@ async function loadFoodToday(today: string, strengthOn: boolean): Promise<FoodTo
 export function TodayFoodCard({ today }: { today: string }) {
   const [food, setFood] = useState<FoodToday | null>(null);
   const [version, setVersion] = useState(0);
-  const strengthOn = isModuleOn(useModules().modules, "strength");
+  const strengthOn = useStrengthOn().on;
 
   useEffect(() => {
     let alive = true;

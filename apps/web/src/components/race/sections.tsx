@@ -220,7 +220,7 @@ export function LessonsCard({ lessons }: { lessons: { raceId: string; name: stri
         <ul className="flex flex-col gap-2">
           {lessons.slice(0, 5).map((l) => (
             <li key={l.raceId} className="text-md text-ink">
-              <span className="font-semibold">{l.name}</span> <span className="text-sm text-muted">{l.date}</span>
+              <span className="font-semibold">{l.name}</span> <span className="text-sm text-muted">{dayLabel(l.date)} {l.date.slice(0, 4)}</span>
               <span className="block text-muted">{l.text}</span>
             </li>
           ))}

@@ -4,6 +4,7 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { compareReps } from "@wydolni/core/rep-plan";
 import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
 import { activityToGpx, canExportGpx } from "@wydolni/core/activity-gpx-export";
 import type { ActivityRow, ActivityStreamRow } from "@wydolni/data/activities";
@@ -22,6 +23,8 @@ import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { H1_CLASS } from "@/components/ui/layout";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
+import { rememberMatchDismissed, repSentences, usePlannedReps, usePlanSession } from "./plan-session";
+import { PlanSessionLine } from "./PlanSessionLine";
 import { rememberRemoved } from "./removed-activity";
 import { HrZonesCard } from "./HrZonesCard";
 import { StepTestCard } from "./StepTestCard";
@@ -151,6 +154,8 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
   }, [repo, id, attempt]);
 
   const climbHint = useClimbHint(repo, data?.activity ?? null);
+  const { links, plan, reload: reloadPlan } = usePlanSession(data?.activity ?? null, coachStore);
+  const repPlan = usePlannedReps(plan?.session ?? null, data?.activity?.local_date ?? null, profileRepo);
   const samples = data?.stream?.samples;
   const watchLaps = data?.stream?.laps;
   const analysis = useMemo(() => {
@@ -260,7 +265,12 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
 
   async function remove() {
     const snapshot = { activity: a!, stream: data?.stream ?? null };
-    if (await del.run(() => repo.remove(snapshot.activity.id))) {
+    const removed = await del.run(async () => {
+      await repo.remove(snapshot.activity.id);
+      // The workout is gone either way; a plan that could not be written keeps its tick.
+      await links.release([snapshot.activity]).catch(() => undefined);
+    });
+    if (removed) {
       rememberRemoved(snapshot.activity, snapshot.stream);
       router.push("/app/dziennik");
     }
@@ -271,6 +281,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
   const laps = watchLaps ?? [];
   const intervals = analysis?.intervals ?? null;
   const intervalsTitle = t(intervals?.source === "laps" ? "journal.detail.intervalsWatch" : "journal.detail.intervals");
+  const repFacts = intervals && repPlan ? compareReps(repPlan, intervals) : null;
   const drift = analysis?.drift ?? null;
   const restDrops = intervals?.rests.map((r) => r.hrDrop).filter((v): v is number => v !== null) ?? [];
   const avgDrop = restDrops.length ? restDrops.reduce((x, y) => x + y, 0) / restDrops.length : null;
@@ -281,6 +292,21 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
       <HubHeader
         title={activityTitle(a)}
         lead={`${longDate(a.local_date, a.started_at)} · ${sportLabel(a.sport)} · ${t(`journal.source.${a.source}` as MessageKey)}`}
+      />
+
+      <PlanSessionLine
+        activity={a}
+        plan={plan}
+        readOnly={Boolean(coach)}
+        onLink={async (row) => {
+          const updated = await links.change(a, row);
+          setData((d) => (d ? { ...d, activity: updated } : d));
+          reloadPlan();
+        }}
+        onDismiss={() => {
+          rememberMatchDismissed(a.id);
+          reloadPlan();
+        }}
       />
 
       {coach ? null : (
@@ -366,6 +392,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
             })}
           />
           <div className="flex flex-col gap-1 text-md text-ink">
+            {repFacts ? <p className="font-semibold">{repSentences(repFacts).join(" ")}</p> : null}
             {intervals.spread.avgPaceSPerKm > 0 ? (
               <p>
                 <span className="font-semibold">{t("journal.detail.spreadTitle")}: </span>
@@ -374,7 +401,10 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
                   slow: formatPace(intervals.spread.slowestPaceSPerKm),
                   range: Math.round(intervals.spread.rangeSPerKm),
                 })}{" "}
-                {Math.round(intervals.spread.lastVsFirstSPerKm) < 0
+                {/* One sentence about the last repetition is enough. */}
+                {repFacts?.fastest
+                  ? null
+                  : Math.round(intervals.spread.lastVsFirstSPerKm) < 0
                   ? t("journal.detail.lastVsFirstFaster", { s: -Math.round(intervals.spread.lastVsFirstSPerKm) })
                   : Math.round(intervals.spread.lastVsFirstSPerKm) > 0
                     ? t("journal.detail.lastVsFirstSlower", { s: Math.round(intervals.spread.lastVsFirstSPerKm) })
