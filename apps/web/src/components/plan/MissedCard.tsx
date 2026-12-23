@@ -46,7 +46,7 @@ async function load(today: string): Promise<MissedData> {
   const { plan, races } = repos();
   const monday = startOfWeek(today);
   const [rows, doneDates, executed, raceRows] = await Promise.all([plan.listRange(monday, addDays(today, 14)), plan.runDates(monday, today), plan.executed(monday, today), races.list()]);
-  return { rows, doneDates, busyDates: executed.map((e) => e.date), raceDates: raceRows.map((r) => r.race_date) };
+  return { rows, doneDates, busyDates: executed.map((e) => e.date), raceDates: raceRows.filter((r) => r.status !== "dns").map((r) => r.race_date) };
 }
 
 const dayText = (date: string, today: string) => (date === today ? t("plan.missed.today") : dayLabel(date));
@@ -61,9 +61,19 @@ export function missedText(s: MissedSuggestion, today: string, fromCoach: boolea
 /**
  * A session of this week that passed without an entry: the nearest sensible free day with one tap to move it, or leave
  * it. One question at a time, and every answer settles all earlier sessions. Nothing changes in the plan by itself.
- * `onVisible` lets the panel home keep the other plan proposal back while this one is open.
+ * `notToday`: the same screen advises rest or an easier day, so the card looks for a day from tomorrow. `onVisible` lets the panel home keep the other plan proposal back while this one is open.
  */
-export function MissedCard({ today, onApplied, onVisible }: { today: string; onApplied: () => void; onVisible?: (visible: boolean) => void }) {
+export function MissedCard({
+  today,
+  notToday = false,
+  onApplied,
+  onVisible,
+}: {
+  today: string;
+  notToday?: boolean;
+  onApplied: () => void;
+  onVisible?: (visible: boolean) => void;
+}) {
   const [data, setData] = useState<MissedData | null>(null);
   const [answeredOn, setAnsweredOn] = useState<string | null>(null);
   const [moved, setMoved] = useState<{ before: PlanDayRow; to: string } | null>(null);
@@ -85,7 +95,7 @@ export function MissedCard({ today, onApplied, onVisible }: { today: string; onA
     };
   }, [today, version]);
 
-  const suggestion = data ? missedSuggestion(data.rows.map(toAdaptDay), { ...data, today, answeredOn }) : null;
+  const suggestion = data ? missedSuggestion(data.rows.map(toAdaptDay), { ...data, today, notToday, answeredOn }) : null;
   const row = suggestion ? data?.rows.find((r) => r.id === suggestion.id) : undefined;
   const visible = Boolean(suggestion && row);
 

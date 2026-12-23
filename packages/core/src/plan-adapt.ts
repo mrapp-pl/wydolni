@@ -125,6 +125,8 @@ export interface MissedInput {
   busyDates?: readonly string[];
   /** Starty spoza planu (np. z listy startów); starty będące dniami planu liczą się same. */
   raceDates?: readonly string[];
+  /** Dziś lepiej odpocząć (np. gotowość „odpoczynek” albo „lżej” na tym samym ekranie): szukamy od jutra. */
+  notToday?: boolean;
 }
 
 /** Zasady przenoszenia opuszczonego treningu. */
@@ -146,6 +148,8 @@ export function missedInWeek(plan: readonly AdaptDay[], input: MissedInput): Ada
 /**
  * Szuka dnia dla opuszczonego treningu: wolny, w tym samym tygodniu, `withinDays` od dziś, nie w tygodniu startu i nie
  * wtedy, gdy zrobiłby się z tego zbyt długi ciąg dni treningowych. Ciężki trening nie staje obok innego ciężkiego.
+ * Pominięte treningi od dziś (choroba, ból, odpuszczenie) znaczą, że biegacz odpoczywa: do ostatniego z nich żaden dzień
+ * tygodnia nie jest wolny. Dzisiaj odpada też przy `notToday`.
  * `take` zajmuje dzień, żeby kolejny trening go nie dostał.
  */
 export function missedDayFinder(plan: readonly AdaptDay[], input: MissedInput) {
@@ -164,6 +168,7 @@ export function missedDayFinder(plan: readonly AdaptDay[], input: MissedInput) {
   const past = plan.filter((d) => d.date < today && finished(d));
   const pastHard = new Set(past.filter(isHard).map((d) => d.date));
   const pastRuns = new Set([...past.map((d) => d.date), ...[...ran].filter((d) => d < today)]);
+  const restUntil = plan.reduce((last, d) => (d.status === "skipped" && d.date >= today && d.date <= sunday && d.date > last ? d.date : last), "");
   const races = [...(input.raceDates ?? []), ...plan.filter((d) => d.kind === "race" && d.status !== "skipped").map((d) => d.date)];
   const hardOn = (date: string) => (date < today ? pastHard.has(date) : (occupied.get(date) ?? []).some(isHard) || races.includes(date));
   const runOn = (date: string) => (date < today ? pastRuns.has(date) : occupied.has(date) || ran.has(date) || races.includes(date));
@@ -179,9 +184,9 @@ export function missedDayFinder(plan: readonly AdaptDay[], input: MissedInput) {
     raceWeek: raceNear(today),
     find(d: AdaptDay): string | null {
       const hard = isHard(d);
-      for (let i = 0; i <= R.withinDays; i++) {
+      for (let i = input.notToday ? 1 : 0; i <= R.withinDays; i++) {
         const date = addDays(today, i);
-        if (date > sunday || occupied.has(date) || ran.has(date) || raceNear(date)) continue;
+        if (date > sunday || date <= restUntil || occupied.has(date) || ran.has(date) || raceNear(date)) continue;
         if (hard && (hardOn(addDays(date, -1)) || hardOn(addDays(date, 1)))) continue;
         if (streakWith(date) > R.maxStreakDays) continue;
         return date;

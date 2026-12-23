@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { AdaptDay } from "./plan-adapt";
+import { adaptForFeeling, type AdaptDay } from "./plan-adapt";
 import { plannedMoveChange, plannedMoveOptions, chosenMoveChange, loggedRunDates, missedSentenceKind, missedSuggestion, moveOptions, weekMissed } from "./week-missed";
 
 // 2026-12-07 is a Monday. S1 = interval session (quality), E1 = easy run; check catalog codes used elsewhere.
@@ -205,6 +205,24 @@ describe("missedSuggestion", () => {
     expect(at(days, "2026-12-09", { answeredOn: "2026-12-08" })).toBeNull();
     // Missed on the day of the answer or later: a new question.
     expect(at([...days, day("t", "2026-12-08", "K3")], "2026-12-09", { answeredOn: "2026-12-08" })).toMatchObject({ id: "t" });
+  });
+
+  it.each(["ill", "pain"] as const)("proposes nothing in the days given up for a rest: %s", (feeling) => {
+    // Friday has no session of its own, yet it lies inside the break.
+    const days = [day("q", "2026-12-07", "K3"), ...["2026-12-09", "2026-12-10", "2026-12-12", "2026-12-13"].map((d) => day(d, d, "E1"))];
+    const skipped = new Set(adaptForFeeling(days, { today: "2026-12-09", reason: feeling, days: 5 }).flatMap((c) => (c.action === "skip" ? [c.id] : [])));
+    expect(skipped.size).toBe(4);
+    const after = days.map((d) => (skipped.has(d.id) ? { ...d, status: "skipped" as const } : d));
+    expect(at(after, "2026-12-09")).toMatchObject({ id: "q", toDate: null });
+    expect(at(after, "2026-12-11")).toMatchObject({ id: "q", toDate: null });
+  });
+
+  it("starts from tomorrow when today is for rest, for an easy run too", () => {
+    for (const unit of ["K3", "E1"]) {
+      const days = [day("q", "2026-12-07", unit)];
+      expect(at(days, "2026-12-09")?.toDate).toBe("2026-12-09");
+      expect(at(days, "2026-12-09", { notToday: true })?.toDate).toBe("2026-12-10");
+    }
   });
 
   it("a hard session never lands next to another hard day; an easy run may", () => {

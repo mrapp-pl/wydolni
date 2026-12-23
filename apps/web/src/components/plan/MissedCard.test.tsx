@@ -31,10 +31,10 @@ afterEach(() => {
 });
 
 const settle = () => act(async () => new Promise((r) => setTimeout(r, 20)));
-async function render(onVisible?: (v: boolean) => void) {
+async function render(onVisible?: (v: boolean) => void, notToday = false) {
   const host = document.createElement("div");
   document.body.append(host);
-  await act(async () => createRoot(host).render(<MissedCard today={TODAY} onApplied={() => undefined} onVisible={onVisible} />));
+  await act(async () => createRoot(host).render(<MissedCard today={TODAY} notToday={notToday} onApplied={() => undefined} onVisible={onVisible} />));
   await settle();
   return host;
 }
@@ -65,6 +65,18 @@ describe("MissedCard (#2313)", () => {
     expect(host.textContent).toBe("");
     expect(await day()).toEqual(before);
     expect((await render()).textContent).toBe("");
+  });
+
+  it("proposes a day from tomorrow when the screen advises rest today", async () => {
+    const host = await render(undefined, true);
+    expect(button(host, "Przenieś na dziś")).toBeUndefined();
+    expect(button(host, "Przenieś na czw. 10 grudnia")).toBeDefined();
+  });
+
+  it("a race the runner did not start does not block the move", async () => {
+    const race = await races.add({ name: "Bieg testowy", raceDate: "2026-12-13", distanceKm: 10, priority: "B" });
+    await races.races.update(race.id, { status: "dns" });
+    expect(button(await render(), "Przenieś na dziś")).toBeDefined();
   });
 
   it("says the week can go on when a race is close", async () => {

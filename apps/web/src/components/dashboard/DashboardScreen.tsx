@@ -290,7 +290,7 @@ export function DashboardScreen() {
           ) : null}
 
           {showRun && data.hasUpcomingPlan && !breakShown ? (
-            <MissedCard today={today} onApplied={reload} onVisible={setMissedShown} />
+            <MissedCard today={today} notToday={readinessVerdict === "rest" || readinessVerdict === "easy"} onApplied={reload} onVisible={setMissedShown} />
           ) : null}
 
           {/* One proposal at a time: "move this session" and "run less this week" never stand together. */}
