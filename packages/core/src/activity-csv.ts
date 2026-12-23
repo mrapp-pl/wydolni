@@ -2,6 +2,7 @@
 // Polski Excel: separator „;”, przecinek dziesiętny, BOM UTF-8 (inaczej psuje polskie znaki).
 // Pola tekstowe chronimy przed wstrzyknięciem formuły (=, +, -, @) — notatki to dane od użytkownika.
 
+import { activityClimbPerKm } from "./climb";
 import { formatDuration, formatPace, paceFrom } from "./time";
 
 /** Minimum potrzebne do eksportu (ActivityRow z warstwy danych ma te pola). */
@@ -14,9 +15,14 @@ export interface CsvActivity {
   duration_s: number | null;
   avg_hr: number | null;
   max_hr: number | null;
+  /** średnia kadencja (kroki/min) i moc (W), gdy znane (#2237); stare wywołania bez pól dają puste komórki */
+  avg_cadence?: number | null;
+  avg_power?: number | null;
   elevation_gain_m: number | null;
   rpe: number | null;
   notes: string | null;
+  /** para butów; nazwę daje `ActivitiesCsvOptions.shoeName` (#2247) */
+  shoe_id?: string | null;
   /** źródło wiersza; dane ze Stravy nie trafiają do eksportu (zasada cache ≤ 7 dni) */
   source?: string;
 }
@@ -31,9 +37,13 @@ export const CSV_HEADER = [
   "tempo (min/km)",
   "tętno śr.",
   "tętno maks.",
+  "kadencja (kroki/min)",
+  "moc śr. (W)",
   "przewyższenie (m)",
+  "przewyższenie (m/km)",
   "RPE",
   "notatki",
+  "buty",
 ] as const;
 
 const SEPARATOR = ";";
@@ -52,8 +62,13 @@ export function csvText(value: string | null | undefined): string {
   return /[;"\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
+export interface ActivitiesCsvOptions {
+  /** id pary → nazwa do kolumny „buty”; null = nieznana para (pusta komórka) */
+  shoeName?: (id: string) => string | null;
+}
+
 /** CSV z listą aktywności, od najstarszej do najnowszej. Zwraca tekst z BOM-em na początku. */
-export function activitiesToCsv(rows: readonly CsvActivity[]): string {
+export function activitiesToCsv(rows: readonly CsvActivity[], options: ActivitiesCsvOptions = {}): string {
   const sorted = rows
     .filter((r) => r.source !== "strava")
     .slice()
@@ -73,9 +88,14 @@ export function activitiesToCsv(rows: readonly CsvActivity[]): string {
         pace !== null ? formatPace(pace) : "",
         num(r.avg_hr, 0),
         num(r.max_hr, 0),
+        num(r.avg_cadence, 0),
+        num(r.avg_power, 0),
         num(r.elevation_gain_m, 0),
+        // the number from the run detail (#2229): empty on a treadmill, without recorded height or distance
+        num(activityClimbPerKm(r), 0),
         num(r.rpe, 0),
         csvText(r.notes),
+        csvText(r.shoe_id ? options.shoeName?.(r.shoe_id) : null),
       ].join(SEPARATOR),
     );
   }
