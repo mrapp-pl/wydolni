@@ -37,6 +37,8 @@ type Props = {
   onRemove: (id: string) => void;
   /** The meal removed last and still undoable, or null. */
   removed: { id: string; name: string } | null;
+  /** Name of a meal that could not be deleted and is back on the list, or null. */
+  notRemoved?: string | null;
   onUndoRemove: (id: string) => void;
   /** Goes up by one each time a link, chip or shortcut asks for the add-meal form; 0 = nobody asked. */
   openAdd?: number;
@@ -417,7 +419,7 @@ function QuickTemplates({ templates, onAdd }: { templates: MealTemplate[]; onAdd
   );
 }
 
-export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUndoRemove, openAdd = 0 }: Props) {
+export function MealsCard({ data, model, repos, onSaved, onRemove, removed, notRemoved = null, onUndoRemove, openAdd = 0 }: Props) {
   const [adding, setAdding] = useState(openAdd > 0);
   // Every new request (chip, shortcut, link from Today) opens the form, also after it was closed on this screen.
   const [seenOpenAdd, setSeenOpenAdd] = useState(openAdd);
@@ -615,6 +617,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
       ) : null}
 
       {saveFailed ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
+      {notRemoved !== null ? <Notice tone="bad">{t("nutrition.meals.notRemoved", { name: notRemoved })}</Notice> : null}
 
       {removed ? (
         <p role="status" className="flex flex-wrap items-center gap-3 text-md text-ink">
