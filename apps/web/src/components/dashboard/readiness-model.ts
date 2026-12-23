@@ -11,6 +11,7 @@ import {
   type ReadinessReasonView,
   type ReadinessSignalRow,
   type ReadinessView,
+  trendDaysToWellnessRows,
 } from "@wydolni/core/readiness";
 import { readinessInputsCheck, type ReadinessInputsCheck } from "@wydolni/core/readiness-inputs";
 import { type SignalVsBaseline, signalVsBaseline } from "@wydolni/core/signal-baseline";
@@ -21,16 +22,7 @@ import type { WellnessRow } from "@wydolni/core/wellness";
 export type { ReadinessReasonView, ReadinessSignalRow, ReadinessView };
 
 /** TrendDay (hours, rhr, hrv) -> the row shape core expects. */
-export function toWellnessRows(days: readonly TrendDay[]): WellnessRow[] {
-  return days.map((d) => ({
-    day: d.day,
-    resting_hr: d.rhr ?? null,
-    hrv_ms: d.hrv ?? null,
-    sleep_minutes: typeof d.sleepHours === "number" ? Math.round(d.sleepHours * 60) : null,
-    weight_kg: d.weightKg ?? null,
-    steps: d.steps ?? null,
-  }));
-}
+export const toWellnessRows = trendDaysToWellnessRows;
 
 export function readinessView(days: readonly TrendDay[], today: string, recentLoad?: LoadStatus | null): ReadinessView {
   return coreReadinessView(toWellnessRows(days), today, recentLoad);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./local-day";
-import { readinessHistory, readinessView } from "./readiness";
+import { readinessHistory, readinessView, trendDaysToWellnessRows } from "./readiness";
 import { runLoadStatus } from "./training-load";
 import type { WellnessRow } from "./wellness";
 
@@ -53,6 +53,18 @@ describe("readinessHistory", () => {
     const rows = [...low, { day: TODAY, resting_hr: 60, hrv_ms: 50, sleep_minutes: 470 }];
     const last = readinessHistory(rows, TODAY, 2).at(-1)!.view;
     expect(last.kind === "ready" && last.verdict === "easy").toBe(true);
+  });
+
+  it("counts extra load (strength sessions) like the Today card", () => {
+    const rows = [...baseline(), { day: TODAY, resting_hr: 60, hrv_ms: 60, sleep_minutes: 300 }];
+    const extra = Array.from({ length: 6 }, (_, i) => ({ date: addDays(TODAY, -i), durationS: 5400, rpe: 8, sport: "strength" }));
+    const h = readinessHistory(rows, TODAY, 14, [], extra);
+    expect(h.at(-1)!.view).toEqual(readinessView(rows, TODAY, runLoadStatus([], TODAY, extra)));
+  });
+
+  it("maps trend days to wellness rows (sleep hours to minutes, missing to null)", () => {
+    const [r] = trendDaysToWellnessRows([{ day: TODAY, sleepHours: 7.5 } as never]);
+    expect(r).toMatchObject({ day: TODAY, sleep_minutes: 450, resting_hr: null, hrv_ms: null });
   });
 
   it("zero or negative days gives an empty list", () => {

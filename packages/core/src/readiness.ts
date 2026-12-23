@@ -6,6 +6,7 @@
 import { addDays } from "./calendar";
 import { type RecoveryFlagCode } from "./recovery";
 import { type HrvTrend, hrvTrend } from "./signal-baseline";
+import type { TrendDay } from "./trends";
 import { type LoadActivity, type LoadStatus, runLoadStatus } from "./training-load";
 import { type WellnessRow, personalThresholds, recoveryForDay } from "./wellness";
 
@@ -234,4 +235,16 @@ export function readinessHistory(
     out.push({ day, view: readinessView(upTo, day, runLoadStatus(loadDays, day, extraLoad)) });
   }
   return out;
+}
+
+/** TrendDay (hours, rhr, hrv) -> the row shape the readiness functions expect. Shared by web and phone. */
+export function trendDaysToWellnessRows(days: readonly TrendDay[]): WellnessRow[] {
+  return days.map((d) => ({
+    day: d.day,
+    resting_hr: d.rhr ?? null,
+    hrv_ms: d.hrv ?? null,
+    sleep_minutes: typeof d.sleepHours === "number" ? Math.round(d.sleepHours * 60) : null,
+    weight_kg: d.weightKg ?? null,
+    steps: d.steps ?? null,
+  }));
 }
