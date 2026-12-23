@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { easyShareDrop } from "@wydolni/core/week-easy-share";
 import type { StrengthWeekCount } from "@wydolni/core/strength-weeks";
-import type { WeekLoadRow } from "@wydolni/core/week-load-intake";
+import { todayLocal } from "@wydolni/core/calendar";
+import { weekTableCsv, weekTableCsvName, type WeekLoadRow } from "@wydolni/core/week-load-intake";
 import { loadWeeklyEasyShare } from "@wydolni/data/easy-share";
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -11,6 +12,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { fmt } from "@/components/nutrition/parts";
 import { dayMonth } from "@/components/plan/format";
+import { shareCsvText } from "@/components/settings/exportFile";
+import { ErrorText } from "@/components/ui/ErrorText";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
 
@@ -26,12 +29,15 @@ const signed = (v: number) =>
  */
 export function WeekLoadIntakeCard({
   rows,
+  exportRows = rows,
   today,
   loadedAt,
   strength = null,
   columns = { running: true, nutrition: true },
 }: {
   rows: WeekLoadRow[];
+  /** rows for the CSV file (`weekLoadExportRows`); by default the ones on the screen */
+  exportRows?: WeekLoadRow[];
   today: string;
   /** when the screen data was read: a refresh or a new run counts the easy share again */
   loadedAt: number | null;
@@ -40,6 +46,7 @@ export function WeekLoadIntakeCard({
 }) {
   const { c } = useAppTheme();
   const [open, setOpen] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
   const [easy, setEasy] = useState<readonly (number | null)[] | null>(null);
   const { running, nutrition } = columns;
   useEffect(() => {
@@ -56,6 +63,10 @@ export function WeekLoadIntakeCard({
   const shares = running ? easy : null;
   const drop = shares ? easyShareDrop(shares) : null;
   if (rows.length < 2) return null;
+  async function share() {
+    const result = await shareCsvText(weekTableCsvName(todayLocal()), weekTableCsv(exportRows, strength));
+    setShareFailed(result.kind !== "shared");
+  }
   const dash = t("goals.trends.weekLoad.none");
   return (
     <Card testID="week-load-table">
@@ -125,6 +136,14 @@ export function WeekLoadIntakeCard({
           <AppText variant="caption" tone="muted">
             {t("goals.trends.weekLoad.note")}
           </AppText>
+          {exportRows.length > 0 ? (
+            <Button label={t("goals.trends.weekLoad.share")} variant="secondary" onPress={() => void share()} />
+          ) : (
+            <AppText variant="caption" tone="muted">
+              {t("goals.trends.weekLoad.noFile")}
+            </AppText>
+          )}
+          {shareFailed ? <ErrorText>{t("goals.trends.weekLoad.shareError")}</ErrorText> : null}
         </View>
       ) : null}
     </Card>

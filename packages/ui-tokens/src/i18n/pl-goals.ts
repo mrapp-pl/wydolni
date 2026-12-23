@@ -374,6 +374,10 @@ export const plGoals = {
       legend: "* tydzień niepełny albo z mniej niż 6 dniami zapisanego jedzenia (bieżący tydzień jeszcze trwa). „—”: za mało zapisów (średnia od 3 dni z jedzeniem; waga od pomiarów po obu stronach tygodnia). Trend wagi: zmiana wygładzonej wagi od końca poprzedniego tygodnia.",
       legendPlain: "* bieżący tydzień jeszcze trwa. „—”: za mało zapisów. Trend wagi: zmiana wygładzonej wagi od końca poprzedniego tygodnia.",
       note: "Zestawienie Twoich zapisów obok siebie. Nie mówi, co z czego wynika, i nie jest zaleceniem.",
+      download: "Pobierz tabelę (CSV)",
+      share: "Udostępnij tabelę (CSV)",
+      noFile: "Tej tabeli nie można pobrać: są w niej tylko biegi ze Stravy, a tych nie zapisujemy do pliku.",
+      shareError: "Nie udało się przygotować pliku. Spróbuj ponownie.",
       strengthLegend: "Siłownia: treningi zrobione / zaplanowane na dany tydzień (tylko treningi z datą). Siłownia zapisana w dzienniku w dniu z planu też liczy się jako zrobiona. Trening zaczęty w aplikacji, ale nie skończony, liczy się jako zaplanowany.",
     },
     patterns: {
@@ -419,7 +423,6 @@ export const plGoals = {
       timeOther: "inne {time}",
       strength: "Siłownia: sesje {done} z {planned}",
       strengthSets: " · serie {sets}",
-      strengthSkipped: " · pominięte ćwiczenia {skipped}",
     },
     deltas: {
       title: "Na tle poprzedniego tygodnia",
@@ -436,6 +439,9 @@ export const plGoals = {
       longRunKm: "Najdłuższy bieg: {value} km ({delta} km{pct})",
       kcal: "Średnio kcal: {value} ({delta} kcal{pct})",
       weightKg: "Waga (średnia): {value} kg ({delta} kg{pct})",
+      strength: "Siłownia: sesje {sessions} (poprzedni miesiąc: {prev}). Wszystkie treningi razem: {time}.",
+      timeHm: "{hours} h {minutes} min",
+      timeM: "{minutes} min",
       note: "Dotychczasowe dni tego miesiąca wobec tylu samych dni poprzedniego, tylko tam, gdzie w obu okresach jest dość zapisów.",
     },
     insightsNone: "Za mało danych na zależności — potrzebujemy co najmniej 5 dni w każdej grupie (np. krótszy i dłuższy sen).",

@@ -5,13 +5,13 @@ import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
-import { monthDeltaParams, monthDeltas } from "@wydolni/core/month-deltas";
+import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { observationTextKey, observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
-import { WEEK_LOAD_INTAKE, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { WEEK_LOAD_INTAKE, weekLoadExportRows, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { runnerForm } from "@wydolni/core/runner-form";
 import { deltasForModules, observationAllowed, patternsForModules, trendsCardVisible, weekLoadColumns, type TrendsCard } from "@wydolni/core/trends-modules";
 import { isModuleOn } from "@wydolni/core/app-modules";
@@ -65,7 +65,8 @@ const TIME_KEYS = { run: "goals.trends.week.timeRun", strength: "goals.trends.we
 
 async function load(today: string, strengthOn: boolean) {
   const weekStart = startOfWeek(today);
-  const [trends, goal, runs, planRows, activities, monthRuns, strength, strengthHistory, races, hrZones, strengthWeek] = await Promise.all([
+  const monthFrom = monthWindows(today).previous.start;
+  const [trends, goal, runs, planRows, activities, monthRuns, strength, strengthHistory, races, hrZones, strengthMonth, strengthWeek] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
@@ -81,13 +82,24 @@ async function load(today: string, strengthOn: boolean) {
     // Race days do not count as a long-run jump (#2186).
     planRepos.races.list(),
     currentHrZones(store, today),
+    // Strength line of the month card, only with the module on; a failed read hides the line, not the screen.
+    strengthOn ? strengthLoadIn(store, monthFrom, today).catch(() => null) : Promise.resolve(null),
     // Module sessions of this week for the training-time line; a failed read hides the line, not the screen.
     strengthOn ? strengthLoadIn(store, weekStart, today).catch(() => null) : [],
   ]);
+  const monthLift = strengthMonth
+    ? monthStrength({
+        today,
+        module: strengthMonth,
+        journal: activities
+          .filter((a) => a.local_date >= monthFrom && a.local_date <= today)
+          .map((a) => ({ date: a.local_date, durationS: a.duration_s ?? 0, sport: a.sport })),
+      })
+    : null;
   const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
   const journal = activities.map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 }));
   const weekTime = strengthWeek && weekTimeByKind(journal, strengthWeek, weekStart);
-  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, journal, weekTime, raceDates: races.map((x) => x.race_date), hrZones, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, journal, weekTime, monthLift, raceDates: races.map((x) => x.race_date), hrZones, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -245,7 +257,6 @@ function TrendsScreen() {
             <AppText testID="week-strength">
               {t("goals.trends.week.strength", { done: gymWeek.done, planned: gymWeek.planned })}
               {gymWeek.sets > 0 ? t("goals.trends.week.strengthSets", { sets: gymWeek.sets }) : null}
-              {gymWeek.skipped > 0 ? t("goals.trends.week.strengthSkipped", { skipped: gymWeek.skipped }) : null}
             </AppText>
           ) : null}
           <AppText variant="caption" tone="muted">
@@ -286,15 +297,28 @@ function TrendsScreen() {
             <AppText>{t("goals.trends.weekLoad.line", { km: fmt(loadLine.runKm, 1), minutes: loadLine.runMinutes, kcal: fmt(loadLine.avgKcal, 0), days: loadLine.kcalDays })}</AppText>
           </Card>
         ) : null}
-        <WeekLoadIntakeCard rows={loadRows} today={today} loadedAt={updatedAt} strength={strengthWeeks} columns={{ running: runningOn, nutrition: nutritionOn }} />
+        <WeekLoadIntakeCard rows={loadRows} exportRows={weekLoadExportRows(loadRows, days, data.monthRuns, today)} today={today} loadedAt={updatedAt} strength={strengthWeeks} columns={{ running: runningOn, nutrition: nutritionOn }} />
         <WeekEffortCard rows={data.activities} today={today} />
         <LoadCard rows={data.activities} today={today} />
-        {months.length > 0 ? (
+        {months.length > 0 || data.monthLift ? (
           <Card testID="month-deltas">
             <AppText variant="title">{t("goals.trends.month.title")}</AppText>
             {months.map((d) => (
               <AppText key={d.key}>• {t(`goals.trends.month.${d.key}`, monthDeltaParams(d, fmt))}</AppText>
             ))}
+            {data.monthLift ? (
+              <AppText testID="month-strength">
+                •{" "}
+                {t("goals.trends.month.strength", {
+                  sessions: data.monthLift.sessions,
+                  prev: data.monthLift.prevSessions,
+                  time:
+                    data.monthLift.trainingMinutes >= 60
+                      ? t("goals.trends.month.timeHm", { hours: Math.floor(data.monthLift.trainingMinutes / 60), minutes: data.monthLift.trainingMinutes % 60 })
+                      : t("goals.trends.month.timeM", { minutes: data.monthLift.trainingMinutes }),
+                })}
+              </AppText>
+            ) : null}
             <AppText variant="caption" tone="muted">
               {t("goals.trends.month.note")}
             </AppText>
