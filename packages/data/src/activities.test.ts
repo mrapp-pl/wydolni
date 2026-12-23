@@ -29,6 +29,55 @@ function parsed(startedAt: string): ParsedActivity {
 }
 
 describe("createActivitiesRepo", () => {
+  it("finds the workouts a lost connection left without their samples", async () => {
+    const { repo } = setup();
+    await repo.addManual({ started_at: "2026-11-03T06:00:00Z", local_date: "2026-11-03" });
+    await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const { activity, stream } = await repo.addImported(prepareImport(parsed("2026-11-02T06:00:00.000Z")));
+    expect(await repo.unfinishedImports()).toEqual([]);
+    await repo.streams.remove(stream.id);
+    expect((await repo.unfinishedImports()).map((a) => a.id)).toEqual([activity.id]);
+  });
+
+  it("completes an unfinished import in place, also when repeated, and keeps what the user has added", async () => {
+    const { repo } = setup();
+    const { activity, stream } = await repo.addImported(prepareImport(parsed("2026-11-02T06:00:00.000Z")));
+    await repo.streams.remove(stream.id);
+    await repo.update(activity.id, { title: "Moja nazwa", notes: "wiatr" });
+    const data = { ...prepareImport(parsed("2026-11-02T06:00:02.000Z")), title: "Z pliku", rpe: 6 };
+    await repo.completeImport(activity.id, data);
+    await repo.completeImport(activity.id, data);
+    expect(await repo.list()).toMatchObject([{ id: activity.id, source: activity.source, started_at: data.startedAt, title: "Moja nazwa", notes: "wiatr", rpe: 6 }]);
+    expect(await repo.streams.list()).toHaveLength(1);
+    // removed by the user meanwhile: saved as a new workout
+    await repo.remove(activity.id);
+    expect((await repo.completeImport(activity.id, data)).activity.id).not.toBe(activity.id);
+  });
+
+  it("merges an unfinished import into the whole copy: only blanks are filled", async () => {
+    const { repo } = setup();
+    const { activity: half } = await repo.addImported(prepareImport(parsed("2026-11-02T06:00:00.000Z")));
+    const { activity: whole } = await repo.addImported(prepareImport(parsed("2026-11-02T06:00:02.000Z")));
+    await repo.update(half.id, { title: "Z połówki", notes: "wiatr" });
+    await repo.update(whole.id, { title: "Cały" });
+    await repo.mergeUnfinished(half.id, whole.id);
+    expect(await repo.list()).toMatchObject([{ id: whole.id, title: "Cały", notes: "wiatr" }]);
+    await repo.mergeUnfinished(whole.id, whole.id);
+    expect(await repo.list()).toHaveLength(1);
+  });
+
+  it("a second try after a lost connection replaces only the half-saved copy of that workout", async () => {
+    const { repo } = setup();
+    const long = prepareImport(parsed("2026-11-01T06:00:00.000Z"));
+    const other = { ...long, totals: { ...long.totals, distanceM: 1000 } };
+    const { activity: kept } = await repo.addImported(other);
+    const { activity: half } = await repo.addImported(long);
+    const { activity: saved } = await repo.addImportedAgain(long);
+    expect((await repo.list()).map((a) => a.id).sort()).toEqual([kept.id, saved.id].sort());
+    expect(await repo.getStream(half.id)).toBeNull();
+    expect(await repo.getStream(saved.id)).not.toBeNull();
+  });
+
   it("wpis ręczny z domyślnymi polami i właścicielem lokalnym", async () => {
     const { repo } = setup();
     const a = await repo.addManual({
@@ -49,6 +98,17 @@ describe("createActivitiesRepo", () => {
       avg_hr: null,
     });
     expect(a.id).toBe("id-000");
+  });
+
+  it("getStreams: one read for several activities; one without a stream is missing", async () => {
+    const { repo } = setup();
+    const a = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const b = await repo.addImported(prepareImport(parsed("2026-11-03T06:00:00.000Z")));
+    await repo.addImported(prepareImport(parsed("2026-11-05T06:00:00.000Z")));
+    const found = await repo.getStreams([a.activity.id, b.activity.id, "unknown"]);
+    expect([...found.keys()].sort()).toEqual([a.activity.id, b.activity.id].sort());
+    expect(found.get(b.activity.id)).toEqual(b.stream);
+    expect((await repo.getStreams([])).size).toBe(0);
   });
 
   it("import: aktywność + strumień zredukowany, bez pliku źródłowego", async () => {

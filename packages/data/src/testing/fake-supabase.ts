@@ -34,6 +34,9 @@ const DEFAULT_UNIQUE: Record<string, string[][]> = {
   race_results: [["race_id"]],
 };
 
+/** `max_rows` of the project (supabase/config.toml). */
+const MAX_ROWS = 1000;
+
 export interface FakeSupabase {
   client: WydolniClient;
   tables: Map<string, Row[]>;
@@ -41,6 +44,10 @@ export interface FakeSupabase {
   setUser(userId: string | null): void;
   /** Następny zapis do tabeli zwróci błąd (np. zerwane połączenie w połowie migracji). */
   failNextInsert(table: string): void;
+  /** The next read of the table fails. */
+  failNextRead(table: string): void;
+  /** Every read that reached the "database", with the filtered columns. */
+  reads: { table: string; columns: string[] }[];
   rows(table: string): Row[];
 }
 
@@ -49,6 +56,8 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
   const tables = new Map<string, Row[]>();
   const unique = { ...DEFAULT_UNIQUE, ...options.unique };
   const failing = new Set<string>();
+  const failingReads = new Set<string>();
+  const reads: { table: string; columns: string[] }[] = [];
   const rpcCalls: { fn: string; args: Row }[] = [];
   let seq = 0;
 
@@ -130,7 +139,8 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
 
   class Query implements PromiseLike<Result> {
     private op: "select" | "insert" | "update" | "delete" | null = null;
-    private payload: Row = {};
+  private payload: Row = {};
+    private bulk: Row[] | null = null;
     private returning = false;
     private filters: [string, (value: unknown) => boolean][] = [];
     private orders: [string, boolean][] = [];
@@ -144,9 +154,10 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
       this.op ??= "select";
       return this;
     }
-    insert(values: Row) {
+    insert(values: Row | Row[]) {
       this.op = "insert";
-      this.payload = values;
+      if (Array.isArray(values)) this.bulk = values;
+      else this.payload = values;
       return this;
     }
     update(values: Row) {
@@ -195,7 +206,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
       if (!userId) return false;
       if (this.table === "foods" && row.owner_id === null) return this.op === "select";
       if (this.table === "coach_links") return row.athlete_id === userId || row.coach_id === userId;
-      if (this.table === "profiles" && this.op === "select" && row.id !== userId) return linked(String(row.id));
+      if (this.table === "linked_profiles") return this.op === "select" && linked(String(row.id));
       return row[owner(this.table)] === userId;
     }
 
@@ -218,14 +229,15 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
 
     private run(): Result {
       if (!userId) return denied("no session");
-      const list = rows(this.table);
+      const list = rows(this.table === "linked_profiles" ? "profiles" : this.table);
       if (this.op === "insert") {
         if (failing.delete(this.table)) return { data: null, error: { code: "08006", message: "connection lost" } };
-        const row: Row = { ...this.payload, id: serverId(), created_at: serverTime(), updated_at: serverTime() };
-        if (row[owner(this.table)] !== userId) return denied("new row violates row-level security policy");
-        if (this.violatesUnique(row)) return { data: null, error: { code: "23505", message: "duplicate key" } };
-        list.push(row);
-        return this.shape([{ ...row }]);
+        // One statement: when any row is refused, none of them is saved.
+        const added: Row[] = (this.bulk ?? [this.payload]).map((values) => ({ ...values, id: serverId(), created_at: serverTime(), updated_at: serverTime() }));
+        if (added.some((row) => row[owner(this.table)] !== userId)) return denied("new row violates row-level security policy");
+        if (added.some((row) => this.violatesUnique(row))) return { data: null, error: { code: "23505", message: "duplicate key" } };
+        list.push(...added);
+        return this.returning ? this.shape(added.map((row) => ({ ...row }))) : { data: null, error: null };
       }
       if (this.op === "update" && this.table === "coach_links") {
         const found = list.filter((row) => this.matches(row));
@@ -253,6 +265,8 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         tables.set(this.table, list.filter((row) => !removed.includes(row)));
         return this.returning ? this.shape(removed) : { data: null, error: null };
       }
+      reads.push({ table: this.table, columns: this.filters.map(([column]) => column) });
+      if (failingReads.delete(this.table)) return { data: null, error: { code: "08006", message: "connection lost" } };
       let found = list.filter((row) => this.matches(row));
       for (const [column, asc] of [...this.orders].reverse()) {
         found = found.slice().sort((a, b) => {
@@ -262,6 +276,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         });
       }
       if (this.window) found = found.slice(this.window[0], this.window[1] + 1);
+      found = found.slice(0, MAX_ROWS); // PostgREST cuts a longer answer without an error
       return this.shape(found.map((row) => ({ ...row })));
     }
   }
@@ -472,6 +487,10 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     failNextInsert(table) {
       failing.add(table);
     },
+    failNextRead(table) {
+      failingReads.add(table);
+    },
+    reads,
     rows,
   };
 }

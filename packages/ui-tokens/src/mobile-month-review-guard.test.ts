@@ -13,9 +13,16 @@ describe("mobile Trends month review card", () => {
   });
 
   it("renders the card only when a metric passed the data guards, with the shared copy keys", () => {
-    expect(trends).toMatch(/months\.length > 0 \? \(/);
+    // #2194: with the strength module on, a strength line alone may also show the card.
+    expect(trends).toMatch(/months\.length > 0( \|\| data\.monthLift)?( \|\| best)? \? \(/);
     expect(trends).toContain('t("goals.trends.month.title")');
     expect(trends).toContain("monthDeltaParams(d, fmt)");
     expect(trends).toContain('t("goals.trends.month.note")');
+  });
+
+  it("the strength line comes from the core helper and only with the module on (#2194)", () => {
+    expect(trends).toContain("monthStrength({");
+    expect(trends).toMatch(/strengthOn \? strengthLoadIn\(/);
+    expect(trends).toContain('t("goals.trends.month.strength"');
   });
 });

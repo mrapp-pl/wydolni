@@ -32,14 +32,32 @@ export class RowChangedError extends Error {
   }
 }
 
+/** Text columns a collection can be narrowed by in the database (ids, days). */
+export type FilterField<T> = Extract<{ [K in keyof T]-?: NonNullable<T[K]> extends string ? K : never }[keyof T], string>;
+
 export interface Collection<T extends BaseRow> {
   list(where?: (row: T) => boolean): Promise<T[]>;
+  /**
+   * Rows whose `field` is one of `values`, sorted like `list`. On an account the filter runs in the database, so a big table
+   * (`activity_streams`: tens of kilobytes per row) is never downloaded to find one row. `list(where)` reads it all.
+   */
+  listIn(field: FilterField<T>, values: readonly string[]): Promise<T[]>;
+  /** One text column of every row (e.g. which workouts have samples), without downloading the rows. No promised order. */
+  column(field: FilterField<T>): Promise<string[]>;
   get(id: string): Promise<T | null>;
   insert(row: NewRow<T>): Promise<T>;
+  /**
+   * Many rows of the same shape in as few writes as possible (a history import). Returns nothing on purpose: a bulk
+   * insert does not promise the order of the returned rows, so rows that need their new ids (a workout and its stream)
+   * go through `insert`. Written in parts: after a failure the earlier parts stay.
+   */
+  insertMany(rows: readonly NewRow<T>[]): Promise<void>;
   /** With `seen`: rejects with `RowChangedError` when the row is not that version any more. */
   update(id: string, patch: RowPatch<T>, seen?: WriteGuard): Promise<T>;
   /** With `seen`: as in `update`. */
   remove(id: string, seen?: WriteGuard): Promise<void>;
+  /** Removes every row whose `field` is one of `values`, without reading them first. */
+  removeIn(field: FilterField<T>, values: readonly string[]): Promise<void>;
   /** Wszystkie rekordy kolekcji (eksport danych użytkownika). */
   exportAll(): Promise<T[]>;
   /** Usuwa całą kolekcję (usunięcie konta w trybie lokalnym). */
@@ -65,6 +83,9 @@ export function defaultId(): string {
   });
 }
 
+/** A column value as a list: empty when the row has none. */
+export const textOf = (value: unknown): string[] => (typeof value === "string" ? [value] : []);
+
 function byCreated<T extends BaseRow>(a: T, b: T): number {
   if (a.created_at !== b.created_at) return a.created_at < b.created_at ? -1 : 1;
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
@@ -85,10 +106,14 @@ export function localCollection<T extends BaseRow>(
   const target = async (): Promise<Collection<T>> => (await remote.current())?.collection<T>(name) ?? device;
   return {
     list: async (where) => (await target()).list(where),
+    listIn: async (field, values) => (await target()).listIn(field, values),
+    column: async (field) => (await target()).column(field),
     get: async (id) => (await target()).get(id),
     insert: async (row) => (await target()).insert(row),
+    insertMany: async (rows) => (await target()).insertMany(rows),
     update: async (id, patch, seen) => (await target()).update(id, patch, seen),
     remove: async (id, seen) => (await target()).remove(id, seen),
+    removeIn: async (field, values) => (await target()).removeIn(field, values),
     exportAll: async () => (await target()).exportAll(),
     clear: async () => (await target()).clear(),
   };
@@ -131,19 +156,35 @@ export function deviceCollection<T extends BaseRow>(
     return next;
   }
 
+  const has = (field: FilterField<T>, values: readonly string[]) => {
+    const wanted = new Set<unknown>(values);
+    return (row: T) => wanted.has(row[field]);
+  };
+  const create = (row: NewRow<T>): T => ({ ...row, id: newId(), created_at: now().toISOString(), updated_at: null }) as unknown as T;
+
   return {
     async list(where) {
       const rows = await read();
       return (where ? rows.filter(where) : rows).sort(byCreated);
+    },
+    async listIn(field, values) {
+      return (await read()).filter(has(field, values)).sort(byCreated);
+    },
+    async column(field) {
+      return (await read()).flatMap((row) => textOf(row[field]));
     },
     async get(id) {
       return (await read()).find((r) => r.id === id) ?? null;
     },
     insert(row) {
       return mutate((rows) => {
-        const created = { ...row, id: newId(), created_at: now().toISOString(), updated_at: null } as unknown as T;
+        const created = create(row);
         return { rows: [...rows, created], result: created };
       });
+    },
+    async insertMany(added) {
+      if (added.length === 0) return;
+      await mutate((rows) => ({ rows: [...rows, ...added.map(create)], result: undefined }));
     },
     update(id, patch, seen) {
       return mutate((rows) => {
@@ -161,6 +202,11 @@ export function deviceCollection<T extends BaseRow>(
         assertSeen(rows.find((r) => r.id === id), seen);
         return { rows: rows.filter((r) => r.id !== id), result: undefined };
       });
+    },
+    async removeIn(field, values) {
+      if (values.length === 0) return;
+      const gone = has(field, values);
+      await mutate((rows) => ({ rows: rows.filter((r) => !gone(r)), result: undefined }));
     },
     async exportAll() {
       return (await read()).sort(byCreated);

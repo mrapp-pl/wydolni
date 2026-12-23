@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { classifyFitbitFile } from "@wydolni/core/fitbit-takeout";
-import { previewFitbitTexts, type HealthImportPreview } from "@wydolni/core/health-import-preview";
+import { previewFitbitTexts, wellnessValuesFromRow, type HealthImportPreview } from "@wydolni/core/health-import-preview";
 import { readZipEntries } from "@wydolni/data/xlsx-import";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -88,14 +88,8 @@ export function FitbitImportCard() {
   async function confirm(preview: HealthImportPreview) {
     setState({ kind: "saving" });
     try {
-      for (const row of preview.rows) {
-        const values: Parameters<typeof repo.saveDay>[1] = {};
-        if (row.sleep_minutes != null) values.sleep_minutes = row.sleep_minutes;
-        if (row.resting_hr != null) values.resting_hr = row.resting_hr;
-        if (row.weight_kg != null) values.weight_kg = row.weight_kg;
-        // 'health' is the existing data_source value for user-supplied health files (no schema change).
-        await repo.saveDay(row.day, values, "health");
-      }
+      // Everything the preview shows is saved (#2248). 'health' is the existing data_source value for user-supplied health files (no schema change).
+      await repo.saveDays(preview.rows.map((row) => ({ day: row.day, values: wellnessValuesFromRow(row) })), "health");
       setState({ kind: "saved", days: preview.days });
     } catch {
       setState({ kind: "error", message: t("settings.connections.garminImport.saveError") });
@@ -153,11 +147,6 @@ export function FitbitImportCard() {
               <ImportPreview
                 preview={state.preview}
                 unrecognized={state.unrecognized}
-                fieldsLine={t(`${P}.fields`, {
-                  sleep: state.preview.fieldCounts.sleep_minutes,
-                  rhr: state.preview.fieldCounts.resting_hr,
-                  weight: state.preview.fieldCounts.weight_kg,
-                })}
                 onConfirm={() => void confirm(state.preview)}
                 onCancel={() => setState({ kind: "idle" })}
               />

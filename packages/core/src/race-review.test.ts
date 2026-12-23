@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Split } from "./activity-analysis";
 import { calibratePredictions } from "./predict";
 import { pacingPlan } from "./race-plan";
-import { raceReview } from "./race-review";
+import { raceFacts, raceReview } from "./race-review";
 
 /** Splity km po km z listy temp (s/km); opcjonalnie ostatni niepełny. */
 function splitsFrom(paces: number[], lastKm = 1): Split[] {
@@ -13,6 +13,28 @@ function splitsFrom(paces: number[], lastKm = 1): Split[] {
 }
 const flat = (n: number, pace: number) => Array.from({ length: n }, () => pace);
 const plan10 = (targetS = 3000) => pacingPlan({ distanceKm: 10, targetS })!;
+
+describe("raceFacts — start bez czasu docelowego", () => {
+  it("te same połówki i załamanie co w raporcie z planem, bez zdań o planie", () => {
+    const splits = splitsFrom([...flat(7, 300), 330, 340, 350]);
+    const facts = raceFacts({ splits, distanceKm: 10 })!;
+    const review = raceReview({ splits, plan: plan10() })!;
+    expect(facts.halves).toEqual(review.halves);
+    expect(facts.breakpointKm).toBe(8);
+    expect(facts.actualS).toBe(3120);
+    expect(facts.summary).toEqual(review.summary.slice(0, 2));
+    expect(facts.summary.join(" ")).not.toContain("plan");
+  });
+
+  it("null: Strava, brak splitów, zły czas splitu, dystans inny o ponad 3%", () => {
+    const splits = splitsFrom(flat(10, 300));
+    expect(raceFacts({ splits, distanceKm: 10, source: "strava" })).toBeNull();
+    expect(raceFacts({ splits: [], distanceKm: 10 })).toBeNull();
+    expect(raceFacts({ splits: [{ ...splits[0]!, durationS: 0 }], distanceKm: 1 })).toBeNull();
+    expect(raceFacts({ splits, distanceKm: 10.5 })).toBeNull();
+    expect(raceFacts({ splits, distanceKm: 0 })).toBeNull();
+  });
+});
 
 describe("raceReview", () => {
   it("równe tempo = równe połówki, bez załamania, meta zgodnie z planem", () => {

@@ -4,7 +4,7 @@
 import { getUnit, type Level } from "@wydolni/core/catalog";
 import type { AdaptChange } from "@wydolni/core/plan-adapt";
 import type { PlanDayEntry } from "@wydolni/core/meals";
-import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm } from "@wydolni/core/plan-week";
+import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm, isFittedDay } from "@wydolni/core/plan-week";
 import type { HrZone } from "@wydolni/core/zones";
 import { readWorkoutAmount, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
 import type { Tables } from "@wydolni/db";
@@ -195,6 +195,12 @@ export interface ExecutedRun {
   /** RPE 1–10 and catalog unit code of the logged run (for the easy-run effort observation) */
   rpe?: number | null;
   unitCode?: string | null;
+  /** `treadmill` and `trail_run` are left out where pace against heart rate is compared */
+  sport?: string;
+  /** average heart rate of the run, bpm (for the aerobic efficiency trend) */
+  avgHr?: number | null;
+  /** average cadence, steps per minute (for the easy-run cadence trend) */
+  avgCadence?: number | null;
 }
 
 const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
@@ -308,7 +314,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
         (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && RUN_SPORTS.has(a.sport),
       );
       return rows
-        .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null, rpe: a.rpe ?? null, unitCode: a.catalog_unit_code ?? null }))
+        .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null, rpe: a.rpe ?? null, unitCode: a.catalog_unit_code ?? null, sport: a.sport, avgHr: a.avg_hr ?? null, avgCadence: a.avg_cadence ?? null }))
         .sort((a, b) => a.date.localeCompare(b.date));
     },
 
@@ -335,10 +341,11 @@ export interface PlanDayHeadline {
 /**
  * Nagłówek karty dnia planu (web i mobile, także „Dziś”). Nie zestawia obok siebie skalowanego tytułu i nazwy
  * z katalogu („D1 11 km spokojnie” + „Wybieganie 16–18 km”): główny tekst to rozpiska na dziś, a nazwa katalogu
- * idzie do etykiety. Dzień dodany ręcznie (tytuł = nazwa jednostki) dostaje jako tekst same km.
+ * idzie do etykiety. Dzień z planu dopasowanego do poziomu ma własną rozpiskę, więc nazwy z katalogu („22 km z 8 km
+ * @THM” przy 17 km z 3×2 km) nie pokazujemy wcale. Dzień dodany ręcznie (tytuł = nazwa jednostki) dostaje jako tekst same km.
  */
 export function planDayHeadline(
-  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m">,
+  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & { intensity?: string | null },
   raceName?: string | null,
 ): PlanDayHeadline {
   const km = planDayKm(row);
@@ -350,7 +357,7 @@ export function planDayHeadline(
   const title = row.title?.trim() || null;
   const scaled = title !== null && title !== unit?.name;
   const text = scaled ? title : km > 0 ? kmText : (unit?.name ?? code ?? "");
-  const catalog = code ? { code, name: unit && unit.name !== text ? unit.name : null, slug: code.toLowerCase() } : null;
+  const catalog = code ? { code, name: unit && unit.name !== text && !isFittedDay(row.intensity) ? unit.name : null, slug: code.toLowerCase() } : null;
   return { ...withKm(text), catalog };
 }
 
@@ -359,7 +366,7 @@ export function planDayHeadline(
  * text yet, and the catalog name when the text is only the km ("10 km · Bieg spokojny").
  */
 export function planDayLine(
-  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m">,
+  row: Pick<PlanDayRow, "race_id" | "catalog_unit_id" | "title" | "planned_distance_m"> & { intensity?: string | null },
   raceName?: string | null,
 ): string {
   const head = planDayHeadline(row, raceName);

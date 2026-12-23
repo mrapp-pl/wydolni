@@ -4,7 +4,7 @@
 import { addDays, weekDates } from "@wydolni/core/calendar";
 import { type EatingWindow, eatingWindow } from "@wydolni/core/eating-window";
 import { isOpenDay, localDay } from "@wydolni/core/local-day";
-import { type FuelDayInput, type FuelRow, fuelCheck, fuelRows, fuelTargetFromMacros } from "@wydolni/core/fuel-check";
+import { type FuelDayInput, type FuelRow, type StrengthFuelRow, fuelCheck, fuelRows, fuelTargetFromMacros, strengthFuelRows } from "@wydolni/core/fuel-check";
 import { mealTotals } from "@wydolni/core/meals";
 import { isLongOrHardSession } from "@wydolni/core/recovery-meal";
 import { type CarbsPerKgByDayType, type LoggingCoverageLine, carbsPerKgByDayType, type NutritionWeekDay, type WeeklyNutritionSummary, dayTypeIntake, loggingCoverageLine, summaryPending, proteinSpreadObservation, runRestIntake, type RunRestIntake, weekendPattern, weeklyNutritionSummary } from "@wydolni/core/nutrition-week";
@@ -45,6 +45,8 @@ export interface WeekSummaryResult {
   water: WaterWeekSummary | null;
   /** hard days with logged food, checked against the day target (empty = nothing to show) */
   fuel: FuelRow[];
+  /** strength days without a hard run, protein only; always empty unless asked for (`options.strength`) */
+  strengthFuel: StrengthFuelRow[];
   logged: number;
   total: number;
   /** how many more logged days of this week the summary needs; 0 once it is shown */
@@ -100,6 +102,9 @@ export async function loadWeekSummary(
   const longRunDates: string[] = [];
   const days: NutritionWeekDay[] = dates.map((date, i) => {
     const meals = mealsByDay[i] ?? [];
+    const strength = strengthMinutes(date, activities);
+    // Done strength sessions only: from the module, or logged in the journal (a watch import, with or without a duration).
+    const strengthDone = options.strength === true && (strength.source === "logged" || (activities ?? []).some((a) => a.sport === "strength" && a.local_date === date));
     const resolved = resolveNutritionDay({
       day: date,
       settings: data.settings,
@@ -111,7 +116,7 @@ export async function loadWeekSummary(
       goalKcalChange: goalChangeOn(goal, date),
       goalFrom: goal?.from ?? null,
       week: data.week,
-      strength: strengthMinutes(date, activities), // same target as the day card (#2103)
+      strength, // same target as the day card (#2103)
     });
     if (resolved.waterTargetMl > 0) waterTargetMl = resolved.waterTargetMl;
     if (resolved.kind === "long") longRunDates.push(date);
@@ -123,6 +128,7 @@ export async function loadWeekSummary(
         kind: resolved.kind,
         logged: meals.length > 0 && !isOpenDay(date, today) ? { kcal: eaten.kcal, carbsG: eaten.carbsG, proteinG: eaten.proteinG } : null,
         target: fuelTargetFromMacros(resolved.target.macros),
+        strength: strengthDone,
       });
     }
     return {
@@ -179,5 +185,6 @@ export async function loadWeekSummary(
     : [];
   const water = waterWeekSummary({ dates, water: waterRows, targetMl: waterTargetMl, longRunDates });
   const pending = summaryPending(days.filter((d) => d.logged).length, days.filter((d) => d.logged && d.open !== true).length);
-  return { week: from, value, observations, water, fuel: fuelRows(fuelCheck(fuelInputs)), logged: days.filter((d) => d.logged).length, total: days.length, missing: value === null && pending.kind === "more" ? pending.n : 0, summaryTomorrow: pending.kind === "tomorrow", coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, carbsByDayType: carbsPerKgByDayType(days, weightKg), eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
+  const fuelWeek = fuelCheck(fuelInputs);
+  return { week: from, value, observations, water, fuel: fuelRows(fuelWeek), strengthFuel: strengthFuelRows(fuelWeek), logged: days.filter((d) => d.logged).length, total: days.length, missing: value === null && pending.kind === "more" ? pending.n : 0, summaryTomorrow: pending.kind === "tomorrow", coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, carbsByDayType: carbsPerKgByDayType(days, weightKg), eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };
 }

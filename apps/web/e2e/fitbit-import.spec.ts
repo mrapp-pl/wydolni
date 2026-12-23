@@ -26,7 +26,7 @@ for (const scheme of ["light", "dark"] as const) {
       { name: "weight-2026-12-01.json", mimeType: "application/json", buffer: Buffer.from(weight) },
       { name: "steps-2026-12-01.json", mimeType: "application/json", buffer: Buffer.from("[]") },
     ]);
-    await expect(card.getByText("Sen: 1 · tętno spoczynkowe: 1 · waga: 1 (liczba dni)")).toBeVisible();
+    await expect(card.getByText("Dni z danymi — waga: 1 · sen: 1 · tętno spoczynkowe: 1.")).toBeVisible();
     await expect(card.getByText(/steps-2026-12-01\.json/)).toBeVisible();
     if (process.env.SHOTS === "1") {
       const dir = join(process.cwd(), "test-results", "fitbit");
@@ -51,5 +51,5 @@ test("fitbit takeout import: a Takeout ZIP is read without unzipping", async ({ 
   ]);
   await page.goto("/app/polaczenia");
   await page.getByTestId("fitbit-file-input").setInputFiles({ name: "takeout-20261215.zip", mimeType: "application/zip", buffer: Buffer.from(zip) });
-  await expect(page.getByText("Sen: 1 · tętno spoczynkowe: 1 · waga: 0 (liczba dni)")).toBeVisible();
+  await expect(page.getByText("Dni z danymi — sen: 1 · tętno spoczynkowe: 1.")).toBeVisible();
 });

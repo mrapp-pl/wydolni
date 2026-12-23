@@ -130,3 +130,18 @@ describe("monthStrength (#2194)", () => {
     expect(monthStrength({ today, module: [mod("2026-12-02", 0)], journal: [jr("2026-12-02", Number.NaN, "strength")] })).toBeNull();
   });
 });
+
+describe("open day", () => {
+  it("today's half-logged calories do not lower the month's average", () => {
+    const today = "2026-12-23";
+    const days = Array.from({ length: 60 }, (_, i) => ({ day: addDays(today, -i), intakeKcal: i === 0 ? 400 : 2400 }));
+    expect(monthDeltas({ days, runs: [], today }).find((d) => d.key === "kcal")).toMatchObject({ current: 2400, diff: 0 });
+  });
+});
+
+describe("rounding", () => {
+  it("shows the same month total as the year screen when the sum ends in 5", () => {
+    const runs = [...Array.from({ length: 10 }, (_, i) => run(addDays("2026-11-01", i), 10)), ...[12.1, 20.7, 20.35, 10.4, 8.35, 8.35].map((km, i) => run(addDays("2026-12-01", i), km))];
+    expect(monthDeltas({ days: [], runs, today: "2026-12-20" }).find((d) => d.key === "runKm")!.current).toBe(80.3);
+  });
+});

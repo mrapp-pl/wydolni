@@ -3,14 +3,16 @@
 import { useState } from "react";
 import { isIsoDate, todayLocal } from "@wydolni/core/calendar";
 import { checkRaceSpacing } from "@wydolni/core/generator";
-import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
+import { raceGoalGap } from "@wydolni/core/goals";
+import { formatKm } from "@wydolni/core/plan-week";
 import { splits } from "@wydolni/core/activity-analysis";
-import { pacingPlan, proposeZonesFromRace, resultVsPrediction, type RacePredictionResult } from "@wydolni/core/race-plan";
+import { pacingPlan, proposeZonesFromRace } from "@wydolni/core/race-plan";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
+import { createGoalsRepo, raceGoalS, raceTargetS, type GoalRow } from "@wydolni/data/goals";
 import { readPaceZones } from "@wydolni/data/profile";
 import { raceKm, readPacing, type RacePriority, type RaceResultRow, type RaceRow } from "@wydolni/data/races";
-import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -19,19 +21,18 @@ import { Field } from "@/components/ui/Field";
 import { ErrorSummary, useFocusFirstError } from "@/components/ui/FormErrors";
 import { downloadCalendar } from "@/components/race/ical";
 import { useSave } from "@/components/ui/useSave";
+import { CsvDownloadButton } from "@/components/ui/CsvDownloadButton";
 import { getStore } from "@/lib/data";
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
 import { dayLabel, parseDecimal, parseIntOrNull, parseTime } from "./format";
 import {
   DISTANCE_CHOICES,
   type DistanceChoice,
-  type History,
-  athleteBasis,
-  calibrationOf,
+  countdownText,
   daysTo,
   distanceChoice,
-  predictionFor,
 } from "./race-logic";
+import { GoalsTargetNote } from "./GoalsTargetNote";
 import { Badge, Checkbox, Loading, SectionTitle, Select } from "./ui";
 import { blockLink } from "./GeneratorPanel";
 import { SeasonCard } from "./SeasonCard";
@@ -41,13 +42,14 @@ interface RacesData {
   athlete: Athlete;
   races: RaceRow[];
   results: RaceResultRow[];
-  history: History;
+  /** aktywne cele — czas na start mógł zostać wpisany w Celach */
+  goals: GoalRow[];
 }
 
 async function loadRaces(today: string): Promise<RacesData> {
   const r = repos().races;
-  const [athlete, races, results, history] = await Promise.all([loadAthlete(today), r.list(), r.allResults(), r.calibrationHistory()]);
-  return { athlete, races, results, history };
+  const [athlete, races, results, goals] = await Promise.all([loadAthlete(today), r.list(), r.allResults(), createGoalsRepo(getStore()).active()]);
+  return { athlete, races, results, goals };
 }
 
 export function RacesView() {
@@ -63,7 +65,6 @@ export function RacesView() {
     setExported(count > 0 ? tp("races.ical.done", count) : t("races.ical.none"));
   }
 
-  const basis = athleteBasis(data.athlete.zonesRow);
   const upcoming = data.races.filter((r) => r.race_date >= today && r.status === "planned");
   const past = data.races.filter((r) => !(r.race_date >= today && r.status === "planned")).reverse();
   const spacing = checkRaceSpacing(
@@ -75,7 +76,6 @@ export function RacesView() {
       name: r.name,
     })),
   ).filter((w) => upcoming.some((r) => r.id === w.raceId));
-  const calibration = calibrationOf(data.history);
 
   const done = () => {
     setEditing(null);
@@ -95,6 +95,7 @@ export function RacesView() {
                 setWithPlan(e.target.checked);
                 setExported(null);
               }} />
+            <CsvDownloadButton kind="races">{t("races.exportCsv")}</CsvDownloadButton>
           </>
         ) : null}
       </div>
@@ -104,7 +105,7 @@ export function RacesView() {
         </p>
       ) : null}
 
-      {editing === "new" ? <RaceForm athlete={data.athlete} history={data.history} onDone={done} onCancel={() => setEditing(null)} /> : null}
+      {editing === "new" ? <RaceForm onDone={done} onCancel={() => setEditing(null)} /> : null}
 
       {spacing.length > 0 ? (
         <Notice title={t("races.spacing.title")} tone="warn">
@@ -130,13 +131,13 @@ export function RacesView() {
           <SectionTitle size="lg" id="races-upcoming">{t("races.upcoming")}</SectionTitle>
           {upcoming.map((race) =>
             editing === race.id ? (
-              <RaceForm key={race.id} race={race} athlete={data.athlete} history={data.history} onDone={done} onCancel={() => setEditing(null)} />
+              <RaceForm key={race.id} race={race} targetS={raceTargetS(race, data.goals)} goalsTargetS={raceGoalS(race.id, data.goals)} onDone={done} onCancel={() => setEditing(null)} />
             ) : (
               <RaceCard
                 key={race.id}
                 race={race}
                 today={today}
-                prediction={predictionFor(race, basis, data.history)}
+                targetS={raceTargetS(race, data.goals)}
                 hrmax={data.athlete.zonesRow?.hr_max ?? null}
                 result={data.results.find((x) => x.race_id === race.id) ?? null}
                 athlete={data.athlete}
@@ -153,13 +154,13 @@ export function RacesView() {
           <SectionTitle size="lg" id="races-past">{t("races.past")}</SectionTitle>
           {past.map((race) =>
             editing === race.id ? (
-              <RaceForm key={race.id} race={race} athlete={data.athlete} history={data.history} onDone={done} onCancel={() => setEditing(null)} />
+              <RaceForm key={race.id} race={race} targetS={raceTargetS(race, data.goals)} goalsTargetS={raceGoalS(race.id, data.goals)} onDone={done} onCancel={() => setEditing(null)} />
             ) : (
               <RaceCard
                 key={race.id}
                 race={race}
                 today={today}
-                prediction={predictionFor(race, basis, data.history)}
+                targetS={raceTargetS(race, data.goals)}
                 hrmax={data.athlete.zonesRow?.hr_max ?? null}
                 result={data.results.find((x) => x.race_id === race.id) ?? null}
                 athlete={data.athlete}
@@ -170,32 +171,6 @@ export function RacesView() {
           )}
         </section>
       ) : null}
-
-      {data.races.length > 0 ? (
-        <Card className="flex flex-col gap-2">
-          <SectionTitle>{t("races.calibration.title")}</SectionTitle>
-          {calibration ? (
-            <>
-              <p className="text-md text-ink">
-                {tp("races.calibration.summary", calibration.count, {
-                  within: calibration.within,
-                  slower: calibration.slower,
-                  faster: calibration.faster,
-                })}
-              </p>
-              <p className="text-md text-ink">
-                {t("races.calibration.factor", {
-                  pct: formatKm(Math.abs(calibration.factor - 1) * 100),
-                  direction: calibration.factor >= 1 ? t("races.calibration.slower") : t("races.calibration.faster"),
-                })}{" "}
-                {calibration.count >= 2 ? t("races.calibration.applied") : t("races.calibration.notYet")}
-              </p>
-            </>
-          ) : (
-            <p className="text-md text-muted">{t("races.calibration.notYet")}</p>
-          )}
-        </Card>
-      ) : null}
     </>
   );
 }
@@ -204,14 +179,16 @@ export function RacesView() {
 
 function RaceForm({
   race,
-  athlete,
-  history,
+  targetS = null,
+  goalsTargetS = null,
   onDone,
   onCancel,
 }: {
   race?: RaceRow;
-  athlete: Athlete;
-  history: History;
+  /** czas docelowy biegacza (`raceTargetS`), także wpisany w Celach */
+  targetS?: number | null;
+  /** aktywny cel z Celów dla tego startu (`raceGoalS`) */
+  goalsTargetS?: number | null;
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -222,7 +199,8 @@ function RaceForm({
   const [choice, setChoice] = useState<DistanceChoice>(distanceChoice(initialKm));
   const [otherKm, setOtherKm] = useState(initialKm && distanceChoice(initialKm) === "other" ? formatKm(initialKm, 3) : "");
   const [priority, setPriority] = useState<RacePriority>(race?.priority ?? "A");
-  const [goal, setGoal] = useState(race?.goal_time_s ? formatDuration(race.goal_time_s) : "");
+  const initialGoal = targetS ? formatDuration(targetS) : "";
+  const [goal, setGoal] = useState(initialGoal);
   const [elevation, setElevation] = useState(pacing.elevationGainM ? String(pacing.elevationGainM) : "");
   const [location, setLocation] = useState(race?.location ?? "");
   const [notes, setNotes] = useState(race?.notes ?? "");
@@ -248,14 +226,7 @@ function RaceForm({
       attempt();
       return;
     }
-    const basis = athleteBasis(athlete.zonesRow);
-    const draft = { distance_m: km * 1000, pacing_plan: elev ? { elevationGainM: elev } : null } as RaceRow;
-    const prediction = predictionFor(draft, basis, history);
-    const pacingData = {
-      ...(prediction ? { prediction: prediction.range } : {}),
-      ...(basis ? { basis } : {}),
-      ...(elev ? { elevationGainM: elev } : {}),
-    };
+    const distanceM = Math.round(km * 10000) / 10;
     const r = repos().races;
     setSaveError(false);
     try {
@@ -263,14 +234,17 @@ function RaceForm({
         await r.update(race.id, {
           name: name.trim(),
           race_date: date,
-          distance_m: Math.round(km * 10000) / 10,
+          distance_m: distanceM,
           priority,
-          goal_time_s: goalS,
+          // cel wpisany w Celach zostaje tam, dopóki biegacz nie zmieni go tutaj
+          ...(goal !== initialGoal ? { goal_time_s: goalS } : {}),
           location: location.trim() || null,
           notes: notes.trim() || null,
         });
-        // po starcie prognoza zostaje z dnia przed startem (kalibracja)
-        if (race.status === "planned") await r.setPacing(race.id, pacingData, prediction?.targetS ?? null);
+        const elevationGainM = elev || undefined;
+        // Zapisana dawniej prognoza dotyczy starego dystansu, więc przy jego zmianie znika; poza tym danych nie ruszamy.
+        if (race.status === "planned" && distanceM !== race.distance_m) await r.setPacing(race.id, elevationGainM ? { elevationGainM } : {}, null);
+        else await r.setDetails(race.id, { elevationGainM });
       } else {
         await r.add({
           name,
@@ -280,8 +254,7 @@ function RaceForm({
           goalTimeS: goalS,
           location: location.trim() || null,
           notes: notes.trim() || null,
-          pacing: pacingData,
-          predictedTimeS: prediction?.targetS ?? null,
+          ...(elev ? { pacing: { elevationGainM: elev } } : {}),
         });
       }
     } catch {
@@ -316,7 +289,10 @@ function RaceForm({
             </option>
           ))}
         </Select>
-        <Field label={t("races.form.goal")} hint={t("races.form.goalHint")} numeric value={goal} onChange={(e) => setGoal(e.target.value)} error={errors.goal} />
+        <div className="flex flex-col gap-1">
+          <Field label={t("races.form.goal")} hint={t("races.form.goalHint")} numeric value={goal} onChange={(e) => setGoal(e.target.value)} error={errors.goal} />
+          <GoalsTargetNote goalS={goalsTargetS} value={goal} />
+        </div>
         <Field
           label={t("races.form.elevation")}
           hint={t("races.form.elevationHint")}
@@ -354,7 +330,7 @@ function priorityTone(p: RacePriority) {
 export function RaceCard({
   race,
   today,
-  prediction,
+  targetS,
   hrmax,
   result,
   athlete,
@@ -363,7 +339,8 @@ export function RaceCard({
 }: {
   race: RaceRow;
   today: string;
-  prediction: RacePredictionResult | null;
+  /** czas docelowy biegacza (`raceTargetS`); null = brak celu */
+  targetS: number | null;
   hrmax: number | null;
   result: RaceResultRow | null;
   athlete: Athlete;
@@ -376,12 +353,7 @@ export function RaceCard({
   const del = useSave();
   const days = daysTo(today, race.race_date);
   const km = raceKm(race);
-  const stored = readPacing(race.pacing_plan).prediction;
   const finished = race.status === "finished";
-  // Po starcie pokazujemy prognozę zapisaną przed startem (to ją kalibrujemy), przed — aktualną.
-  const range = finished ? (stored ?? prediction?.range ?? null) : (prediction?.range ?? stored ?? null);
-  const countdown =
-    days > 0 ? tp("races.card.countdown", days) : days === 0 ? t("races.card.today") : tp("races.card.ago", -days);
 
   async function remove() {
     setConfirmingRemove(false);
@@ -394,38 +366,29 @@ export function RaceCard({
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="text-lg font-semibold text-ink">{race.name}</h3>
           <p className="text-md text-muted">
-            {dayLabel(race.race_date)} {race.race_date.slice(0, 4)} · <span className="font-numeric">{formatKm(km, 2)} km</span> · {countdown}
+            {dayLabel(race.race_date)} {race.race_date.slice(0, 4)} · <span className="font-numeric">{formatKm(km, 2)} km</span> · {countdownText(today, race.race_date)}
           </p>
         </div>
         <Badge tone={priorityTone(race.priority)}>{t(`races.priority.${race.priority}`)}</Badge>
       </div>
 
       <div className="flex flex-wrap gap-x-8 gap-y-2">
-        {range ? (
+        {targetS !== null ? (
           <p className="text-md text-ink">
-            {prediction?.calibrated && !finished ? t("races.card.predictionCalibrated") : t("races.card.prediction")}:{" "}
-            <span className="font-numeric font-semibold">{formatTimeRange(range)}</span>
-            {prediction && prediction.courseS > 0 && !finished ? (
-              <span className="text-muted"> ({t("races.card.course", { s: Math.round(prediction.courseS) })})</span>
-            ) : null}
+            {t("races.card.goal")}: <span className="font-numeric font-semibold">{formatDuration(targetS)}</span>
           </p>
-        ) : (
-          <p className="text-md text-muted">{t("races.card.noPrediction")}</p>
-        )}
-        {race.goal_time_s ? (
-          <p className="text-md text-ink">
-            {t("races.card.goal")}: <span className="font-numeric font-semibold">{formatDuration(race.goal_time_s)}</span>
-          </p>
+        ) : !finished && days >= 0 ? (
+          <p className="text-md text-muted">{t("races.card.noTarget")}</p>
         ) : null}
       </div>
 
-      {result ? <ResultSummary race={race} result={result} range={stored ?? null} athlete={athlete} onChanged={onChanged} /> : null}
+      {result ? <ResultSummary race={race} result={result} targetS={targetS} athlete={athlete} onChanged={onChanged} /> : null}
 
       <div className="flex flex-wrap gap-2">
         <ButtonLink href={`/app/starty/${race.id}`} variant="secondary">
           {t("races.hub.open")}
         </ButtonLink>
-        {range && !finished && days >= 0 ? (
+        {targetS !== null && !finished && days >= 0 ? (
           <Button variant="secondary" aria-expanded={showPacing} onClick={() => setShowPacing((v) => !v)}>
             {showPacing ? t("races.card.hidePacing") : t("races.card.pacing")}
           </Button>
@@ -459,12 +422,11 @@ export function RaceCard({
         </p>
       ) : null}
 
-      {showPacing && range ? <PacingTable distanceKm={km} range={range} goalS={race.goal_time_s} hrmax={hrmax} /> : null}
+      {showPacing && targetS !== null && !finished ? <PacingTable distanceKm={km} targetS={targetS} hrmax={hrmax} /> : null}
       {showResult ? (
         <ResultForm
           race={race}
           result={result}
-          fallbackRange={prediction?.range ?? null}
           onSaved={() => {
             setShowResult(false);
             onChanged();
@@ -477,29 +439,23 @@ export function RaceCard({
 
 export function PacingTable({
   distanceKm,
-  range,
-  goalS,
+  targetS,
   hrmax,
 }: {
   distanceKm: number;
-  range: { fast: number; slow: number };
-  goalS?: number | null;
+  /** czas docelowy biegacza (s) */
+  targetS: number;
   hrmax: number | null;
 }) {
-  const plan = pacingPlan({ distanceKm, range, ...(hrmax ? { hrmax } : {}) });
+  const plan = pacingPlan({ distanceKm, targetS, ...(hrmax ? { hrmax } : {}) });
   if (!plan) return null;
   return (
     <div className="flex flex-col gap-3 border-t border-line pt-3">
       <ul className="flex flex-col gap-1 text-md text-ink">
-        <li>{t("races.pacing.targetPrediction", { time: formatDuration(plan.targetS), pace: formatPace(plan.paceSecPerKm) })}</li>
+        <li>{t("races.pacing.target", { time: formatDuration(plan.targetS), pace: formatPace(plan.paceSecPerKm) })}</li>
         <li>{t("races.pacing.firstKm", { pace: formatPace(plan.firstKmLimit) })}</li>
         {plan.hrLimit ? <li>{t("races.pacing.hr", { km: plan.hrLimit.untilKm, bpm: plan.hrLimit.bpm })}</li> : null}
         <li className="text-muted">{t("races.pacing.markers")}</li>
-        {goalS ? (
-          <li className="text-muted">
-            {t("races.card.goal")}: <span className="font-numeric">{formatDuration(goalS)}</span>
-          </li>
-        ) : null}
       </ul>
       <div role="region" tabIndex={0} aria-label={t("races.card.pacing")} className="max-h-[34rem] max-w-md overflow-auto rounded-control border border-line">
         <table className="w-full border-collapse text-md">
@@ -534,18 +490,16 @@ export function PacingTable({
   );
 }
 
-// --- wynik i kalibracja ---------------------------------------------------------------------
+// --- wynik ---------------------------------------------------------------------
 
 export function ResultForm({
   race,
   result,
-  fallbackRange,
   activity = null,
   onSaved,
 }: {
   race: RaceRow;
   result: RaceResultRow | null;
-  fallbackRange: { fast: number; slow: number } | null;
   /** bieg z dnia startu z dziennika — podpowiada czas i zapisuje splity przy wyniku */
   activity?: ActivityRow | null;
   onSaved: () => void;
@@ -566,9 +520,6 @@ export function ResultForm({
     setSaveError(false);
     try {
       const r = repos().races;
-      // Bez prognozy zapisanej przed startem zapisujemy bieżącą — inaczej start nie wejdzie do kalibracji.
-      const pacing = readPacing(race.pacing_plan);
-      if (!pacing.prediction && fallbackRange) await r.setPacing(race.id, { ...pacing, prediction: fallbackRange });
       // splity z dziennika zapisujemy przy wyniku (km | dystans | czas | tętno) — zostają, gdy trening zniknie
       const stream = activity ? await createActivitiesRepo(getStore()).getStream(activity.id) : null;
       const rows = stream
@@ -617,13 +568,14 @@ export function ResultForm({
 export function ResultSummary({
   race,
   result,
-  range,
+  targetS,
   athlete,
   onChanged,
 }: {
   race: RaceRow;
   result: RaceResultRow;
-  range: { fast: number; slow: number } | null;
+  /** czas docelowy biegacza; null = sam wynik, bez porównania */
+  targetS: number | null;
   athlete: Athlete;
   onChanged: () => void;
 }) {
@@ -631,7 +583,7 @@ export function ResultSummary({
   const [saveError, setSaveError] = useState(false);
   const current = athlete.zones.t10k;
   const proposal = proposeZonesFromRace({ distanceKm: raceKm(race), timeS: result.official_time_s, currentT10k: current });
-  const verdict = range ? resultVsPrediction(range, result.official_time_s) : null;
+  const gap = targetS === null ? null : raceGoalGap(targetS, result.official_time_s);
   const delta = proposal?.deltaSecPerKm ?? null;
   const same = delta !== null && Math.abs(delta) < 0.5;
 
@@ -673,9 +625,11 @@ export function ResultSummary({
           {t("races.result.title")}:{" "}
           <span className="font-numeric text-lg font-semibold">{formatDuration(result.official_time_s)}</span>
         </p>
-        {verdict ? (
-          <Badge tone={verdict === "within" ? "ok" : verdict === "faster" ? "accent" : "warn"}>
-            {t(`races.result.${verdict}` as MessageKey)}
+        {gap && gap.gapS !== null ? (
+          <Badge tone={gap.onTrack ? "ok" : "neutral"}>
+            {gap.gapS === 0
+              ? t("races.result.goalEven")
+              : t(gap.gapS < 0 ? "races.result.goalFaster" : "races.result.goalSlower", { time: formatDuration(Math.abs(gap.gapS)) })}
           </Badge>
         ) : null}
       </div>

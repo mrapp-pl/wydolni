@@ -3,12 +3,12 @@
 import { useState } from "react";
 import { normalizeClockTime } from "@wydolni/core/race-day";
 import type { FuelIntake } from "@wydolni/core/fueling";
-import { raceGoalCards } from "@wydolni/core/race-goal-cards";
 import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
-import { formatKm, formatTimeRange } from "@wydolni/core/plan-week";
+import { formatKm } from "@wydolni/core/plan-week";
 import { raceTaperCard } from "@wydolni/core/taper";
 import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration } from "@wydolni/core/time";
+import { createGoalsRepo, raceGoalS, raceTargetS } from "@wydolni/data/goals";
 import { courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
 import { loadRaceHub } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm } from "@wydolni/data/races";
@@ -21,30 +21,33 @@ import { HubHeader } from "@/components/ui/HubHeader";
 import { Icon } from "@/components/ui/Icon";
 import { getStore } from "@/lib/data";
 import { loadAthlete, useLocalData } from "@/components/plan/data";
-import { dayLabel } from "@/components/plan/format";
-import { athleteBasis, daysTo } from "@/components/plan/race-logic";
+import { dayLabel, parseTime } from "@/components/plan/format";
+import { GoalsTargetNote } from "@/components/plan/GoalsTargetNote";
+import { daysTo } from "@/components/plan/race-logic";
 import { ResultForm, ResultSummary } from "@/components/plan/RacesView";
 import { Badge, Loading, SectionTitle } from "@/components/plan/ui";
 import { CourseCard } from "./CourseCard";
 import { FuelCard } from "./FuelCard";
 import { downloadCalendar } from "./ical";
 import { productName } from "./labels";
-import { AfterRaceSplits, BlockCard, GoalCheckCard, LessonsCard, PacingCard, RaceDayCard, RaceSleepCard, ReadinessCard, ShoesCard, TaperCard } from "./sections";
+import { AfterRaceSplits, BlockCard, LessonsCard, PacingCard, RaceDayCard, RaceSleepCard, ShoesCard, TaperCard } from "./sections";
 import { Notice } from "@/components/ui/Notice";
 
 async function load(id: string, today: string) {
-  const [hub, athlete] = await Promise.all([loadRaceHub(getStore(), id, today), loadAthlete(today)]);
-  return { hub, athlete };
+  const [hub, athlete, goals] = await Promise.all([loadRaceHub(getStore(), id, today), loadAthlete(today), createGoalsRepo(getStore()).active()]);
+  return { hub, athlete, targetS: hub ? raceTargetS(hub.race, goals) : null, goalsTargetS: raceGoalS(id, goals) };
 }
 
-/** „Mój start”: jedna strona na start — cel, prognoza, trasa, plan tempa, fueling, plan dnia, blok, buty, wynik. */
+/** „Mój start”: jedna strona na start — cel biegacza, trasa, plan tempa, fueling, plan dnia, blok, buty, wynik. */
 export function RaceHub({ id }: { id: string }) {
   const { data, today, error, reload } = useLocalData((d) => load(id, d), id);
   const [time, setTime] = useState<string | null>(null);
+  const [goal, setGoal] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState(false);
   const [showResult, setShowResult] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   if (!data || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="list" />;
-  const { hub, athlete } = data;
+  const { hub, athlete, targetS, goalsTargetS } = data;
   if (!hub) {
     return (
       <Card className="flex flex-col gap-3">
@@ -61,14 +64,12 @@ export function RaceHub({ id }: { id: string }) {
   const finished = race.status === "finished";
   const days = daysTo(today, race.race_date);
   const weight = hub.pacing.fuel?.weightKg ?? hub.latestWeightKg;
+  // Bez wyniku bazowego i zapisanej prognozy: plan tempa i fueling liczą się tylko z czasu docelowego biegacza.
   const strategy = raceStrategy({
     distanceKm: km,
-    basis: athleteBasis(athlete.zonesRow),
-    history: hub.history,
-    ...(pacing.elevationGainM ? { elevationGainM: pacing.elevationGainM } : {}),
+    basis: null,
     coursePoints: pacing.course?.points ?? null,
-    goalS: race.goal_time_s,
-    storedPrediction: pacing.prediction ?? null,
+    goalS: targetS,
     finished,
     hrmax: athlete.zonesRow?.hr_max ?? null,
     startTime: pacing.startTime ?? null,
@@ -80,31 +81,32 @@ export function RaceHub({ id }: { id: string }) {
     raceDate: race.race_date,
     today,
     days: hub.planDays,
-    executedKm: hub.executedKm,
+    executed: hub.executed,
     previousRaceDate: hub.previousRaceDate,
   });
   const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
-  // Marathon: "dress rehearsal"; other distances up to 25 km: "is the goal realistic?" (gate in core, shared with the phone).
-  const { readiness, goalCheck: goalCheckResult } = raceGoalCards({
-    priority: race.priority,
-    finished,
-    goalS: race.goal_time_s ?? null,
-    distanceKm: km,
-    days,
-    today,
-    runs: hub.recentRuns,
-  });
   const byId = new Map(hub.products.map((p) => [p.id, p]));
   const intakeLabel = (x: FuelIntake) => `${formatKm(x.km)} km · ${productName(byId.get(x.productId))} · ${x.carbsG} g`;
   const timeValue = time ?? pacing.startTime ?? "";
   const timeError = time !== null && time.trim() !== "" && normalizeClockTime(time) === null ? t("races.hub.startTimeError") : undefined;
 
-  async function saveTime() {
-    if (time === null) return;
-    const value = time.trim() === "" ? undefined : normalizeClockTime(time);
-    if (value === null) return;
-    await createRacesRepo(getStore()).setDetails(race.id, { startTime: value });
+  const goalValue = goal ?? (targetS !== null ? formatDuration(targetS) : "");
+  const goalError = goal !== null && goal.trim() !== "" && parseTime(goal) === null ? t("races.form.goalError") : undefined;
+
+  async function saveBasics() {
+    if (timeError || goalError) return;
+    const races = createRacesRepo(getStore());
+    setSaveError(false);
+    try {
+      if (goal !== null) await races.update(race.id, { goal_time_s: goal.trim() === "" ? null : parseTime(goal) });
+      if (time !== null) await races.setDetails(race.id, { startTime: normalizeClockTime(time) ?? undefined });
+    } catch {
+      // Wpisane wartości zostają w polach.
+      setSaveError(true);
+      return;
+    }
+    setGoal(null);
     setTime(null);
     reload();
   }
@@ -156,33 +158,30 @@ export function RaceHub({ id }: { id: string }) {
       />
 
       <Card className="flex flex-col gap-3">
-        <SectionTitle>{t("races.hub.goalPrediction")}</SectionTitle>
-        <div className="flex flex-wrap gap-x-8 gap-y-2">
+        <SectionTitle>{t("races.hub.goalTitle")}</SectionTitle>
+        {finished ? (
           <p className="text-md text-ink">
             {t("races.card.goal")}:{" "}
-            {race.goal_time_s ? <span className="font-numeric font-semibold">{formatDuration(race.goal_time_s)}</span> : <span className="text-muted">{t("races.hub.noGoal")}</span>}
+            {targetS !== null ? <span className="font-numeric font-semibold">{formatDuration(targetS)}</span> : <span className="text-muted">{t("races.hub.noGoal")}</span>}
           </p>
-          {strategy.range ? (
-            <p className="text-md text-ink">
-              {strategy.prediction?.calibrated && !finished ? t("races.card.predictionCalibrated") : t("races.card.prediction")}:{" "}
-              <span className="font-numeric font-semibold">{formatTimeRange(strategy.range)}</span>
-            </p>
-          ) : (
-            <p className="text-md text-muted">{t("races.card.noPrediction")}</p>
-          )}
-        </div>
-        {strategy.targetS !== null ? (
-          <p className="text-sm text-muted">
-            {strategy.range
-              ? t("races.hub.targetNote", { time: formatDuration(strategy.targetS) })
-              : t("races.hub.targetGoalNote", { time: formatDuration(strategy.targetS) })}
-          </p>
-        ) : (
+        ) : targetS === null ? (
           <Notice tone="info">
-            <p>{t("races.hub.noTarget")}</p>
+            <p>{t("races.hub.noTargetTime")}</p>
           </Notice>
-        )}
-        <div className="flex flex-wrap items-end gap-3">
+        ) : null}
+        <div className="flex flex-wrap items-start gap-3">
+          {finished ? null : (
+            <Field
+              label={t("races.form.goal")}
+              hint={t("races.hub.goalHint")}
+              enterKeyHint="done"
+              numeric
+              value={goalValue}
+              error={goalError}
+              onChange={(e) => setGoal(e.target.value)}
+              className="w-60"
+            />
+          )}
           <Field
             label={t("races.hub.startTime")}
             hint={t("races.hub.startTimeHint")}
@@ -195,19 +194,25 @@ export function RaceHub({ id }: { id: string }) {
             onChange={(e) => setTime(e.target.value)}
             className="w-60"
           />
-          {time !== null ? (
-            <Button variant="secondary" onClick={saveTime} className="mb-6">
-              {t("races.hub.save")}
-            </Button>
-          ) : null}
         </div>
+        {finished ? null : <GoalsTargetNote goalS={goalsTargetS} value={goalValue} />}
+        {saveError ? (
+          <p role="alert" className="text-md text-bad">
+            {t("races.form.saveError")}
+          </p>
+        ) : null}
+        {time !== null || goal !== null ? (
+          <Button variant="secondary" onClick={saveBasics} className="self-start">
+            {t("races.hub.save")}
+          </Button>
+        ) : null}
       </Card>
 
       {finished || days <= 0 ? (
         <Card className="flex flex-col gap-3">
           <SectionTitle>{t("races.after.title")}</SectionTitle>
           {result ? (
-            <ResultSummary race={race} result={result} range={pacing.prediction ?? null} athlete={athlete} onChanged={reload} />
+            <ResultSummary race={race} result={result} targetS={targetS} athlete={athlete} onChanged={reload} />
           ) : null}
           <div>
             <Button variant={result ? "secondary" : "primary"} aria-expanded={showResult} onClick={() => setShowResult((v) => !v)}>
@@ -218,7 +223,6 @@ export function RaceHub({ id }: { id: string }) {
             <ResultForm
               race={race}
               result={result}
-              fallbackRange={strategy.prediction?.range ?? null}
               activity={hub.activity}
               onSaved={() => {
                 setShowResult(false);
@@ -235,7 +239,6 @@ export function RaceHub({ id }: { id: string }) {
         distanceKm={km}
         course={pacing.course}
         profile={strategy.profile}
-        courseS={strategy.prediction?.courseS ?? null}
         intakes={strategy.fuel?.intakes ?? []}
         aidStationsKm={strategy.fuel && strategy.fuel.cls !== "none" ? strategy.aidStationsKm : []}
         intakeLabel={intakeLabel}
@@ -260,10 +263,6 @@ export function RaceHub({ id }: { id: string }) {
       />
 
       <RaceDayCard items={strategy.day} />
-
-      {readiness && race.goal_time_s ? <ReadinessCard readiness={readiness} goalS={race.goal_time_s} /> : null}
-
-      {goalCheckResult && race.goal_time_s ? <GoalCheckCard check={goalCheckResult} goalS={race.goal_time_s} /> : null}
 
       {taper ? <TaperCard preview={taper} /> : null}
 
