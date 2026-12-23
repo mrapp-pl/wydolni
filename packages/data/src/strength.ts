@@ -476,7 +476,7 @@ export function createStrengthRepo(store: KeyValueStore, options: CollectionOpti
         const p = byId.get(l.prescription_id);
         if (!p) return [];
         const plannedRir = plannedSets(toPrescription(p))[0]?.rir ?? null;
-        return [{ exercise: p.exercise, catalogKey: p.catalog_key, log: toExerciseLog(l, allSets), plannedRir }];
+        return [{ exercise: p.exercise.trim(), catalogKey: p.catalog_key, log: toExerciseLog(l, allSets), plannedRir }];
       });
     },
   };
