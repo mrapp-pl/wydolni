@@ -204,6 +204,9 @@ describe("two runs a day", () => {
   it("the second run in the journal waits to be confirmed", () => {
     expect(hasOpenRunLog(day, runs([10, 6]))).toBe(true);
     expect(decide(day, runs([10, 6]), "rest")).toEqual({ primary: "confirm", context: "done" });
+    // the first run is linked, the second is not: too far from its plan (9 of 6 km), or from a source that is never linked
+    expect(hasOpenRunLog(day, runs([10, 9], ["am"]))).toBe(true);
+    expect(hasOpenRunLog(day, runs([10, 6], ["am"]))).toBe(true);
     // linked to the open session by hand
     expect(hasOpenRunLog(day, runs([6], ["pm"]))).toBe(true);
     // no planned distance to compare with: the number of runs decides

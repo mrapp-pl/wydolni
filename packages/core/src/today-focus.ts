@@ -43,7 +43,7 @@ export function todaySession(rows: readonly SessionRow[], weekHasPlan: boolean):
  * Is there a run in today's journal that no plan row accounts for yet? After the morning run of a two-run day the
  * afternoon session is still ahead, not waiting to be confirmed, also when that run was recorded in parts:
  * - a run linked to a session that is not open today (done, or of another day) does not count,
- * - one run without a link may stand behind each done row (ticked by hand),
+ * - one run without a link may stand behind each done row that has no linked run (ticked by hand),
  * - more runs than that are parts of the done sessions as long as together they are no longer than those sessions.
  */
 export function hasOpenRunLog(rows: readonly SessionRow[], runs: LoggedRuns | undefined): boolean {
@@ -52,7 +52,8 @@ export function hasOpenRunLog(rows: readonly SessionRow[], runs: LoggedRuns | un
   const open = rows.filter((r) => r.status === "planned");
   if (open.length === 0) return runs.count > done.length;
   if (runs.planDayIds.some((id) => open.some((r) => r.id === id))) return true;
-  if (runs.count - runs.planDayIds.length <= done.length) return false;
+  const unlinkedRows = done.filter((r) => r.id === undefined || !runs.planDayIds.includes(r.id)).length;
+  if (runs.count - runs.planDayIds.length <= unlinkedRows) return false;
   if (done.length === 0 || done.some((r) => !r.plannedKm)) return true;
   return runs.distanceKm > done.reduce((sum, r) => sum + (r.plannedKm ?? 0), 0) * (1 + PLAN_MATCH_TOLERANCE);
 }
