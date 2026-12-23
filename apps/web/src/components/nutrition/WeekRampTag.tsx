@@ -34,7 +34,7 @@ export function WeekRampTag({ repos, focus, today }: { repos: Repos; focus: stri
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg bg-lane px-3 py-2 text-sm text-ink" data-testid="week-ramp-tag">
       <span>{t(`nutrition.calendar.rampTag.${state.tag.tag}`)}</span>
-      {state.tag.changePct !== null ? <span className="text-muted">{t("nutrition.calendar.rampTag.change", { sign: state.tag.changePct > 0 ? "+" : "", pct: String(state.tag.changePct) })}</span> : null}
+      {state.tag.changePct !== null ? <span className="text-muted">{t("nutrition.calendar.rampTag.change", { sign: state.tag.changePct > 0 ? "+" : "−", pct: String(Math.abs(state.tag.changePct)) })}</span> : null}
       <Link href="/app/plan" className="font-medium underline underline-offset-2">
         {t("nutrition.calendar.rampTag.link")}
       </Link>

@@ -82,7 +82,7 @@ export function RaceHub({ id }: { id: string }) {
     raceDate: race.race_date,
     today,
     days: hub.planDays,
-    executedKm: hub.executedKm,
+    executed: hub.executed,
     previousRaceDate: hub.previousRaceDate,
   });
   const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
