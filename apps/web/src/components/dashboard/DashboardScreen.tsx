@@ -18,9 +18,10 @@ import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
-import { AdherenceCard, BreakReturnCard, MissedCard } from "@/components/plan/AdaptPanel";
+import { AdherenceCard, BreakReturnCard } from "@/components/plan/AdaptPanel";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { dayMonth, weekdayLong } from "@/components/plan/format";
+import { MissedCard } from "@/components/plan/MissedCard";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
 import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
 import { StrengthTodayView, useStrengthToday } from "@/components/strength/StrengthTodayCard";
@@ -373,8 +374,8 @@ export function DashboardScreen() {
           {showRun && data.hasUpcomingPlan && advice.planProposals ? (
             <>
               <BreakReturnCard today={today} onApplied={reload} onVisible={setBreakShown} />
-              {breakShown || !advice.missedSession ? null : <MissedCard today={today} onApplied={reload} onVisible={setMissedShown} />}
-              {breakShown || (missedShown && advice.missedSession) ? null : <AdherenceCard today={today} onApplied={reload} onVisible={setEasierWeek} />}
+              {breakShown ? null : <MissedCard today={today} notToday={!advice.moveToToday} onApplied={reload} onVisible={setMissedShown} />}
+              {breakShown || missedShown ? null : <AdherenceCard today={today} onApplied={reload} onVisible={setEasierWeek} />}
             </>
           ) : null}
 
