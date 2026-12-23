@@ -7,6 +7,7 @@ import { nutritionCalendarMonth } from "@wydolni/core/nutrition-calendar";
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const TODAY = "2026-12-08";
+const FACTS = new Map([["2026-12-09", { eatenKcal: 0, mealCount: 0, targetKcal: null, trained: false, trainingPlanned: true, plannedTitle: "Bieg progowy", plannedDistanceM: 10_000 }]]);
 
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("./ui", () => ({ useToday: () => TODAY }));
@@ -16,12 +17,20 @@ vi.mock("@/components/legal/ConsentGate", () => ({ ConsentGate: ({ children }: {
 vi.mock("@/components/panel/PanelPage", () => ({ PanelPage: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
 vi.mock("./CatchUpStrip", () => ({ CatchUpStrip: () => null }));
 vi.mock("./WeekRampTag", () => ({ WeekRampTag: () => null }));
+vi.mock("./CalendarDay", () => ({ CalendarDay: ({ cell }: { cell: { date: string } }) => <p id="day">{cell.date}</p> }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("./calendar-model", () => ({
-  useMonthData: (_r: unknown, month: string | null) => ({ data: month ? nutritionCalendarMonth(month, new Map(), TODAY) : null, error: null, retry: () => {} }),
+  useMonthData: (_r: unknown, month: string | null) => ({ data: month ? nutritionCalendarMonth(month, FACTS, TODAY) : null, error: null, retry: () => {} }),
 }));
 
 import { NutritionCalendar } from "./NutritionCalendar";
+
+HTMLDialogElement.prototype.showModal = function () {
+  this.setAttribute("open", "");
+};
+HTMLDialogElement.prototype.close = function () {
+  this.removeAttribute("open");
+};
 
 let root: ReturnType<typeof createRoot> | null = null;
 afterEach(() => {
@@ -73,5 +82,31 @@ describe("NutritionCalendar month grid keyboard", () => {
     cell(host, TODAY).focus();
     press(cell(host, TODAY), "PageDown");
     expect(document.activeElement).toBe(cell(host, "2027-01-08"));
+  });
+});
+
+describe("NutritionCalendar day sheet", () => {
+  const frame = () => act(() => new Promise<void>((done) => requestAnimationFrame(() => done())));
+
+  it("opens from a month cell and gives the focus back to it", async () => {
+    const host = mount();
+    act(() => cell(host, "2026-12-10").click());
+    expect(host.querySelector("#day")?.textContent).toBe("2026-12-10");
+    act(() => host.querySelector<HTMLButtonElement>('button[aria-label="Zamknij"]')!.click());
+    await frame();
+    expect(document.activeElement).toBe(cell(host, "2026-12-10"));
+  });
+
+  it("does the same from a week row, which has the full spoken label", async () => {
+    const host = mount();
+    act(() => [...host.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find((i) => i.value === "week")!.click());
+    const row = cell(host, "2026-12-09");
+    expect(row.getAttribute("aria-label")).toContain("Brak zapisanych posiłków");
+    expect(row.getAttribute("aria-label")).toContain("Bieg progowy · 10 km");
+    expect(row.textContent).toContain("Bieg progowy · 10 km");
+    act(() => row.click());
+    act(() => void host.querySelector("dialog")!.dispatchEvent(new Event("cancel", { cancelable: true })));
+    await frame();
+    expect(document.activeElement).toBe(cell(host, "2026-12-09"));
   });
 });
