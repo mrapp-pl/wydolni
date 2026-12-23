@@ -50,7 +50,7 @@ export async function installFakeSupabase(context: BrowserContext, db: Db, write
     if (url.pathname === "/auth/v1/user") return json(200, { id: userId, aud: "authenticated", role: "authenticated", email: "coach@example.test", app_metadata: {}, user_metadata: {}, created_at: stamp });
     const table = /^\/rest\/v1\/(\w+)/.exec(url.pathname)?.[1];
     if (!table) return json(200, {});
-    const rows = (db[table] ??= []);
+    const rows = (db[table === "linked_profiles" ? "profiles" : table] ??= []);
     const filters = [...url.searchParams.entries()].filter(([k]) => !["select", "order", "limit", "offset", "columns"].includes(k));
     const selected = () => rows.filter((r) => filters.every(([k, v]) => matches(r, k, v)));
     const wantsObject = (req.headers()["accept"] ?? "").includes("vnd.pgrst.object");
