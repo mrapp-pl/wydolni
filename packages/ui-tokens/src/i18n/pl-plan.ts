@@ -168,7 +168,7 @@ export const plPlan = {
     move: "Ten trening był w planie na {day} i nie ma wpisu. Dobry wolny dzień dla niego: {to}.",
     none: "Ten trening był w planie na {day} i nie ma wpisu. Nie ma teraz dla niego dobrego wolnego dnia i to nic: tydzień może iść dalej bez niego.",
     race: "Ten trening był w planie na {day} i nie ma wpisu. W tygodniu startu niczego nie nadrabiamy: tydzień może iść dalej bez niego.",
-    coach: "Ten trening był w planie na {day} i nie ma wpisu. Plan układa trener, więc nic tu nie przenosimy. Wolny dzień, o który możesz zapytać trenera: {to}.",
+    coach: "Ten trening był w planie na {day} i nie ma wpisu. Plan układa trener, więc zapytaj, co dalej. Wolny dzień: {to}.",
     moveTo: "Przenieś na {to}",
     today: "dziś",
     leave: "Zostaw",

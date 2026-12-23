@@ -173,11 +173,11 @@ export function MissedCard({
       {error}
       <div className="flex flex-wrap gap-2">
         {canMove ? (
-          <Button size="sm" onClick={() => void move({ id, date, action: "move", toDate, reason: "missedMove" }, row)} disabled={busy}>
+          <Button variant="secondary" size="sm" onClick={() => void move({ id, date, action: "move", toDate, reason: "missedMove" }, row)} disabled={busy}>
             {t("plan.missed.moveTo", { to: dayText(toDate, today) })}
           </Button>
         ) : null}
-        <Button variant="secondary" size="sm" onClick={() => answer(today)} disabled={busy}>
+        <Button variant={canMove ? "ghost" : "secondary"} size="sm" onClick={() => answer(today)} disabled={busy}>
           {t(canMove ? "plan.missed.leave" : "plan.missed.ok")}
         </Button>
         <Button variant="ghost" size="sm" onClick={() => void markDone(id)} disabled={busy}>

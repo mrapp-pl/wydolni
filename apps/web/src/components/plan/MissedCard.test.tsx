@@ -90,7 +90,7 @@ describe("MissedCard (#2313)", () => {
   it("a coach's session is not moved: only a day to ask the coach about", async () => {
     vi.spyOn(plan, "listRange").mockResolvedValue([{ ...(await day()), created_by: "00000000-0000-4000-8000-0000000000c0" }]);
     const host = await render();
-    expect(host.textContent).toContain("możesz zapytać trenera: dziś");
+    expect(host.textContent).toContain("zapytaj, co dalej. Wolny dzień: dziś");
     expect(host.textContent).not.toContain("Przenieś");
   });
 
