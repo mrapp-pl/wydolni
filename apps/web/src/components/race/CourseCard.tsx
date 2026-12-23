@@ -6,6 +6,7 @@ import { ActivityParseError } from "@wydolni/core/activity-model";
 import { courseProfile, parseCourseGpx, type CourseProfile } from "@wydolni/core/course";
 import type { FuelIntake } from "@wydolni/core/fueling";
 import { formatKm } from "@wydolni/core/plan-week";
+import { COURSE_VS_TRAINING, type CourseVsTraining } from "@wydolni/core/course-vs-training";
 import { createRacesRepo, type RaceCourseData } from "@wydolni/data/races";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -30,6 +31,7 @@ export function CourseCard({
   aidStationsKm,
   intakeLabel,
   onChanged,
+  vsTraining = null,
 }: {
   raceId: string;
   distanceKm: number;
@@ -42,6 +44,8 @@ export function CourseCard({
   aidStationsKm: readonly number[];
   intakeLabel: (intake: FuelIntake) => string;
   onChanged: () => void;
+  /** course climb vs the user's recent runs (#2222); null = not enough data */
+  vsTraining?: CourseVsTraining | null;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -119,6 +123,17 @@ export function CourseCard({
       ) : (
         <p className="max-w-prose text-md text-muted">{t("races.course.lead")}</p>
       )}
+      {vsTraining ? (
+        <p className="max-w-prose text-md text-ink">
+          {t("races.course.vsTraining", {
+            course: vsTraining.coursePerKm,
+            weeks: COURSE_VS_TRAINING.weeks,
+            avg: vsTraining.avgPerKm,
+            max: vsTraining.maxPerKm,
+            runs: vsTraining.runs,
+          })}
+        </p>
+      ) : null}
       <DropZone
         dragging={dragging}
         onDragActive={setDragging}

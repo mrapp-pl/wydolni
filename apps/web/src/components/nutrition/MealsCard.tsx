@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { addDays, isDay } from "@wydolni/core/local-day";
 import { copyOverlap, copySourceDays, defaultCopySource, MAX_COPY_RANGE_DAYS, MIN_COPY_RANGE_DAYS, planRangeCopy, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
+import { eatenNowIso, mealRowTitle } from "@wydolni/core/meal-time";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
+import { trainingTimeline } from "@wydolni/core/training-meals";
 import { templateTotals } from "@wydolni/core/meal-template";
 import { MEAL_TYPES, mealToItem, parseTemplateItems, type LastMeal, type Meal, type MealTemplate, type MealType } from "@wydolni/data/nutrition";
 import type { MealGroup } from "@wydolni/data/nutrition-day";
@@ -13,12 +15,15 @@ import { Button } from "@/components/ui/Button";
 import { dayLabel, durationLabel } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
 import { AddMealForm } from "./AddMealForm";
 import { fmt } from "./format";
 import { MealEditForm } from "./MealEditForm";
+import { MealTimeQuickForm } from "./MealTimeQuickForm";
 import type { DayData, DayModel, Repos } from "./model";
+import { TimelineSession } from "./TrainingMeals";
 import { EditIcon, Kcal, RemoveIcon, SectionTitle, Segmented, Select, SmallButton } from "./ui";
 import { EmptyState } from "@/components/ui/EmptyState";
 
@@ -196,6 +201,7 @@ export function CopyPanel({ day, repos, onDone }: { day: string; repos: Repos; o
           </label>
         ))}
       </fieldset>
+      <p className="text-sm text-muted">{t("nutrition.meals.copyKeepsTime")}</p>
       {present.length > 0 && chosen.length === 0 ? (
         <p role="status" className="text-sm text-muted">
           {t("nutrition.meals.copyPickMeal")}
@@ -323,6 +329,7 @@ function TemplateForm({ group, repos, onDone }: { group: MealGroup; repos: Repos
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!name.trim()) return;
     await repos.nutrition.saveTemplate(name, group.type, group.meals.map(mealToItem));
     onDone(t("nutrition.meals.templateSaved", { name: name.trim() }));
@@ -367,7 +374,7 @@ function LastMeals({ items, day, onAdd }: { items: LastMeal[]; day: string; onAd
             <li key={item.type} className="flex items-center gap-2 border-b border-line py-2 last:border-b-0">
               <div className="flex min-w-0 flex-1 flex-col">
                 <span className="text-sm text-muted">{t("nutrition.meals.lastWhen", { meal, when })}</span>
-                <span className="truncate text-md text-ink">{names}</span>
+                <span className="line-clamp-2 text-md break-words text-ink">{names}</span>
               </div>
               <Kcal value={fmt(item.kcal, 0)} className="px-1 text-md text-muted" />
               <Button variant="secondary" size="sm" onClick={() => onAdd(item, when)} aria-label={t("nutrition.meals.lastAddLabel", { meal, when, names })}>
@@ -421,6 +428,10 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
   const [status, setStatus] = useState<string | null>(null);
   const [undoIds, setUndoIds] = useState<string[]>([]);
   const [view, setView] = useState<"list" | "timeline">("list");
+  // "Dodaj godzinę" on the timeline: the meal whose inline field is open, and where focus goes when it closes. After a
+  // save the row remounts in its time block, so focus waits until the meal has left "Bez godziny".
+  const [timing, setTiming] = useState<string | null>(null);
+  const focusAfter = useRef<{ elementId: string; mealId: string; saved: boolean } | null>(null);
 
   // One write at a time (double taps are ignored); a failed write shows an error and refreshes nothing.
   const { busy, error: saveFailed, run } = useSave();
@@ -436,7 +447,8 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
 
   async function addLast(item: LastMeal, when: string) {
     await run(async () => {
-      await repos.nutrition.copyMeals(item.fromDay, data.day, { fromType: item.type });
+      // Added for today = eaten now; for another day the copy keeps the hour it had (#2239, #2208).
+      setUndoIds(await repos.nutrition.copyMealsTracked(item.fromDay, data.day, { fromType: item.type, eatenAt: eatenNowIso(data.day) }));
       setStatus(t("nutrition.meals.lastAdded", { meal: t(`nutrition.meals.types.${item.type}`), when }));
       onSaved();
     });
@@ -444,7 +456,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
 
   async function addTemplate(tpl: MealTemplate) {
     await run(async () => {
-      const ids = await repos.nutrition.applyTemplateTracked(tpl.id, data.day);
+      const ids = await repos.nutrition.applyTemplateTracked(tpl.id, data.day, null, 1, eatenNowIso(data.day));
       if (ids.length === 0) return;
       setUndoIds(ids);
       setStatus(t("nutrition.add.templateAdded", { name: tpl.name }));
@@ -457,14 +469,15 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
 
   async function copyYesterday() {
     await run(async () => {
-      const count = await repos.nutrition.copyMeals(addDays(data.day, -1), data.day);
-      setStatus(count > 0 ? tp("nutrition.meals.copied", count) : t("nutrition.meals.copyNothing"));
+      const ids = await repos.nutrition.copyMealsTracked(addDays(data.day, -1), data.day);
+      setUndoIds(ids);
+      setStatus(ids.length > 0 ? tp("nutrition.meals.copied", ids.length) : t("nutrition.meals.copyNothing"));
       onSaved();
     });
   }
 
   /** One meal line (edit form while editing); `typeLabel` is shown on the timeline, where meals are not grouped by type. */
-  function mealRow(m: Meal, typeLabel?: string) {
+  function mealRow(m: Meal, typeLabel?: string, untimed = false) {
     if (editing === m.id) {
       return (
         <li key={m.id} className="py-2">
@@ -480,18 +493,49 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
         </li>
       );
     }
+    if (untimed && timing === m.id) {
+      return (
+        <li key={m.id} className="border-b border-line py-2 last:border-b-0">
+          <MealTimeQuickForm
+            meal={m}
+            repos={repos}
+            onCancel={() => {
+              focusAfter.current = { elementId: `meal-add-time-${m.id}`, mealId: m.id, saved: false };
+              setTiming(null);
+            }}
+            onSaved={(time) => {
+              focusAfter.current = { elementId: `meal-edit-${m.id}`, mealId: m.id, saved: true };
+              setTiming(null);
+              setUndoIds([]);
+              setStatus(t("nutrition.meals.timeline.timeAdded", { name: m.name, time }));
+              onSaved();
+            }}
+          />
+        </li>
+      );
+    }
     return (
       <li key={m.id} className="flex items-center gap-1 border-b border-line py-2 last:border-b-0">
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-md text-ink">{m.name}</span>
+          <span className="break-words text-md text-ink">{typeLabel ? m.name : mealRowTitle(m)}</span>
           <span className="font-numeric text-sm text-muted">
             {[typeLabel, amount(m), t("nutrition.macroLine", { protein: fmt(m.protein_g ?? 0), carbs: fmt(m.carbs_g ?? 0), fat: fmt(m.fat_g ?? 0) })]
               .filter(Boolean)
               .join(" · ")}
           </span>
+          {untimed ? (
+            <SmallButton
+              id={`meal-add-time-${m.id}`}
+              onClick={() => setTiming(m.id)}
+              aria-label={t("nutrition.meals.timeline.addTimeFor", { name: m.name })}
+              className="-ml-2 self-start"
+            >
+              {t("nutrition.meals.timeline.addTime")}
+            </SmallButton>
+          ) : null}
         </div>
         <Kcal value={fmt(m.kcal ?? 0, 0)} className="px-1 text-md font-semibold text-ink" />
-        <SmallButton onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
+        <SmallButton id={`meal-edit-${m.id}`} onClick={() => setEditing(m.id)} aria-label={t("nutrition.meals.edit", { name: m.name })}>
           <EditIcon />
         </SmallButton>
         <SmallButton disabled={busy} onClick={() => onRemove(m.id)} aria-label={t("nutrition.removeItem", { name: m.name })}>
@@ -503,7 +547,16 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
 
   // Timeline: every meal of the day in type order (so untimed ones keep it), then grouped by time eaten.
   const timeline = useMemo(() => mealTimeline(model.groups.flatMap((g) => g.meals)), [model.groups]);
+  const items = useMemo(() => trainingTimeline(data.day, timeline, model.training.windows), [data.day, timeline, model.training.windows]);
   const typeLabelOf = (m: Meal) => t(`nutrition.meals.types.${m.meal_type}`);
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (!target || (target.saved && timeline.untimed.some((m) => m.id === target.mealId))) return;
+    const element = document.getElementById(target.elementId);
+    if (!element) return;
+    focusAfter.current = null;
+    element.focus();
+  }, [timing, timeline]);
 
   return (
     <Card id="meals" className="scroll-mt-20 flex flex-col gap-4" aria-labelledby="meals-title">
@@ -581,27 +634,34 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
         />
       ) : view === "timeline" ? (
         <div className="flex flex-col gap-4">
-          {timeline.blocks.map((b) => (
-            <section key={b.minutes} aria-label={t("nutrition.meals.timeline.blockLabel", { time: b.time })} className="flex flex-col">
-              {b.gapBeforeMinutes !== null ? (
-                <p className={`pb-2 text-sm ${b.longGapBefore ? "font-medium text-ink" : "text-muted"}`}>
-                  {t("nutrition.meals.timeline.gap", { duration: durationLabel(b.gapBeforeMinutes * 60) })}
+          {items.map((item) => {
+            if (item.kind === "session") return <TimelineSession key={`session-${item.window.startMin}`} window={item.window} timed={timeline.blocks.length > 0} />;
+            const b = item.block;
+            return (
+              <section key={b.minutes} aria-label={t("nutrition.meals.timeline.blockLabel", { time: b.time })} className="flex flex-col">
+                {b.gapBeforeMinutes !== null ? (
+                  <p className={`pb-2 text-sm ${b.longGapBefore ? "font-medium text-ink" : "text-muted"}`}>
+                    {t(item.sessionBefore ? "nutrition.meals.timeline.gapMeals" : "nutrition.meals.timeline.gap", { duration: durationLabel(b.gapBeforeMinutes * 60) })}
+                  </p>
+                ) : null}
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line pb-1">
+                  <h3 className="font-numeric text-md font-semibold text-ink">
+                    {b.time}
+                    {item.afterTraining ? <span className="pl-2 font-sans text-sm font-normal text-muted">{t("nutrition.meals.timeline.afterTraining")}</span> : null}
+                  </h3>
+                  <Kcal value={fmt(b.totals.kcal, 0)} className="text-md text-muted" />
+                </div>
+                <p className="font-numeric pt-1 text-sm text-muted">
+                  {t("nutrition.macroLine", { protein: fmt(b.totals.proteinG), carbs: fmt(b.totals.carbsG), fat: fmt(b.totals.fatG) })}
                 </p>
-              ) : null}
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line pb-1">
-                <h3 className="font-numeric text-md font-semibold text-ink">{b.time}</h3>
-                <Kcal value={fmt(b.totals.kcal, 0)} className="text-md text-muted" />
-              </div>
-              <p className="font-numeric pt-1 text-sm text-muted">
-                {t("nutrition.macroLine", { protein: fmt(b.totals.proteinG), carbs: fmt(b.totals.carbsG), fat: fmt(b.totals.fatG) })}
-              </p>
-              <ul className="flex flex-col">{b.meals.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
-            </section>
-          ))}
+                <ul className="flex flex-col">{b.meals.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
+              </section>
+            );
+          })}
           {timeline.untimed.length > 0 ? (
             <section aria-label={t("nutrition.meals.timeline.untimed")} className="flex flex-col">
               <h3 className="border-b border-line pb-1 text-md font-semibold text-ink">{t("nutrition.meals.timeline.untimed")}</h3>
-              <ul className="flex flex-col">{timeline.untimed.map((m) => mealRow(m, typeLabelOf(m)))}</ul>
+              <ul className="flex flex-col">{timeline.untimed.map((m) => mealRow(m, typeLabelOf(m), true))}</ul>
             </section>
           ) : null}
         </div>
@@ -630,6 +690,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
                       setTemplateFor(null);
                       if (message) {
                         setStatus(message);
+                        setUndoIds([]); // "Cofnij" next to this message must not remove an earlier copy
                         onSaved();
                       }
                     }}

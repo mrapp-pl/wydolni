@@ -24,6 +24,7 @@ import { ExportCard } from "./ExportCard";
 import { CsvImportCard } from "./CsvImportCard";
 import { FoodsCard } from "./FoodsCard";
 import { MealsCard } from "./MealsCard";
+import { PreSessionLine } from "./TrainingMeals";
 import { computeDay, useDayData, useRepos } from "./model";
 import { QualityCard } from "./QualityCard";
 import { SettingsCard } from "./SettingsCard";
@@ -34,6 +35,8 @@ import { WeekSummaryCard } from "./WeekSummaryCard";
 import { WellnessCard, wellnessSummary } from "./WellnessCard";
 import { CARD_SURFACE } from "@/components/ui/Card";
 import { usePendingDelete } from "@/lib/usePendingDelete";
+import { isModuleOn } from "@wydolni/core/app-modules";
+import { useModules } from "@/lib/modules";
 
 /** Long enough to find the button with a keyboard or a screen reader. */
 const UNDO_WINDOW_MS = 8000;
@@ -70,7 +73,7 @@ function NutritionDay() {
   const day = fromLink && isDay(fromLink) ? fromLink : today;
   const repos = useRepos();
   const { states } = useConsents();
-  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null);
+  const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null, isModuleOn(useModules(), "strength"));
   // A request to add a meal belongs to the day it was made on.
   const [addRequest, setAddRequest] = useState<{ day: string; n: number } | null>(null);
   const [wellnessOpen, setWellnessOpen] = useState(false);
@@ -127,6 +130,7 @@ function NutritionDay() {
           <ConsentGate purpose="nutrition_data">
             <DayTargetCard key={`target-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
             {model.fuelHint ? <FuelHintLine hint={model.fuelHint} /> : null}
+            {model.training.preSession ? <PreSessionLine data={model.training.preSession} /> : null}
             {model.recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={model.recoveryNote} day={day} /> : null}
             <MealsCard
               key={`meals-${day}`}

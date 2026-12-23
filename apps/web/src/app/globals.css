@@ -301,3 +301,35 @@ input,
     break-after: auto;
   }
 }
+
+/* Trends (#2197): Ctrl+P or "Drukuj / zapisz jako PDF" prints only the text cards marked `trends-print-keep` (week
+   notes, week-on-week line, 8-week table, sleep) on white A4, without menus, charts or buttons; the screen is unchanged. */
+@media print {
+  html:has(.trends-print),
+  body:has(.trends-print) {
+    background: #fff !important;
+    color-scheme: light !important;
+  }
+  body:has(.trends-print) *:not(:has(.trends-print-keep)):not(.trends-print-keep):not(.trends-print-keep *) {
+    display: none !important;
+  }
+  .trends-print-keep,
+  .trends-print-keep * {
+    visibility: visible;
+  }
+  .trends-print-keep {
+    break-inside: avoid;
+    margin-bottom: 4mm;
+    box-shadow: none !important;
+    border-color: #999 !important;
+    background: #fff !important;
+  }
+  .trends-print-keep * {
+    color: #000 !important;
+    background: transparent !important;
+  }
+  .trends-print-keep button,
+  .trends-print-keep svg[aria-hidden="true"] {
+    display: none !important;
+  }
+}

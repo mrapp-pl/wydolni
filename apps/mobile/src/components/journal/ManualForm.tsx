@@ -1,4 +1,4 @@
-import { useRef, useState, type ComponentRef } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import { Pressable, TextInput, View } from "react-native";
 import { parseDecimal, parseManualDuration, parseWholeNumber } from "@wydolni/core/activity-format";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -19,10 +19,14 @@ import { useAppTheme } from "@/theme";
 import { sportLabel } from "./format";
 import { ShoePicker } from "./ShoePicker";
 import { useJournalShoes } from "./useJournal";
+import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 
 const SPORTS: ActivitySport[] = ["run", "trail_run", "treadmill", "walk", "hike", "ride", "swim", "strength", "other"];
 
-type Errors = Partial<Record<"date" | "time" | "distance" | "duration" | "hr" | "rpe" | "unit", string>>;
+type ErrorKey = "date" | "time" | "distance" | "duration" | "hr" | "rpe" | "unit";
+type Errors = Partial<Record<ErrorKey, string>>;
+/** Fields in the order they appear on screen (focus after a failed save goes to the first invalid one). */
+const ERROR_ORDER: readonly ErrorKey[] = ["date", "time", "distance", "duration", "hr", "rpe", "unit"];
 
 function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const { c } = useAppTheme();
@@ -81,6 +85,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
   const set = (key: keyof typeof values) => (text: string) => setValues((v) => ({ ...v, [key]: text }));
 
   // Klawiatura: „Dalej” przenosi fokus do kolejnego pola, „Gotowe” w ostatnim zapisuje (jak przycisk).
+  const dateRef = useRef<ComponentRef<typeof TextInput>>(null);
   const timeRef = useRef<ComponentRef<typeof TextInput>>(null);
   const titleRef = useRef<ComponentRef<typeof TextInput>>(null);
   const distanceRef = useRef<ComponentRef<typeof TextInput>>(null);
@@ -88,6 +93,14 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
   const hrRef = useRef<ComponentRef<typeof TextInput>>(null);
   const rpeRef = useRef<ComponentRef<typeof TextInput>>(null);
   const unitRef = useRef<ComponentRef<typeof TextInput>>(null);
+  // #2244: after a failed save the first invalid field takes focus (scrolls into view; a screen reader reads its label
+  // with the error). Done after the render that shows the errors, so the field is focused in its final state.
+  const focusAfterErrors = useRef(false);
+  useEffect(() => {
+    if (!focusAfterErrors.current) return;
+    focusAfterErrors.current = false;
+    focusFirstInvalid(ERROR_ORDER, errors, { date: dateRef, time: timeRef, distance: distanceRef, duration: durationRef, hr: hrRef, rpe: rpeRef, unit: unitRef });
+  }, [errors]);
   async function submit() {
     if (saving) return;
     const next: Errors = {};
@@ -111,6 +124,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
     const unit = values.unit.trim().toUpperCase();
     if (unit && !getUnit(unit)) next.unit = t("journal.manual.errors.unit");
     setErrors(next);
+    if (Object.keys(next).length) focusAfterErrors.current = true;
     if (Object.keys(next).length || !startedAt) return;
 
     setSaving(true);
@@ -134,7 +148,7 @@ export function ManualForm({ repo, onSaved, onCancel }: { repo: ActivitiesRepo; 
   return (
     <Card>
       <AppText variant="title">{t("journal.manual.title")}</AppText>
-      <Field label={t("journal.manual.date")} value={values.date} onChangeText={set("date")} error={errors.date} hint={t("journal.manual.dateHint")} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder={t("journal.manual.datePlaceholder")} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => timeRef.current?.focus()} />
+      <Field label={t("journal.manual.date")} value={values.date} onChangeText={set("date")} error={errors.date} hint={t("journal.manual.dateHint")} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder={t("journal.manual.datePlaceholder")} inputRef={dateRef} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => timeRef.current?.focus()} />
       <Field label={t("journal.manual.time")} value={values.time} onChangeText={set("time")} error={errors.time} numeric keyboardType={DIGITS_WITH_PUNCTUATION} autoCorrect={false} placeholder={t("journal.manual.timePlaceholder")} inputRef={timeRef} returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => titleRef.current?.focus()} />
       <View style={{ gap: space.xs }}>
         <AppText variant="caption">{t("journal.manual.sport")}</AppText>

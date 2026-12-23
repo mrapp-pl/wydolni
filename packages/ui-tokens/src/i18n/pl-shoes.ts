@@ -52,6 +52,8 @@ export const plShoes = {
   remaining: "zostało {value} km",
   overLimit: "limit przekroczony",
   fromJournal: "w tym {value} km z dziennika",
+  /** Terrain of the pair (#2220). */
+  climbPerKm: "śr. {value}\u00a0m w górę na km",
   manualMode: "Przebieg wpisujesz ręcznie. Gdy w dzienniku przypiszesz buty do treningów, km doliczą się same.",
   journalMode: "Przebieg = km na start + treningi z dziennika z przypisanymi butami.",
   warnSoon: "{name}: {value} km do limitu. Rozejrzyj się za nową parą.",

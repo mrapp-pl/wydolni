@@ -25,6 +25,7 @@ describe("analyticsUrl — adres do statystyk odwiedzin", () => {
   it("identyfikatory rekordów w panelu zastępuje [id]", () => {
     expect(analyticsUrl(`${O}/app/dziennik/7f3c2a10-1111-4222-8333-944455556666`)).toBe(`${O}/app/dziennik/[id]`);
     expect(analyticsUrl(`${O}/app/trener/abc/sesja`)).toBe(`${O}/app/trener/[id]`);
+    expect(analyticsUrl(`${O}/app/zaproszenie/${"ab".repeat(32)}`)).toBe(`${O}/app/zaproszenie/[id]`);
     expect(analyticsUrl(`${O}/app/starty/42`)).toBe(`${O}/app/starty/[id]`);
     expect(analyticsUrl(`${O}/app/dziennik`)).toBe(`${O}/app/dziennik`);
     expect(analyticsUrl(`${O}/app/kalkulatory/vo2max`)).toBe(`${O}/app/kalkulatory/vo2max`);

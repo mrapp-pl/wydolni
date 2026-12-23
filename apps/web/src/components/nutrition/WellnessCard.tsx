@@ -11,6 +11,7 @@ import { Field } from "@/components/ui/Field";
 import { checkNumber, dayLabel, fmt, fmtSigned, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
 import { Notice } from "@/components/ui/Notice";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -69,6 +70,7 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
   async function save(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     setStatus(null);
     if (sleepError || Object.entries(checks).some(([k, c]) => k !== "sleep" && c.error)) return;
     const round = (v: number | null) => (v === null ? null : Math.round(v));

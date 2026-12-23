@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { previewWellnessCsv, type WellnessCsvLayout, type WellnessCsvRowError } from "@wydolni/core/wellness-csv";
-import type { HealthImportPreview } from "@wydolni/core/health-import-preview";
+import { wellnessValuesFromRow, type HealthImportPreview } from "@wydolni/core/health-import-preview";
 import type { WellnessRow } from "@wydolni/core/wellness";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -88,15 +88,8 @@ export function WellnessCsvImportCard() {
   async function confirm(preview: HealthImportPreview) {
     setState({ kind: "saving" });
     try {
-      for (const row of preview.rows) {
-        const values: Parameters<typeof repo.saveDay>[1] = {};
-        if (row.sleep_minutes != null) values.sleep_minutes = row.sleep_minutes;
-        if (row.resting_hr != null) values.resting_hr = row.resting_hr;
-        if (row.hrv_ms != null) values.hrv_ms = row.hrv_ms;
-        if (row.weight_kg != null) values.weight_kg = row.weight_kg;
-        // 'health' is an existing data_source value for user-supplied health files (no schema change).
-        await repo.saveDay(row.day, values, "health");
-      }
+      // Everything the preview shows is saved (#2248). 'health' is an existing data_source value for user-supplied health files (no schema change).
+      for (const row of preview.rows) await repo.saveDay(row.day, wellnessValuesFromRow(row), "health");
       setState({ kind: "saved", days: preview.days });
     } catch {
       setState({ kind: "error", message: t("settings.connections.garminImport.saveError") });
@@ -158,12 +151,6 @@ export function WellnessCsvImportCard() {
               <ImportPreview
                 preview={state.preview}
                 unrecognized={[]}
-                fieldsLine={t(`${P}.fields` as MessageKey, {
-                  weight: state.preview.fieldCounts.weight_kg,
-                  sleep: state.preview.fieldCounts.sleep_minutes,
-                  rhr: state.preview.fieldCounts.resting_hr,
-                  hrv: state.preview.fieldCounts.hrv_ms,
-                })}
                 onConfirm={() => void confirm(state.preview)}
                 onCancel={() => setState({ kind: "idle" })}
               />

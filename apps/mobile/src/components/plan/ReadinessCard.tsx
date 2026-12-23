@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { readinessBreakdown, readinessRuleView, readinessView } from "@wydolni/core/readiness";
+import { View } from "react-native";
+import { type LongRunPlannedSession, longRunDayHint } from "@wydolni/core/long-run-day-hint";
+import { readiness, readinessBreakdown, readinessRuleView, readinessView } from "@wydolni/core/readiness";
 import { readinessInputsCheck } from "@wydolni/core/readiness-inputs";
 import { type HrvTrend, signalVsBaseline } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
@@ -22,7 +24,7 @@ function hrvTrendLine(trend: HrvTrend): string {
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: the caller renders it
  * only with the health consent. The verdict is always spelled out in words, never colour only.
  */
-export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]; today: string; recentLoad?: LoadStatus | null }) {
+export function ReadinessCard({ rows, today, recentLoad, plannedToday }: { rows: WellnessRow[]; today: string; recentLoad?: LoadStatus | null; plannedToday?: LongRunPlannedSession | null }) {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const view = readinessView(rows, today, recentLoad);
@@ -30,6 +32,8 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
   const rule = readinessRuleView(rows, today, recentLoad);
   const inputs = readinessInputsCheck(rows, today);
   const hint = inputs.suggest === null ? null : inputs.allMissing ? "none" : inputs.suggest;
+  // Long-run day hint (#1894): same core output as the web card; null unless today is a planned long run with enough data.
+  const longRun = longRunDayHint(plannedToday ?? null, readiness(rows, today, recentLoad));
   const usual = signalVsBaseline(rows, today).filter((s) => s.state !== "noToday");
   return (
     <Card>
@@ -41,6 +45,15 @@ export function ReadinessCard({ rows, today, recentLoad }: { rows: WellnessRow[]
         <>
           <Badge>{t(`dashboard.readiness.verdict.${view.verdict}`)}</Badge>
           <AppText>{t(`dashboard.readiness.sentence.${view.verdict}`)}</AppText>
+          {longRun ? (
+            <View>
+              <AppText>{t(`dashboard.readiness.longRun.${longRun.kind}`)}</AppText>
+              {longRun.reasons.map((code) => {
+                const values = view.reasons.find((r) => r.code === code)?.values;
+                return <AppText key={code}>• {t(`dashboard.readiness.reasons.${code}`, { value: values?.value ?? "", baseline: values?.baseline ?? "" })}</AppText>;
+              })}
+            </View>
+          ) : null}
           {view.confidence === "low" ? <AppText tone="muted">{t("dashboard.readiness.lowConfidence")}</AppText> : null}
           {view.hrvTrend ? <AppText tone="muted">{hrvTrendLine(view.hrvTrend)}</AppText> : null}
           <Button label={t("dashboard.readiness.why")} variant="secondary" onPress={() => setOpen((v) => !v)} />

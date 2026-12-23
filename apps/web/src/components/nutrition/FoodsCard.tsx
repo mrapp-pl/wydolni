@@ -8,6 +8,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { errorText } from "./entry";
 import { checkNumber, fmt, toField } from "./format";
 import { type DayData, type Repos, foodLabel, per100, recipeServing } from "./model";
@@ -46,6 +47,7 @@ function FoodForm({ repos, food, onDone }: { repos: Repos; food?: Food; onDone: 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!v.name.trim() || Object.values(checks).some((c) => c.error)) return;
     const values = {
       name: v.name.trim(),
@@ -180,6 +182,7 @@ function RecipeForm({ data, repos, onDone }: { data: DayData; repos: Repos; onDo
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!name.trim() || servings.error || parsed.some((p) => !p.food || p.grams.error)) return;
     await repos.nutrition.addRecipe({
       name,
@@ -252,6 +255,7 @@ function CookedDishForm({ data, repos, onDone }: { data: DayData; repos: Repos; 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!name.trim() || parsed.some((p) => !p.food || p.grams.error) || !result || !result.ok) return;
     const v = result.per100;
     await repos.nutrition.addFood({

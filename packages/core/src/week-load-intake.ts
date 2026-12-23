@@ -5,6 +5,7 @@
 import { addDays, startOfWeek } from "./calendar";
 import { weightTrendSeries, type EnergyDay } from "./adaptive-tdee";
 import { round1 } from "./round";
+import type { StrengthWeekCount } from "./strength-weeks";
 
 export const WEEK_LOAD_INTAKE = {
   weeks: 8,
@@ -95,3 +96,66 @@ export function weekLoadIntakeLine(rows: readonly WeekLoadRow[]): WeekLoadLine |
   if (!last || last.avgKcal === null || last.runMinutes <= 0) return null;
   return { weekStart: last.weekStart, runKm: last.runKm, runMinutes: last.runMinutes, avgKcal: last.avgKcal, kcalDays: last.kcalDays };
 }
+
+// ---------- CSV of the table (#2178) ----------
+
+/**
+ * Rows for the downloaded table. Runs from Strava never go to a file (same rule as the other exports), so when the
+ * period has any, the weeks are counted again without them; otherwise these are the rows shown on the screen.
+ */
+export function weekLoadExportRows(
+  shown: readonly WeekLoadRow[],
+  days: readonly EnergyDay[],
+  runs: readonly (RunTotal & { source?: string | null })[],
+  today: string,
+): WeekLoadRow[] {
+  const from = shown[0]?.weekStart;
+  if (from === undefined || !runs.some((r) => r.source === "strava" && r.date >= from)) return [...shown];
+  return weekLoadVsIntake(days, runs.filter((r) => r.source !== "strava"), today);
+}
+
+export const WEEK_TABLE_CSV_HEADER = [
+  "tydzień od",
+  "bieganie (km)",
+  "bieganie (min)",
+  "śr. kcal",
+  "dni z zapisanym jedzeniem",
+  "zmiana trendu wagi (kg)",
+  "tydzień niepełny",
+] as const;
+/** Appended only with the strength module on, like the column on the screen. */
+export const WEEK_TABLE_CSV_STRENGTH_HEADER = ["siłownia: zrobione", "siłownia: zaplanowane"] as const;
+
+const csvNumber = (v: number | null, digits: number): string => (num(v) ? v.toFixed(digits).replace(".", ",") : "");
+
+/**
+ * The 8-week table as CSV: the rows and numbers from Trends, oldest first. Polish Excel conventions (";" separator,
+ * decimal comma, UTF-8 BOM). A missing value is an empty cell, never 0; a partial week says "tak". `strength` follows
+ * the order of the table's weeks (`strengthWeeksTable` from the same first Monday). `columns` = the module columns of
+ * the screen (`weekLoadColumns`): a hidden one is not in the file, and without nutrition only the current week is partial.
+ */
+export function weekTableCsv(
+  rows: readonly WeekLoadRow[],
+  strength: readonly (StrengthWeekCount | null)[] | null = null,
+  { running, nutrition }: { running: boolean; nutrition: boolean } = { running: true, nutrition: true },
+): string {
+  const [week, km, min, kcal, kcalDays, weight, partial] = WEEK_TABLE_CSV_HEADER;
+  const header = [week, ...(running ? [km, min] : []), ...(nutrition ? [kcal, kcalDays] : []), weight, partial, ...(strength ? WEEK_TABLE_CSV_STRENGTH_HEADER : [])];
+  const lines: string[] = [header.join(";")];
+  rows.forEach((r, i) => {
+    const gym = strength?.[i] ?? null;
+    lines.push(
+      [
+        r.weekStart,
+        ...(running ? [csvNumber(r.runKm, 1), csvNumber(r.runMinutes, 0)] : []),
+        ...(nutrition ? [csvNumber(r.avgKcal, 0), String(r.kcalDays)] : []),
+        csvNumber(r.weightTrendDeltaKg, 1),
+        (nutrition ? r.partial : r.current) ? "tak" : "",
+        ...(strength ? [gym ? String(gym.done) : "", gym ? String(gym.planned) : ""] : []),
+      ].join(";"),
+    );
+  });
+  return `\uFEFF${lines.join("\r\n")}\r\n`;
+}
+
+export const weekTableCsvName = (today: string): string => `wydolni-8-tygodni-${today}.csv`;

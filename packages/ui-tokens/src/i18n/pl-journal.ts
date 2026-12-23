@@ -18,11 +18,19 @@ export const plJournal = {
     searchPlaceholder: "np. zawody, kontuzja, trasa",
     searchClear: "Wyczyść wyszukiwanie",
     empty: "Zmień sport, okres albo szukaną frazę, żeby zobaczyć treningi.",
+    /** Hilly terrain (#2221); the threshold comes from core. */
+    hilly: "Pagórkowate (od {min} m/km)",
+    emptyHilly: "Pagórkowate są treningi, które mają co najmniej {min} m w górę na kilometr. Liczą się tylko te z zapisanym przewyższeniem. Zegarek bez barometru podaje je w przybliżeniu.",
     shown: { one: "Pokazano {count} trening.", few: "Pokazano {count} treningi.", many: "Pokazano {count} treningów.", other: "Pokazano {count} treningu." },
   },
   week: {
     label: "{from} – {to}",
     total: "{km} km · {time}",
+    /** Weekly climb (#2211). "min." when some outdoor training has no height data. */
+    climb: "↗ {m}\u00a0m",
+    climbPartial: "↗ min. {m}\u00a0m",
+    climbSpoken: "{m} m w górę",
+    climbPartialSpoken: "co najmniej {m} m w górę, część treningów nie ma zapisanej wysokości",
     current: "Ten tydzień",
     showEarlier: "Pokaż wcześniejsze tygodnie",
     revealed: { one: "Pokazano jeszcze {count} wcześniejszy tydzień.", few: "Pokazano jeszcze {count} wcześniejsze tygodnie.", many: "Pokazano jeszcze {count} wcześniejszych tygodni.", other: "Pokazano jeszcze {count} wcześniejszego tygodnia." },
@@ -191,6 +199,9 @@ export const plJournal = {
     avgHr: "Tętno śr.",
     maxHr: "Tętno maks.",
     elevation: "Przewyższenie",
+    /** Under the elevation gain (#2218); the second one when it clearly differs from similar runs (#2227). */
+    climbPerKm: "{m}\u00a0m w górę na km",
+    climbVsUsual: "{m}\u00a0m w górę na km, na podobnym dystansie zwykle ok.\u00a0{usual}",
     cadence: "Kadencja",
     power: "Moc",
     elapsed: "Czas całkowity",
@@ -288,8 +299,13 @@ export const plJournal = {
     bestMonth: "najlepszy miesiąc",
     streak: "tygodnie z rzędu",
     elevation: "m przewyższenia",
+    /** The hilliest single run of the year (#2223). */
+    biggestClimb: "najwięcej w górę",
+    biggestClimbHint: "w biegu {date}",
     activeDays: "aktywne dni",
     vsPrevious: "{delta} km wobec {year}",
+    /** Under the climbing tile (#2246). */
+    climbVsPrevious: "{delta}\u00a0m wobec {year}",
     months: "Kilometry miesiąc po miesiącu",
     monthsPrevious: "Kreska na słupku — ten sam miesiąc rok wcześniej ({year})",
     monthsPreviousColumn: "{year}",
@@ -434,6 +450,7 @@ export const plJournal = {
     comeback: "Wracasz po {value} dniach — dobrze, że jesteś!",
     week_count: "{value}. trening w tym tygodniu.",
     streak_milestone: "{value}. tydzień z rzędu — świetna regularność!",
+    climb_record: "Najwięcej w górę od 12 tygodni — {value}\u00a0m!",
   },
   raceReview: {
     title: "Po starcie",
@@ -453,6 +470,8 @@ export const plJournal = {
     notFoundTitle: "Nie znaleziono treningu",
     notFound: "Nie ma takiego treningu. Mógł zostać usunięty.",
     summary: "Podsumowanie",
+    lastMeal: "Ostatni posiłek {duration} przed startem ({meal}, {kcal} kcal).",
+    lastMealNoKcal: "Ostatni posiłek {duration} przed startem ({meal}).",
     chart: "Przebieg",
     chartPace: "Tempo",
     chartHr: "Tętno",
