@@ -49,6 +49,18 @@ describe("HubRaces", () => {
     expect(await seriousViolations(<div dangerouslySetInnerHTML={{ __html: host.innerHTML }} />)).toEqual([]);
   });
 
+  it("a future race marked as not running stays with the upcoming ones, by date", async () => {
+    const dns = await repo.add({ name: "Bieg Odpuszczony", raceDate: addDays(today, 20), distanceKm: 10, priority: "C" });
+    await repo.update(dns.id, { status: "dns" });
+    await repo.add({ name: "Bieg Zimowy", raceDate: addDays(today, 30), distanceKm: 10, priority: "A" });
+    await render();
+    const items = [...group("Najbliższe starty")!.querySelectorAll("li")].map((li) => li.textContent);
+    expect(items[0]).toContain("Bieg Odpuszczony");
+    expect(items[0]).toContain("Bez startu");
+    expect(items[1]).toContain("Bieg Zimowy");
+    expect(group("Wcześniejsze starty")).toBeNull();
+  });
+
   it("no races yet: says so instead of an empty card", async () => {
     await render();
     expect(host.textContent).toContain("Sportowiec nie ma jeszcze zapisanych startów.");

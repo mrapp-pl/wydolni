@@ -88,7 +88,8 @@ export function HubRaces({ store }: { store: KeyValueStore }) {
       />
     );
   }
-  const isUpcoming = (race: RaceRow) => race.race_date >= data.today && race.status === "planned";
+  // A future race the athlete will not run stays with the upcoming ones: its label says so.
+  const isUpcoming = (race: RaceRow) => race.race_date >= data.today && (race.status === "planned" || race.status === "dns");
   return (
     <Card className="flex flex-col gap-5">
       <SectionTitle size="lg" note={t("coachHub.races.note")}>{t("coachHub.races.title")}</SectionTitle>
