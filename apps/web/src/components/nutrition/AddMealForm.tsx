@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
@@ -18,7 +19,6 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { useAiStatus } from "@/lib/ai-status";
-import { AiMealPanel } from "./AiMealPanel";
 import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
 import { FoodPicker } from "./FoodPicker";
 import { LineMealPanel } from "./LineMealPanel";
@@ -30,6 +30,9 @@ import { EditIcon, Kcal, RemoveIcon, Segmented, Select, SmallButton } from "./ui
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
 import { formatDecimalTrim } from "@wydolni/core/calculators";
+
+// Only with the assistant switched on, so the screen does not carry its code for everyone.
+const AiMealPanel = dynamic(() => import("./AiMealPanel").then((m) => m.AiMealPanel), { ssr: false });
 
 type Source = "ai" | "search" | "line" | "plate" | "templates" | "recipe" | "quick";
 const SOURCES: readonly Source[] = ["search", "line", "plate", "templates", "recipe", "quick"];

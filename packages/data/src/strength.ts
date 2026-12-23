@@ -17,8 +17,8 @@ import {
   type StrengthSetLog,
   type StrengthSide,
 } from "@wydolni/core/strength";
-import { searchForm } from "@wydolni/core/strength-catalog";
-import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-csv";
+import { searchForm } from "@wydolni/core/search-text"; // not from strength-catalog: that brings the whole exercise list
+import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-rows";
 import type { LibraryEntry, LibraryEntryInput } from "@wydolni/core/strength-library";
 import { localCollection, type BaseRow, type CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
