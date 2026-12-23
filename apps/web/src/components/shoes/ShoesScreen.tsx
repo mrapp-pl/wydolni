@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { getStore } from "@/lib/data";
-import { checkNumber, dayLabel, fmt, toField, type NumberCheck } from "@/components/nutrition/format";
+import { checkNumber, dayLabel, editedValue, fmt, toField, type NumberCheck } from "@/components/nutrition/format";
 import { Loading } from "@/components/plan/ui";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SectionTitle, Select, useToday } from "@/components/nutrition/ui";
@@ -156,10 +156,13 @@ function EditShoeForm({ shoe, repo, fromJournal, onDone }: { shoe: Shoe; repo: R
     setSubmitted(true);
     focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (initial.error || add.error || limit.error) return;
+    // The fields show rounded kilometres; one that was not changed keeps the exact stored distance.
+    const initialKm = editedValue(initialText, initial.value, shoe.initial_distance_m / 1000)!;
+    const limitKm = editedValue(limitText, limit.value, shoe.limit_distance_m / 1000, 0)!;
     const ok = await save.run(() =>
       repo.update(shoe.id, {
-        initial_distance_m: Math.round((initial.value! + (add.value ?? 0)) * 1000),
-        limit_distance_m: Math.round(limit.value! * 1000),
+        initial_distance_m: Math.round((initialKm + (add.value ?? 0)) * 1000),
+        limit_distance_m: Math.round(limitKm * 1000),
       }),
     );
     if (ok) onDone(true);

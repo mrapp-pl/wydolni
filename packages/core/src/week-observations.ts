@@ -7,7 +7,7 @@ import { addDays } from "./calendar";
 import { dayRange } from "./local-day";
 import { isLongOrHardSession } from "./recovery-meal";
 import { type DayTypeIntake, type WeekendPattern } from "./nutrition-week";
-import { formatDecimalTrim } from "./calculators";
+import { formatDecimalSigned, formatDecimalTrim } from "./calculators";
 import { round1 } from "./round";
 import { hrvTrend, restingHrElevated, type RestingHrElevated } from "./signal-baseline";
 import { sleepBelowUsual, type SleepShort } from "./sleep-balance";
@@ -492,7 +492,7 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   const w = input.weight;
   if (w && w.changeKg !== null) {
     if (w.lossTooFast) found.push(obs("WEIGHT_LOSS_FAST", { changeKg: dec(Math.abs(w.changeKg)) }));
-    else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: dec(w.changeKg) }));
+    else if (Math.abs(w.changeKg) >= R.weightChangeKg) found.push(obs("WEIGHT_CHANGE", { changeKg: formatDecimalSigned(w.changeKg) }));
   }
 
   // Resting HR alone is never a note: it needs a second signal, and the text names which one.

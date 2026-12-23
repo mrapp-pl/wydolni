@@ -140,7 +140,7 @@ export function toSession(r: StrengthSessionRow): StrengthSession {
 }
 export function toPrescription(r: StrengthPrescriptionRow): StrengthPrescription {
   return {
-    id: r.id, sessionId: r.session_id, position: r.position, exercise: r.exercise, catalogKey: r.catalog_key, repsText: r.reps_text,
+    id: r.id, sessionId: r.session_id, position: r.position, exercise: r.exercise.trim(), catalogKey: r.catalog_key, repsText: r.reps_text,
     sets: r.sets, rir: r.rir, tempo: r.tempo, restText: r.rest_text, loadText: r.load_text, coachComment: r.coach_comment,
     videoUrl: r.video_url, optional: r.optional,
   };
