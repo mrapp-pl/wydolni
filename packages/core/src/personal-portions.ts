@@ -127,9 +127,13 @@ export function rangeFor(
   return p ? { low: p.low, high: p.high } : undefined;
 }
 
-/** One-tap amounts (grams) for a food/unit; empty while there is not enough data, so the UI shows nothing new. */
+/**
+ * One-tap amounts (grams) for a food/unit; empty while there is not enough data or when there is only one typical
+ * amount, because the amount field is already filled with it.
+ */
 export function portionChips(portions: readonly PersonalPortion[], foodId: string, unit: string): number[] {
-  return portions.find((x) => x.foodId === foodId && x.unit === unit)?.chips ?? [];
+  const chips = portions.find((x) => x.foodId === foodId && x.unit === unit)?.chips ?? [];
+  return chips.length > 1 ? chips : [];
 }
 
 /** The meal fields needed to learn portions (a subset of a logged meal row). */

@@ -113,7 +113,7 @@ export function PickedFoodStep(p: PickedFoodStepProps) {
           </View>
         </View>
       ) : null}
-      {p.usualRange ? <Note text={t("nutrition.add.usualPortion", { low: p.usualRange.low, high: p.usualRange.high })} /> : null}
+      {p.usualChips.length === 0 && p.usualRange && p.usualRange.low < p.usualRange.high ? <Note text={t("nutrition.add.usualPortion", { low: p.usualRange.low, high: p.usualRange.high })} /> : null}
       <Button label={picked.kind === "off" ? t("nutrition.off.addMeal") : t("nutrition.add.submit")} onPress={p.onSubmit} disabled={p.saving} />
       <Button label={t("nutrition.off.change")} variant="ghost" onPress={p.onChange} />
   </View>

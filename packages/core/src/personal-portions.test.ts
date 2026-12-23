@@ -94,12 +94,13 @@ describe("portion chips", () => {
 
   it("orders by frequency, returns at most 3 ascending, rounded to 5 g", () => {
     const p = rice([180, 180, 180, 150, 150, 152, 200, 120]);
-    expect(portionChips(p, "rice", "g")).toEqual([150, 180, 200].filter((x) => [150, 180, 200].includes(x)));
-    expect(portionChips(p, "rice", "g").length).toBeLessThanOrEqual(3);
+    expect(portionChips(p, "rice", "g")).toEqual([150, 180, 200]);
   });
 
-  it("collapses near-identical amounts into one chip", () => {
-    expect(portionChips(rice([148, 150, 152]), "rice", "g")).toEqual([150]);
+  it("near-identical amounts are one value, already in the field, so there are no chips", () => {
+    const p = rice([148, 150, 152]);
+    expect(p[0]?.chips).toEqual([150]);
+    expect(portionChips(p, "rice", "g")).toEqual([]);
   });
 
   it("is empty for another food or unit", () => {

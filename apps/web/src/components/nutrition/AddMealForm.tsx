@@ -338,7 +338,7 @@ export function AddMealForm({ data, repos, remaining = null, onClose, onSaved }:
                     </div>
                   </div>
                 ) : null}
-                {usualRange ? (
+                {usualChips.length === 0 && usualRange && usualRange.low < usualRange.high ? (
                   <p className="text-sm text-muted">
                     {t("nutrition.add.usualPortion", { low: usualRange.low, high: usualRange.high })}
                   </p>
