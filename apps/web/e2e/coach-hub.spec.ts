@@ -107,7 +107,7 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   const nav = page.getByRole("navigation", { name: "Sekcje podopiecznego" });
   await expect(nav.getByRole("link")).toHaveCount(7);
   await expect(page.getByRole("heading", { name: "Treningi" })).toBeVisible();
-  await expect(page.getByText("1 nowy komentarz")).toBeVisible();
+  await expect(page.getByRole("link", { name: /1 nowy komentarz/ })).toBeVisible();
   await noHorizontalScroll(page);
   await shot(page, "02-hub-activities");
 

@@ -91,6 +91,7 @@ test("a coach without a plan of their own does not start with the first steps", 
   await openAsCoach(context);
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: "Dziś", exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("heading", { level: 2 }).first()).toHaveText("Nowe u podopiecznych");
   await expect(page.getByText("Pierwsze kroki")).toBeVisible();
   await expect(page.getByRole("button", { name: "Nie pokazuj więcej" })).toBeHidden();
   expect((await primaries(page)).length).toBeLessThanOrEqual(1);
@@ -132,7 +133,7 @@ test.describe("captures", () => {
       await openAsCoach(ctx);
       const page = await ctx.newPage();
       await page.goto("/app");
-      await expect(page.getByRole("heading", { name: "Dziś", exact: true })).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("heading", { name: "Nowe u podopiecznych" })).toBeVisible({ timeout: 20_000 });
       await page.waitForTimeout(700);
       if (v.open) await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>("main details").forEach((d) => (d.open = true)));
       await page.screenshot({ path: join(OUT, `coach-no-plan-${v.id}.png`), fullPage: true });
