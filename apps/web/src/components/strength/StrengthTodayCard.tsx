@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isModuleOn } from "@wydolni/core";
+import { isModuleOn } from "@wydolni/core/app-modules";
 import { addDays } from "@wydolni/core/calendar";
 import type { AdaptDay } from "@wydolni/core/plan-adapt";
 import { proposeStrengthMove, STRENGTH_MOVE_WINDOW_DAYS, type StrengthMoveProposal, type StrengthSessionWithItems } from "@wydolni/core/strength-adapt";

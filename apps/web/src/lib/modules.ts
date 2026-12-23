@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { normalizeModules, type AppModule } from "@wydolni/core";
+import { normalizeModules, type AppModule } from "@wydolni/core/app-modules";
 import { createModulesRepo, MODULES_KEY } from "@wydolni/data/modules";
 import { createModulesState, type ModulesState } from "@wydolni/data/modules-state";
 import { getStore } from "./data";

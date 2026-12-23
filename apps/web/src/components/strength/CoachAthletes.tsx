@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { countAwaitingReply, isModuleOn } from "@wydolni/core";
+import { countAwaitingReply } from "@wydolni/core/strength-execution";
+import { isModuleOn } from "@wydolni/core/app-modules";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { readCoachSeenNotes } from "@/lib/strength-coach-seen";
 import { useModules, useModulesReady } from "@/lib/modules";

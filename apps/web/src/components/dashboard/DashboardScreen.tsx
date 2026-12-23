@@ -9,7 +9,7 @@ import { useHiddenTiles } from "@/lib/hidden-tiles";
 import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
-import { useConsents } from "@/components/legal/useConsents";
+import { ConsentsProvider, useConsents } from "@/components/legal/useConsents";
 import { MEAL_FOCUS_HREF } from "@/components/nutrition/focus-link";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
 import { useLocalData } from "@/components/plan/data";
@@ -157,7 +157,8 @@ const QUICK_LOG: readonly QuickLogAction[] = [
 export function DashboardScreen() {
   const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const strengthLoad = useStrengthLoad(28);
-  const { states } = useConsents();
+  const consents = useConsents();
+  const { states } = consents;
   const greeting = useGreeting();
   const hiddenTiles = useHiddenTiles();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
@@ -217,7 +218,7 @@ export function DashboardScreen() {
   const firstRun = !firstRunSkipped && isFirstRun(data, food?.kcal.eaten ?? 0);
 
   return (
-    <>
+    <ConsentsProvider value={consents}>
       <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col">
           <p className="text-sm text-muted">
@@ -336,7 +337,7 @@ export function DashboardScreen() {
           {/* "Nie chce mi się" belongs to today's session: directly under it (decision 108). */}
           {showRun ? <ReluctanceCard /> : null}
 
-          {showRun ? <WeekStrip /> : null}
+          {showRun ? <WeekStrip rows={data} /> : null}
 
           <div
             className={showMood ? "grid gap-4 wide:grid-cols-2" : "grid gap-4"}
@@ -359,6 +360,6 @@ export function DashboardScreen() {
           {showRun ? <YearPromoCard today={today} /> : null}
         </>
       )}
-    </>
+    </ConsentsProvider>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { parseCoachSheet, type ImportDraft, type ImportIssue } from "@wydolni/core";
+import { parseCoachSheet, type ImportDraft, type ImportIssue } from "@wydolni/core/strength-import";
 import { saveImportedProgram } from "@wydolni/data/strength-import";
 import { readXlsx, type ReadSheet } from "@wydolni/data/xlsx-import";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";

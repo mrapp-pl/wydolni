@@ -1,6 +1,6 @@
 "use client";
 
-import { isModuleOn } from "@wydolni/core";
+import { isModuleOn } from "@wydolni/core/app-modules";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ButtonLink } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";

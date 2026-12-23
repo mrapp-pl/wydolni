@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { parseBlock, type StrengthBlock } from "@wydolni/core";
+import { parseBlock, type StrengthBlock } from "@wydolni/core/strength-blocks";
 
 const KEY = "wydolni.strength.blocks";
 

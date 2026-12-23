@@ -32,3 +32,19 @@ describe("ciężkie pakiety w kodzie klienta", () => {
     expect(found).toEqual(ALLOWED);
   });
 });
+
+// `@wydolni/core` re-exports every module, and the browser then downloads all of them (exercise library, catalogues,
+// schemas) on the screen that needed one function. Panel and shared code imports the module it uses: @wydolni/core/<module>.
+describe("core imports in browser code", () => {
+  // Sign-in and onboarding are outside the daily panel; their import can change together with other work on that screen.
+  const NOT_YET = new Set(["components/auth/OnboardingForm.tsx"]);
+  it("panel, components and lib never import the whole core package", () => {
+    const barrel = /^(?:import|export)\s+(?!type\s)[^;]*?from\s+"@wydolni\/core"/m;
+    const found = ["components", "lib", "app/app"]
+      .flatMap((dir) => walk(path.join(SRC, dir)))
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f) && barrel.test(fs.readFileSync(f, "utf8")))
+      .map((f) => path.relative(SRC, f).split(path.sep).join("/"))
+      .filter((f) => !NOT_YET.has(f));
+    expect(found).toEqual([]);
+  });
+});

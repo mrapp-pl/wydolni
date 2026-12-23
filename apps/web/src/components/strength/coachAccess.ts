@@ -1,6 +1,6 @@
 "use client";
 
-import type { StrengthExerciseLog } from "@wydolni/core";
+import type { StrengthExerciseLog } from "@wydolni/core/strength";
 import { createCoachStrengthRepo, listStrengthAthletes, type StrengthAthleteLink } from "@wydolni/data/strength-coach";
 import { browserClient } from "@/lib/supabase/client";
 import type { ExecutionSource } from "./StrengthExecution";

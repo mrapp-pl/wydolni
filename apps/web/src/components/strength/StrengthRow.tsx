@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { GRID_FIELDS, gridTarget, invalidFields, safeVideoUrl, setsToNumber, type GridField, type GridRow, type StrengthPrescription } from "@wydolni/core";
+import { GRID_FIELDS, gridTarget, invalidFields, safeVideoUrl, setsToNumber, type GridField, type GridRow } from "@wydolni/core/strength-paste";
+import type { StrengthPrescription } from "@wydolni/core/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { CARD_SURFACE } from "@/components/ui/Card";

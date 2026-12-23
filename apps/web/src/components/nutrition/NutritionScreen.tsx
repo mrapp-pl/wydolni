@@ -7,7 +7,7 @@ import { withoutPending } from "@wydolni/core/pending-delete";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { ConsentGate } from "@/components/legal/ConsentGate";
-import { useConsents } from "@/components/legal/useConsents";
+import { ConsentsProvider, useConsents } from "@/components/legal/useConsents";
 import { Loading } from "@/components/plan/ui";
 import { Icon } from "@/components/ui/Icon";
 import { WeekStrip } from "@/components/dashboard/WeekStrip";
@@ -60,7 +60,8 @@ export function NutritionScreen() {
   const [picked, setPicked] = useState<string | null>(null);
   const day = picked ?? (fromLink && isDay(fromLink) ? fromLink : today);
   const repos = useRepos();
-  const { states } = useConsents();
+  const consents = useConsents();
+  const { states } = consents;
   const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null, isModuleOn(useModules(), "strength"));
   // Phone: swipe sideways to the next / previous day (the arrows stay); forms and sideways-scrolling rows are left alone.
   const swipe = useSwipeStep((dir) => {
@@ -97,6 +98,7 @@ export function NutritionScreen() {
   const lastRemoved = lastRemovedId ? data.meals.find((m) => m.id === lastRemovedId) : undefined;
 
   return (
+    <ConsentsProvider value={consents}>
     <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={(d) => setPicked(d === today ? null : d)} />} backToMore>
       {/* The chips jump to cards that sit behind the consents, so they only show once both are granted. */}
       {states?.nutrition_data.granted && states.health_data.granted ? (
@@ -163,5 +165,6 @@ export function NutritionScreen() {
         <StorageNote />
       </footer>
     </PanelPage>
+    </ConsentsProvider>
   );
 }

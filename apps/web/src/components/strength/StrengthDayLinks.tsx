@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { isModuleOn } from "@wydolni/core";
+import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthCalendarDays } from "@wydolni/data/strength-calendar";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
