@@ -33,6 +33,7 @@ export function HubPlanDay({
   editing,
   onEdit,
   onCopy,
+  onDirty,
   onSaveWorkout,
   onRemove,
   onSaveNote,
@@ -50,6 +51,7 @@ export function HubPlanDay({
   onEdit: (on: boolean) => void;
   /** Opens the add form with this workout for another day. */
   onCopy: () => void;
+  onDirty: (dirty: boolean) => void;
   onSaveWorkout: (value: DayFormValue) => Promise<DayFormOutcome>;
   onRemove: () => Promise<void>;
   onSaveNote: (note: string) => Promise<void>;
@@ -115,6 +117,7 @@ export function HubPlanDay({
                 article.current?.focus(); // the form is gone: keyboard and screen reader stay at this day
               }}
               onSave={onSaveWorkout}
+              onDirty={onDirty}
             />
           ) : (
             <>

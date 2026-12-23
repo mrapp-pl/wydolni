@@ -46,6 +46,11 @@ describe("StrengthEditor: a new exercise", () => {
     const loaded = (await repo.load(program.id))!;
     expect(loaded.sessions[0]!.items).toHaveLength(3);
     expect(programForAthlete(loaded).sessions[0]!.items.map((i) => i.prescription.exercise)).toEqual(["Hip thrust", "Pallof press"]);
+    // a session with nothing to train is not offered at all
+    const empty = await repo.addSession(program.id, 3, "A");
+    await repo.addPrescription(empty.id, { exercise: "", reps_text: "", sets: 2 });
+    const later = (await repo.load(program.id))!;
+    expect(programForAthlete(later).sessions).toHaveLength(later.sessions.length - 1);
   });
 });
 

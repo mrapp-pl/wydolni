@@ -99,6 +99,7 @@ export function DayForm({
   currentText,
   onSave,
   onCancel,
+  onDirty,
 }: {
   initial?: Partial<DayFormValue>;
   isNew?: boolean;
@@ -112,6 +113,8 @@ export function DayForm({
   /** `another`: a coach adds one more session after this one. */
   onSave: (value: DayFormValue, another: boolean) => Promise<DayFormOutcome>;
   onCancel: () => void;
+  /** Does the form hold something typed and not saved? Lets the screen ask before it opens another one. */
+  onDirty?: (dirty: boolean) => void;
 }) {
   // The first values stay the reference for "untouched", also when the day behind the form is reloaded.
   const [start] = useState<DayFormValue>({ ...EMPTY, ...initial });
@@ -124,6 +127,11 @@ export function DayForm({
   const adding = isNew && coach !== undefined;
   useEffect(() => (adding ? form.current?.querySelector("select") : form.current)?.focus(), [adding]);
   const { workout } = value;
+  const dirty = !sameWorkout(workout, start.workout) || value.day !== start.day || value.description !== start.description || value.note !== start.note;
+  useEffect(() => {
+    onDirty?.(dirty);
+    return () => onDirty?.(false);
+  }, [dirty, onDirty]);
   const set = (patch: Partial<DayFormValue>) => setValue((v) => ({ ...v, ...patch }));
   const setWorkout = (patch: Partial<WorkoutForm>) => setValue((v) => ({ ...v, workout: { ...v.workout, ...patch } }));
 

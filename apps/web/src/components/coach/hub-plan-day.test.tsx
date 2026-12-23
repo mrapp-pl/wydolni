@@ -30,7 +30,7 @@ async function render(row: PlanDayRow, access: { canNote?: boolean; canEdit?: bo
       <HubPlanDay
         row={row} what="czw. 24 grudnia, 10 km" coach={{ today: "2026-12-22", athlete, zonesShared: true }} executedKm={access.executedKm ?? null} runHref={access.runHref}
         canNote={access.canNote ?? true} canEdit={access.canEdit ?? true} editing={access.editing ?? false}
-        onEdit={() => {}} onCopy={onCopy} onSaveWorkout={async () => "saved"} onRemove={async () => {}} onSaveNote={onSaveNote}
+        onEdit={() => {}} onCopy={onCopy} onDirty={() => {}} onSaveWorkout={async () => "saved"} onRemove={async () => {}} onSaveNote={onSaveNote}
       />,
     ),
   );

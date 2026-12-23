@@ -27,6 +27,7 @@ import { dayLabel, dayMonth, daySpan, durationLabel } from "@/components/plan/fo
 import { Loading } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
@@ -135,6 +136,12 @@ export function HubPlan({
   const [adding, setAdding] = useState<Adding | null>(null);
   const [message, setMessage] = useState<Message | null>(null);
   const copying = useSave();
+  /** Something typed in the open form and not saved yet; `leaving` = what waits for the coach's answer about it. */
+  const dirty = useRef(false);
+  const onDirty = useCallback((on: boolean) => {
+    dirty.current = on;
+  }, []);
+  const [leaving, setLeaving] = useState<{ go: () => void } | null>(null);
   const top = useRef<HTMLDivElement>(null);
 
   const read = useCallback(async (): Promise<Loaded> => {
@@ -191,9 +198,10 @@ export function HubPlan({
     if (day > to) setAhead(Math.max(ahead, daysBetween(today, day)));
   }
 
-  function finish(next: Message) {
-    setEditing(null);
-    setMessage(next);
+  /** Opens something in place of the open form; typed data are dropped only after a question. */
+  function leaveForm(go: () => void) {
+    if (dirty.current) setLeaving({ go });
+    else go();
   }
 
   function openAdd(day: string, source?: PlanDayRow) {
@@ -216,8 +224,9 @@ export function HubPlan({
       const saved = fresh?.days.find((d) => d.id === res.id);
       show(value.day);
       const key = row === null ? "added" : value.day !== row.day ? "moved" : "updated";
+      setEditing(null);
       const next = another ? nextFreeDay([...(fresh?.days ?? data!.days), value], value.day, today) : null;
-      finish({ tone: "ok", text: t(`coachHub.plan.done.${key}`, { what: saved ? what(saved) : dayLabel(value.day) }), at: res.id, quiet: next !== null });
+      setMessage({ tone: "ok", text: t(`coachHub.plan.done.${key}`, { what: saved ? what(saved) : dayLabel(value.day) }), at: res.id, quiet: next !== null });
       if (next !== null) {
         show(next);
         setAdding((old) => ({ n: (old?.n ?? 0) + 1, initial: { day: next, workout: { unit: "E1", kind: value.workout.kind, amount: "" } } }));
@@ -226,37 +235,44 @@ export function HubPlan({
     }
     if (!fresh) throw new Error(res.reason);
     if (row === null) setAdding(null);
+    const closeWith = (next: Message) => {
+      setEditing(null);
+      setMessage(next);
+    };
     const current = row ? fresh.days.find((d) => d.id === row.id) : undefined;
-    if (!current) finish({ tone: "warn", text: t("coachHub.plan.done.gone"), at: null });
-    else if (coachEditLock(lockInput(current))) finish({ tone: "warn", text: t("coachHub.plan.done.locked"), at: current.id });
+    if (!current) closeWith({ tone: "warn", text: t("coachHub.plan.done.gone"), at: null });
+    else if (coachEditLock(lockInput(current))) closeWith({ tone: "warn", text: t("coachHub.plan.done.locked"), at: current.id });
     else return "changed";
     return "saved";
   }
 
   async function removeWorkout(row: PlanDayRow): Promise<void> {
     const res = await removeCoachPlanDay(client, athleteId, row);
-    if (!res.ok && res.reason === "failed") return finish({ tone: "bad", text: t("coachHub.plan.done.removeError"), at: row.id });
+    if (!res.ok && res.reason === "failed") return setMessage({ tone: "bad", text: t("coachHub.plan.done.removeError"), at: row.id });
     const fresh = await reload();
-    if (res.ok) return finish({ tone: "ok", text: t("coachHub.plan.done.removed", { what: what(row) }), at: null });
+    if (res.ok) return setMessage({ tone: "ok", text: t("coachHub.plan.done.removed", { what: what(row) }), at: null });
     const current = fresh?.days.find((d) => d.id === row.id);
-    if (fresh && !current) return finish({ tone: "warn", text: t("coachHub.plan.done.gone"), at: null });
-    finish({ tone: "warn", text: t("coachHub.plan.done.changedRemove"), at: row.id });
+    if (fresh && !current) return setMessage({ tone: "warn", text: t("coachHub.plan.done.gone"), at: null });
+    setMessage({ tone: "warn", text: t("coachHub.plan.done.changedRemove"), at: row.id });
   }
 
   /** Copies the week with this Monday to the next one, in one write, against the plan as it is on the server now. */
   async function copyWeek(monday: string): Promise<void> {
-    setAdding(null);
     const target = addDays(monday, 7);
-    const failed = () => finish({ tone: "bad", text: t("coachHub.plan.done.weekError"), at: monday });
+    const failed = () => setMessage({ tone: "bad", text: t("coachHub.plan.done.weekError"), at: monday });
     const now = await reload();
     if (!now) return failed();
     const { copies, skipped } = copyWeekForward(now.days.map(weekDay), monday, today);
     const res = await addCoachPlanDays(client, athleteId, coachPlanCopies(copies.map((c) => ({ source: c.source.row, day: c.day })), now.days));
-    if (!res.ok) return failed();
+    if (!res.ok) {
+      // The answer may be lost after the write: the plan on the screen has to show what is really there.
+      await reload();
+      return failed();
+    }
     const fresh = await reload();
     show(target);
     const added = fresh?.days.filter((d) => res.ids.includes(d.id)) ?? [];
-    finish({
+    setMessage({
       tone: "ok",
       text: [tp("coachHub.plan.done.weekCopied", res.ids.length, { week: spanOf(target) }), skipped > 0 ? tp("coachHub.plan.done.weekSkipped", skipped) : null].filter(Boolean).join(" "),
       at: target,
@@ -266,7 +282,7 @@ export function HubPlan({
               const gone = await Promise.all(added.map((d) => removeCoachPlanDay(client, athleteId, d)));
               await reload();
               const all = gone.every((r) => r.ok);
-              finish({ tone: all ? "ok" : "warn", text: t(all ? "coachHub.plan.done.undone" : "coachHub.plan.done.undoPartial"), at: target });
+              setMessage({ tone: all ? "ok" : "warn", text: t(all ? "coachHub.plan.done.undone" : "coachHub.plan.done.undoPartial"), at: target });
             }
           : undefined,
     });
@@ -285,6 +301,7 @@ export function HubPlan({
         top.current?.focus();
       }}
       onSave={(value, another) => saveWorkout(null, value, another)}
+      onDirty={onDirty}
     />
   ) : null;
 
@@ -303,11 +320,16 @@ export function HubPlan({
           canEdit={canEdit}
           editing={editing === row.id}
           onEdit={(on) => {
-            setMessage(null);
-            setAdding(null);
-            setEditing(on ? row.id : null);
+            const go = () => {
+              setMessage(null);
+              setAdding(null);
+              setEditing(on ? row.id : null);
+            };
+            if (on) leaveForm(go);
+            else go();
           }}
-          onCopy={() => openAdd(sessionCopyDay(data!.days, row.day, today), row)}
+          onDirty={onDirty}
+          onCopy={() => leaveForm(() => openAdd(sessionCopyDay(data!.days, row.day, today), row))}
           onSaveWorkout={(value) => saveWorkout(row, value)}
           onRemove={() => removeWorkout(row)}
           onSaveNote={async (note) => {
@@ -347,7 +369,7 @@ export function HubPlan({
         )}
         {formHere ? addForm : null}
         {canAdd ? (
-          <Button variant={week.start === thisWeek ? "primary" : "secondary"} size="sm" className="self-start" aria-label={t("coachHub.plan.addLabel", { week: span })} onClick={() => openAdd(firstDay)}>
+          <Button variant={week.start === thisWeek ? "primary" : "secondary"} size="sm" className="self-start" aria-label={t("coachHub.plan.addLabel", { week: span })} onClick={() => leaveForm(() => openAdd(firstDay))}>
             <Icon name="plus" size={16} />
             {t("coachHub.plan.add")}
           </Button>
@@ -379,12 +401,21 @@ export function HubPlan({
           const span = spanOf(week.start);
           const ran = data.executed.filter((e) => e.date >= week.start && e.date <= week.end);
           const planned = formatKm(week.plannedKm);
-          const summary = ran.length > 0 ? t("coachHub.plan.week.done", { done: formatKm(ran.reduce((sum, e) => sum + e.distanceKm, 0)), km: planned }) : t("coachHub.plan.week.planned", { km: planned });
+          const ranKm = formatKm(ran.reduce((sum, e) => sum + e.distanceKm, 0));
+          // Sessions planned by time have no km: then only what was run is said, or nothing.
+          const summary =
+            week.plannedKm > 0
+              ? ran.length > 0
+                ? t("coachHub.plan.week.done", { done: ranKm, km: planned })
+                : t("coachHub.plan.week.planned", { km: planned })
+              : ran.length > 0
+                ? t("coachHub.plan.week.ran", { done: ranKm })
+                : null;
           if (week.end < today) {
             if (week.days.length === 0) return null;
             return (
               // Last week is looked back at, not planned: closed, unless the athlete wrote something there.
-              <Disclosure key={week.start} summary={`${span} · ${summary}`} defaultOpen={week.days.some((d) => d.athleteNote !== null)}>
+              <Disclosure key={week.start} summary={[span, summary].filter(Boolean).join(" · ")} defaultOpen={week.days.some((d) => d.athleteNote !== null)}>
                 <div className="flex flex-col gap-3">
                   {weekBody(week)}
                   {copyButton(week)}
@@ -397,7 +428,7 @@ export function HubPlan({
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                 <h3 id={`week-${week.start}`} className="flex flex-wrap items-baseline gap-x-2 text-md font-semibold text-ink">
                   {week.start === thisWeek ? `${t("coachHub.plan.week.current")}, ${span}` : span}
-                  {week.plannedKm > 0 ? <span className="font-numeric text-sm font-normal text-muted">{summary}</span> : null}
+                  {summary ? <span className="font-numeric text-sm font-normal text-muted">{summary}</span> : null}
                 </h3>
                 {copyButton(week)}
               </div>
@@ -409,6 +440,16 @@ export function HubPlan({
       <Button variant="secondary" className="self-start" onClick={() => setAhead((n) => n + MORE_DAYS)}>
         {t("coachHub.plan.later")}
       </Button>
+      <ConfirmDialog
+        open={leaving !== null}
+        message={t("coachHub.plan.discardConfirm")}
+        confirmLabel={t("coachHub.plan.discardAction")}
+        onCancel={() => setLeaving(null)}
+        onConfirm={() => {
+          setLeaving(null);
+          leaving?.go();
+        }}
+      />
     </Card>
   );
 }

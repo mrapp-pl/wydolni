@@ -121,9 +121,13 @@ export interface LoadedProgram {
   accessory: LoadedSession[];
 }
 
-/** The program as the athlete trains it: without rows the coach opened but has not named yet. The editor shows them. */
+/**
+ * The program as the athlete trains it: without rows the coach opened but has not named yet, and without sessions that
+ * have nothing to train (they could never be completed, so they would be offered for ever). The editor shows them all.
+ */
 export function programForAthlete(program: LoadedProgram): LoadedProgram {
-  return { ...program, sessions: program.sessions.map((s) => ({ ...s, items: s.items.filter(isTrainable) })) };
+  const sessions = program.sessions.map((s) => ({ ...s, items: s.items.filter(isTrainable) })).filter((s) => s.items.length > 0);
+  return { ...program, sessions };
 }
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;

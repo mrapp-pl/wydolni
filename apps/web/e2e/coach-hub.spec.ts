@@ -414,6 +414,22 @@ test("coach types a week without the mouse, copies it to the next one and takes 
   await expect(page.getByText("Cofnięto kopiowanie tygodnia.")).toBeVisible();
   expect(planned()).toHaveLength(3);
 
+  // Something typed and not saved: another form opens only after a question, copying a week leaves it alone.
+  await page.getByRole("button", { name: /^Dodaj trening:/ }).nth(1).click();
+  await form.getByLabel("Kilometry").fill("7");
+  await page.getByRole("button", { name: /^Edytuj lub przenieś:.*12 km/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Anuluj" }).click();
+  await expect(form.getByLabel("Kilometry")).toHaveValue("7");
+  await page.getByRole("button", { name: /^Skopiuj na następny tydzień/ }).first().click();
+  await expect(page.getByText(/^Skopiowano 3 treningi na tydzień/)).toBeVisible();
+  await expect(form.getByLabel("Kilometry")).toHaveValue("7");
+  await page.getByRole("button", { name: "Cofnij" }).click();
+  await expect(page.getByText("Cofnięto kopiowanie tygodnia.")).toBeVisible();
+  await page.getByRole("button", { name: /^Edytuj lub przenieś:.*12 km/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Odrzuć" }).click();
+  await expect(form).toHaveCount(0);
+  await page.getByRole("form", { name: "Edytuj" }).getByRole("button", { name: "Anuluj" }).click();
+
   // One session on another day: everything but the date is already filled in.
   await page.getByRole("button", { name: /^Kopiuj na inny dzień:.*12 km/ }).click();
   await expect(form.getByLabel("Kilometry")).toHaveValue("12");
