@@ -24,12 +24,12 @@ afterEach(() => {
 const tablesRead = (read: { mock: { calls: string[][] } }) => [...new Set(read.mock.calls.map(([key]) => /^wydolni:v1:(.+)$/.exec(key ?? "")?.[1]).filter(Boolean))].sort();
 
 describe("WeekStrip loading", () => {
-  it("reads only plan and runs, and holds its place until they arrive", async () => {
+  it("reads only plan, journal and strength programs (a strength-only day is not free), and holds its place until they arrive", async () => {
     const read = vi.spyOn(Storage.prototype, "getItem");
     act(() => root.render(<WeekStrip />));
     expect(host.textContent).toBe(t("dashboard.week.stripTitle"));
     await act(async () => undefined);
-    expect(tablesRead(read)).toEqual(["activities", "consents", "plan_days"]);
+    expect(tablesRead(read)).toEqual(["activities", "consents", "plan_days", "strength_programs"]);
     expect(host.textContent).toBe(""); // an empty week shows nothing
   });
 });

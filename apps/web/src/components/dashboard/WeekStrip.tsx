@@ -16,6 +16,7 @@ export function dayMark(day: WeekViewDay): Mark {
   if (day.doneKm > 0) return "done";
   if (day.missed) return "missed";
   if (day.plannedKm > 0) return "planned";
+  if (day.trained) return "done";
   return "none";
 }
 

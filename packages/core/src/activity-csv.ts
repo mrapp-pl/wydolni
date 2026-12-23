@@ -2,8 +2,9 @@
 // Polski Excel: separator „;”, przecinek dziesiętny, BOM UTF-8 (inaczej psuje polskie znaki).
 // Pola tekstowe chronimy przed wstrzyknięciem formuły (=, +, -, @) — notatki to dane od użytkownika.
 
+import { activityRate } from "./activity-format";
 import { activityClimbPerKm } from "./climb";
-import { formatDuration, formatPace, paceFrom } from "./time";
+import { formatDuration } from "./time";
 
 /** Minimum potrzebne do eksportu (ActivityRow z warstwy danych ma te pola). */
 export interface CsvActivity {
@@ -76,7 +77,8 @@ export function activitiesToCsv(rows: readonly CsvActivity[], options: Activitie
   const lines = [CSV_HEADER.join(SEPARATOR)];
   for (const r of sorted) {
     const km = r.distance_m !== null && Number.isFinite(r.distance_m) ? r.distance_m / 1000 : null;
-    const pace = r.duration_s !== null && km !== null ? paceFrom(r.duration_s, km) : null;
+    // min/km only where people use it: a ride has a speed and a swim a pace per 100 m, so their cell stays empty
+    const rate = activityRate(r.sport, r.duration_s, r.distance_m);
     lines.push(
       [
         r.local_date,
@@ -85,7 +87,7 @@ export function activitiesToCsv(rows: readonly CsvActivity[], options: Activitie
         csvText(r.title),
         num(km, 2),
         r.duration_s !== null && r.duration_s >= 0 && Number.isFinite(r.duration_s) ? formatDuration(r.duration_s) : "",
-        pace !== null ? formatPace(pace) : "",
+        rate?.kind === "pace" ? rate.text : "",
         num(r.avg_hr, 0),
         num(r.max_hr, 0),
         num(r.avg_cadence, 0),

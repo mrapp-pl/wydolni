@@ -1104,6 +1104,15 @@ describe("one Polish decimal formatter (#1859)", () => {
     expect(formatDecimalTrim(10, 0)).toBe("10");
     expect(formatDecimalTrim(Number.NaN)).toBe("–");
   });
+  it("formatDecimalSigned writes a real minus sign and a plus, and no sign for zero", async () => {
+    const { formatDecimalSigned } = await import("./calculators");
+    expect(formatDecimalSigned(-0.6)).toBe("−0,6");
+    expect(formatDecimalSigned(-1)).toBe("−1");
+    expect(formatDecimalSigned(0.64)).toBe("+0,6");
+    expect(formatDecimalSigned(-0.04)).toBe("0");
+    expect(formatDecimalSigned(0.04)).toBe("0");
+    expect(formatDecimalSigned(Number.NaN)).toBe("–");
+  });
   it("toPolishDecimalText swaps the first dot only", async () => {
     const { toPolishDecimalText } = await import("./calculators");
     expect(toPolishDecimalText("1.5")).toBe("1,5");

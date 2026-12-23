@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PlanDayRow } from "@wydolni/data/plan";
+import type { ExecutedDay, PlanDayRow } from "@wydolni/data/plan";
 import { LOCAL_USER_ID } from "@wydolni/data";
 import { WeekView } from "./PlanView";
 
@@ -22,11 +22,11 @@ afterEach(() => {
 });
 
 /** The week of 7 December 2026, seen on its Monday. */
-function render(days: PlanDayRow[]) {
+function render(days: PlanDayRow[], over: { trainedDates?: string[]; executed?: ExecutedDay[] } = {}) {
   const host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  const data = { athlete: { level: null, zones: { t10k: null, hr: null } }, races: [], days, executed: [], from: "2026-12-07", to: "2026-12-13", hasAnyPlan: true };
+  const data = { athlete: { level: null, zones: { t10k: null, hr: null } }, races: [], days, executed: [], trainedDates: [], ...over, from: "2026-12-07", to: "2026-12-13", hasAnyPlan: true };
   const props = { data, today: "2026-12-07", startDay: null, onChanged: vi.fn() } as unknown as Parameters<typeof WeekView>[0];
   act(() => root!.render(<WeekView {...props} />));
   const cell = (day: string) => host.querySelector<HTMLElement>(`[data-drag-day="${day}"]`)!;
@@ -61,5 +61,31 @@ describe("WeekView — a coach's session", () => {
     expect(host.querySelectorAll('[aria-label="Przenieś na inny dzień"] button').length).toBeGreaterThan(0);
     expect(host.textContent).toContain("Daj mu znać, jeśli go przenosisz.");
     expect(host.textContent).not.toContain("przeciągając");
+  });
+});
+
+describe("WeekView — names of the day buttons (WCAG 2.5.3) and a day with another training", () => {
+  const button = (host: HTMLElement, day: string) => host.querySelector<HTMLButtonElement>(`[data-drag-day="${day}"]`)!;
+
+  it("has no aria-label that could differ from the visible text; the long date and status follow it", () => {
+    const { host } = render([row("own", "2026-12-08", { status: "done" })]);
+    for (const b of host.querySelectorAll("[data-drag-day]")) expect(b.hasAttribute("aria-label")).toBe(false);
+    expect(button(host, "2026-12-08").textContent).toMatch(/^wt 8/);
+    expect(button(host, "2026-12-08").querySelector(".sr-only")?.textContent).toBe("; wtorek 8 grudnia; Bieg 8 km, Zrobione");
+  });
+
+  it("a finished strength session on a day without a run is not a free day", () => {
+    const { host } = render([row("own", "2026-12-08")], { trainedDates: ["2026-12-07"] });
+    expect(button(host, "2026-12-07").textContent).toContain("Trening zrobiony");
+    expect(button(host, "2026-12-07").textContent).not.toContain("Wolne");
+    expect(button(host, "2026-12-09").textContent).toContain("Wolne");
+    // the panel of the selected day (today) says the same
+    expect([...host.querySelectorAll("p")].some((p) => p.textContent === "Trening zrobiony")).toBe(true);
+  });
+
+  it("a run without a plan: the panel gives its kilometres, not \"free\"", () => {
+    const { host } = render([], { trainedDates: ["2026-12-07"], executed: [{ date: "2026-12-07", distanceKm: 5, durationS: 1800, count: 1, planDayIds: [] }] });
+    const panel = [...host.querySelectorAll("p")].find((p) => p.textContent?.includes("5 km"));
+    expect(panel?.textContent).not.toContain("Wolne");
   });
 });
