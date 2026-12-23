@@ -3,11 +3,10 @@
 import { useState, useSyncExternalStore } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { isModuleOn } from "@wydolni/core/app-modules";
-import { addDays } from "@wydolni/core/calendar";
 import { firstSteps, isFirstRun } from "@wydolni/core/first-run";
 import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { applyTilePrefs } from "@wydolni/core/tile-prefs";
-import { FOOD_HABIT_DAYS, todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
+import { todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { grantedFrom } from "@wydolni/data/consents";
 import { GOAL_KIND_DB } from "@wydolni/data/goals";
@@ -41,9 +40,12 @@ import {
   buildTiles,
   daysSinceWeighIns,
   foodToday,
+  keepsFoodDiary,
   lastWeekView,
   lifestyle,
   loadDashboard,
+  logsMood,
+  logsWellness,
   longRunToday,
   runs,
   scopedGoals,
@@ -207,7 +209,7 @@ export function DashboardScreen() {
     hasGoal: data.hasUpcomingPlan || goals.active.length > 0 || goals.races.length > 0 || data.days.some(isFromCoach),
   });
   const firstRun = !stepsDismissed && isFirstRun({ ...data, mealDays, hasStrengthPlan: strength.data !== null && !strength.data.empty }, 0);
-  if (firstRun && strength.pending) return <Loading text={t("common.loading")} skeleton="cards" />;
+  if (firstRun && strength.pending) return <Loading text={t("common.loading")} onRetry={reload} skeleton="cards" />;
   if (firstRun)
     return (
       <>
@@ -236,7 +238,7 @@ export function DashboardScreen() {
     fromCoach: nextOpen !== null && isFromCoach(nextOpen),
   });
   // Without an entry for today the readiness line shows only to people who log these values.
-  const logsWellness = goals.data.days.some((d) => d.day >= addDays(today, -7) && (d.rhr != null || d.hrv != null || d.sleepHours != null));
+  const wellnessInUse = logsWellness(goals.data.days, today);
 
   const strengthToday = strength.state !== "none";
   const strengthFirst = !showRun && strength.on;
@@ -249,7 +251,7 @@ export function DashboardScreen() {
     hasPlan: data.hasUpcomingPlan,
     strength: strength.state,
     food: showFood
-      ? { keepsDiary: mealDays.filter((d) => d < today && d >= addDays(today, -7)).length >= FOOD_HABIT_DAYS, mealTypes: food?.meals.map((m) => m.key) ?? [] }
+      ? { keepsDiary: keepsFoodDiary(mealDays, today), mealTypes: food?.meals.map((m) => m.key) ?? [] }
       : null,
     weighInDue: weighInDue(granted.health_data ? daysSinceWeighIns(goals.data.days, today) : []),
   });
@@ -294,7 +296,7 @@ export function DashboardScreen() {
       actions={rowIn === "strength" ? actionRow : undefined}
     />
   );
-  const readinessCard = readiness && (ready || logsWellness) ? (
+  const readinessCard = readiness && (ready || wellnessInUse) ? (
     <ReadinessCard days={goals.data.days} today={today} recentLoad={load} advice={advice} />
   ) : null;
   const foodCard = food ? (
@@ -310,8 +312,7 @@ export function DashboardScreen() {
     />
   ) : null;
 
-  // Counted without today: the first tap of the day must not move the card.
-  const moodDays = goals.data.days.filter((d) => d.day < today && d.day >= addDays(today, -14) && (d.mood != null || d.energy != null)).length;
+  const moodInUse = logsMood(goals.data.days, today);
   const canLogMood = showLife && Boolean(granted.health_data);
   const moodCard = canLogMood ? <MoodCard goals={goals} today={today} onSaved={reload} /> : null;
   const week = stepsWeek(goals, today);
@@ -330,10 +331,10 @@ export function DashboardScreen() {
     <>
       {showRun ? <RunWeekCard data={data} today={today} /> : null}
       {goals.habits.length > 0 ? <HabitsToday habits={goals.habits} today={today} onChanged={reload} /> : null}
-      {moodDays > 0 ? moodCard : null}
+      {moodInUse ? moodCard : null}
     </>
   );
-  const hasSide = showRun || goals.habits.length > 0 || (moodDays > 0 && canLogMood);
+  const hasSide = showRun || goals.habits.length > 0 || (moodInUse && canLogMood);
 
   return (
     <>
@@ -380,7 +381,7 @@ export function DashboardScreen() {
         <div className="flex flex-col gap-4">
           <GoalTiles tiles={tiles} missing={missing} />
           {strength.on && !strengthFirst && !strengthToday ? strengthCard : null}
-          {moodDays > 0 ? null : moodCard}
+          {moodInUse ? null : moodCard}
           {!showRun && showLife && granted.health_data ? <StepsWeekCard days={week.days} target={week.target} today={today} /> : null}
           {lastWeek ? <LastWeekCard view={lastWeek} showHint={advice.lookBackHint} /> : null}
           {showRun ? <YearPromoCard today={today} /> : null}

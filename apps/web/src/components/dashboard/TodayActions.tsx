@@ -37,7 +37,7 @@ export function TodayActions({
   /** name of the session "Zrobione" marks, when the day has more than one */
   confirmLabel?: string | null;
   raceHref: string;
-  onConfirm: () => Promise<void>;
+  onConfirm(): Promise<void>;
   /** session options (10 minutes, watch file, "Nie chce mi się") */
   children?: ReactNode;
 }) {

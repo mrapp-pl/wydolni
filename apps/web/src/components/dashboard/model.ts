@@ -11,6 +11,7 @@ import { HABIT_DEFAULTS } from "@wydolni/core/habits";
 import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
+import { FOOD_HABIT_DAYS } from "@wydolni/core/today-focus";
 import { isRecapWindow, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, userTypeFrom } from "@wydolni/data/goals";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
@@ -431,4 +432,22 @@ export function longRunToday(rows: readonly PlanDayRow[]): boolean {
 /** Days since each weigh-in (input for the weekly weigh-in rule in core). */
 export function daysSinceWeighIns(days: GoalsData["data"]["days"], today: string): number[] {
   return days.filter((d) => typeof d.weightKg === "number").map((d) => daysBetween(d.day, today));
+}
+
+/** Meals logged on enough of the last 7 days (today not counted) = the user keeps a food diary. */
+export function keepsFoodDiary(mealDays: readonly string[], today: string): boolean {
+  const from = addDays(today, -7);
+  return mealDays.filter((d) => d < today && d >= from).length >= FOOD_HABIT_DAYS;
+}
+
+/** Does the user log resting heart rate, HRV or sleep (any entry in the last week)? */
+export function logsWellness(days: GoalsData["data"]["days"], today: string): boolean {
+  const from = addDays(today, -7);
+  return days.some((d) => d.day >= from && (d.rhr != null || d.hrv != null || d.sleepHours != null));
+}
+
+/** Does the user log mood or energy (last 14 days)? Counted without today: the first tap of the day must not move the card. */
+export function logsMood(days: GoalsData["data"]["days"], today: string): boolean {
+  const from = addDays(today, -14);
+  return days.some((d) => d.day < today && d.day >= from && (d.mood != null || d.energy != null));
 }
