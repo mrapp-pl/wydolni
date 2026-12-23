@@ -200,6 +200,7 @@ export const plPlan = {
     chooseDayCaution: "{day} (obok mocnego treningu)",
     moveLabel: "Przenieś na inny dzień",
     moveDrag: "Trening przeniesiesz też, przeciągając go na inny dzień. Na telefonie najpierw go przytrzymaj.",
+    moveCoach: "W tym treningu jest wkład trenera. Daj mu znać, jeśli go przenosisz.",
     moveBlocked: "Tam nie da się przenieść: {day} ma już trening albo już minął.",
     moveNone: "Przenieś na inny dzień (brak wolnych dni w tym tygodniu)",
     movePick: "Wybierz dzień…",

@@ -7,7 +7,7 @@ import { getUnit } from "@wydolni/core/catalog";
 import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
 import { weekWithAvailableSessions } from "@wydolni/core/plan-availability";
 import { formatKm, parseWorkKm, planWeekViolations, type StoredPlanDay, weekNumbers } from "@wydolni/core/plan-week";
-import { catalogCodeFromId, phaseFromDb, planDayHeadline, planDayKm, planDayLine, workoutFormFields, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, isFromCoach, phaseFromDb, planDayHeadline, planDayKm, planDayLine, workoutFormFields, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import type { RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import type { BadgeTone } from "@/components/ui/Badge";
@@ -80,7 +80,7 @@ export function PlanView() {
     const [athlete, races, days, executed, all] = await Promise.all([
       loadAthlete(day),
       r.races.list(),
-      r.plan.listRange(addDays(from, -7), to),
+      r.plan.listRange(addDays(from, -7), addDays(to, 1)), // the day after: a hard session there is next to the last day
       r.plan.executed(from, to),
       r.plan.all(),
     ]);
@@ -245,7 +245,7 @@ function unitBadgeTone(row: PlanDayRow): BadgeTone {
  * Tydzień jako siatka 7 dni (na telefonie wąski pasek dni): w komórce jednostka, km i stan, a pełne szczegóły
  * i akcje wybranego dnia są pod siatką. Dzięki temu cały tydzień widać naraz, bez przewijania listy.
  */
-function WeekView({ data, today, onChanged }: { data: PlanData; today: string; onChanged: () => void }) {
+export function WeekView({ data, today, onChanged }: { data: PlanData; today: string; onChanged: () => void }) {
   const [adding, setAdding] = useState<string | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [moved, setMoved] = useState<{ id: string; from: string; to: string; text: string } | null>(null);
@@ -282,8 +282,11 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
   const doneDates = data.executed.filter((e) => e.distanceKm > 0 || e.durationS > 0).map((e) => e.date);
   const adaptDays = data.days.map(toAdaptDay);
   const targetsOf = (row: PlanDayRow) => plannedMoveOptions(adaptDays, { id: row.id, today, doneDates });
-  /** The session a drag from this day moves: the first planned one that has a free day to go to (never a race). */
-  const movableOn = (date: string) => inWeek.find((r) => r.day === date && !isRaceDay(r) && targetsOf(r).length > 0);
+  /**
+   * The session a drag from this day moves: the first planned one that has a free day to go to. Never a race, and never a
+   * coach's session, which one slip must not move; the day card moves it on purpose.
+   */
+  const movableOn = (date: string) => inWeek.find((r) => r.day === date && !isRaceDay(r) && !isFromCoach(r) && targetsOf(r).length > 0);
   const daysRef = useRef<HTMLOListElement>(null);
   const saving = useRef(false);
   async function moveSession(row: PlanDayRow, toDate: string) {

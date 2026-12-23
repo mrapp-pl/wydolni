@@ -7,7 +7,7 @@ import type { MoveOption } from "@wydolni/core/week-missed";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
 import { sameWorkout } from "@wydolni/core/workout-form";
 import { RowChangedError } from "@wydolni/data/collection";
-import { catalogCodeFromId, planDayHeadline, planDayLine, workoutFormFields, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
+import { catalogCodeFromId, isFromCoach, planDayHeadline, planDayLine, workoutFormFields, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -214,7 +214,7 @@ export function PlanDayCard({
                       </Button>
                     ))}
                   </span>
-                  <span className="text-sm text-muted">{t("plan.adapt.moveDrag")}</span>
+                  <span className="text-sm text-muted">{t(isFromCoach(row) ? "plan.adapt.moveCoach" : "plan.adapt.moveDrag")}</span>
                 </div>
               ) : (
                 <p className="text-sm text-muted">{t("plan.adapt.moveNone")}</p>
