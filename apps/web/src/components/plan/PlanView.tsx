@@ -499,7 +499,7 @@ function WeekView({ data, today, onChanged }: { data: PlanData; today: string; o
                   })}
                   {rows.length === 0 && !executed && !trained ? <span className="text-xs text-muted">{t("plan.week.rest")}</span> : null}
                   {executed || trained || rows.some((r) => r.status === "done" || r.status === "changed") ? (
-                    <span className="mt-auto flex items-center gap-0.5 text-xs font-semibold text-ok">
+                    <span className={["mt-auto flex items-center gap-0.5 text-xs font-semibold", isSelected ? "text-ink" : "text-ok"].join(" ")}>
                       <Icon name="check" size={14} strokeWidth={2.5} />
                       {trained ? (
                         <span className="max-wide:sr-only">{t("plan.week.trained")}</span>

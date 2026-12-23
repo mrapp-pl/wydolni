@@ -52,19 +52,20 @@ function DayRow({ day }: { day: WeekViewDay }) {
           day.isToday ? "border-accent bg-accent-soft" : "border-line bg-surface hover:border-line-strong",
         ].join(" ")}
       >
+        {/* the spaces between the texts keep the words apart for tools that compare them with the name */}
         <span className="flex flex-col text-sm leading-tight">
-          <span className="font-semibold text-ink">{weekdayShort(day.date)}</span>
+          <span className="font-semibold text-ink">{weekdayShort(day.date)}</span>{" "}
           <span className="text-muted">{dayMonth(day.date)}</span>
-        </span>
+        </span>{" "}
         <span className="flex flex-col gap-0.5 text-sm" aria-hidden="true">
           {day.plannedKm > 0 ? (
             <span className={day.missed ? "text-bad" : "text-ink"}>
               {day.missed ? t("dashboard.week.status.missed") : kmText("dashboard.week.legendPlanned", day.plannedKm)}
             </span>
-          ) : null}
-          {day.doneKm > 0 ? <span className="font-semibold text-ink">{kmText("dashboard.week.legendDone", day.doneKm)}</span> : null}
-          {day.plannedKm === 0 && day.doneKm === 0 ? <span className={day.trained ? "font-semibold text-ink" : "text-muted"}>{noRunText(day)}</span> : null}
-          {day.mealsLogged ? <span className="text-xs text-muted">✓ {t("dashboard.week.mealsLogged")}</span> : null}
+          ) : null}{" "}
+          {day.doneKm > 0 ? <span className="font-semibold text-ink">{kmText("dashboard.week.legendDone", day.doneKm)}</span> : null}{" "}
+          {day.plannedKm === 0 && day.doneKm === 0 ? <span className={day.trained ? "font-semibold text-ink" : "text-muted"}>{noRunText(day)}</span> : null}{" "}
+          {day.mealsLogged ? <span className="text-xs text-muted">✓ {t("dashboard.week.mealsLogged")}</span> : null}{" "}
           {day.isToday ? <span className="text-xs font-medium text-accent">{t("dashboard.tiles.race.today")}</span> : null}
         </span>
       </Link>
