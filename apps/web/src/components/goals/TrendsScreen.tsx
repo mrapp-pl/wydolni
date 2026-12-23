@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { addDays, formatDayLabel, startOfWeek, weekdayShort } from "@wydolni/core/calendar";
+import { useCallback, useRef, useState } from "react";
+import { addDays, formatDayLabel, startOfWeek, todayLocal, weekdayShort } from "@wydolni/core/calendar";
 import { consentScopedDays } from "@wydolni/core/consent-scope";
 import { grantedFrom } from "@wydolni/data/consents";
 import { energyPicture } from "@wydolni/core/goal-plan";
@@ -51,6 +51,7 @@ import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
+import { NearViewport } from "@/components/ui/NearViewport";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
 import { SleepNightsStrip } from "./SleepNightsStrip";
 import { RunnerFormCards } from "./RunnerFormCards";
@@ -132,9 +133,17 @@ export function TrendsScreen() {
   const show = (card: TrendsCard) => trendsCardVisible(card, modules);
   const strengthOn = isModuleOn(modules, "strength");
   const { data, today, error, reload } = useLocalData((day) => load(day, strengthOn), strengthOn ? "strength" : "");
-  // Reads heart-rate recordings, so it comes after the screen; a failed read hides the column, not the screen (#2171).
+  // Heart-rate recordings of 8 weeks are most of this screen's data, so they are read when the table comes near the view
+  // (or for the printed sheet), once. A failed read hides the column, not the screen (#2171).
   const columns = weekLoadColumns(modules);
-  const { data: easyShare } = useLocalData(async (day) => (columns.running ? loadWeeklyEasyShare(getStore(), day).catch(() => null) : null), columns.running ? "easy" : "");
+  const [easyShare, setEasyShare] = useState<Awaited<ReturnType<typeof loadWeeklyEasyShare>>>(null);
+  const easyRead = useRef<Promise<void> | null>(null);
+  const running = columns.running;
+  const readEasyShare = useCallback(async () => {
+    if (!running) return;
+    easyRead.current ??= loadWeeklyEasyShare(getStore(), todayLocal()).then(setEasyShare, () => undefined);
+    await easyRead.current;
+  }, [running]);
   const { states } = useConsents();
   const [weeks, setWeeks] = useState<TrendRange>(4);
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
@@ -341,7 +350,7 @@ export function TrendsScreen() {
           onChange={(v) => setWeeks(Number(v) as TrendRange)}
         />
         <div className="flex flex-wrap gap-2">
-          <PrintButton label={t("goals.trends.print.action")} />
+          <PrintButton label={t("goals.trends.print.action")} prepare={readEasyShare} />
           <ButtonLink href="/app/cele" variant="secondary">
             {t("goals.openGoals")}
           </ButtonLink>
@@ -481,7 +490,11 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
-      <WeekLoadIntakeCard rows={weekLoad} exportRows={weekLoadExportRows(weekLoad, days, data.monthRuns, today)} strength={strengthWeeks} easyShare={easyShare} columns={columns} />
+      {weekLoad.length > 0 ? (
+        <NearViewport onNear={() => void readEasyShare()}>
+          <WeekLoadIntakeCard rows={weekLoad} exportRows={weekLoadExportRows(weekLoad, days, data.monthRuns, today)} strength={strengthWeeks} easyShare={easyShare} columns={columns} />
+        </NearViewport>
+      ) : null}
 
       {hasMetrics ? (
         <>
