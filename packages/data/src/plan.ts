@@ -204,7 +204,7 @@ export interface ExecutedRun {
   avgCadence?: number | null;
 }
 
-const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
+export const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
 
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const days = localCollection<PlanDayRow>(store, "plan_days", options);
@@ -308,6 +308,19 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
       return [...map.values()]
         .map((e) => ({ ...e, distanceKm: round2(e.distanceKm) }))
         .sort((a, b) => a.date.localeCompare(b.date));
+    },
+
+    /**
+     * Plan dates in [from, to] covered by a logged run: its own day, or the day of the session it is linked to. A run
+     * linked to Monday's session but done on Tuesday covers Monday only, so Tuesday's own session stays open.
+     */
+    async runDates(from: string, to: string): Promise<string[]> {
+      const [runs, planned] = await Promise.all([activities.list((a) => a.user_id === LOCAL_USER_ID && RUN_SPORTS.has(a.sport)), days.list((d) => d.user_id === LOCAL_USER_ID)]);
+      const dayOf = new Map(planned.map((d) => [d.id, d.day]));
+      const dates = runs
+        .filter((a) => (a.distance_m ?? 0) > 0 || (a.duration_s ?? 0) > 0)
+        .map((a) => (a.plan_day_id ? dayOf.get(a.plan_day_id) : undefined) ?? a.local_date);
+      return [...new Set(dates)].filter((d) => d >= from && d <= to).sort();
     },
 
     /** Biegi z dziennika jako osobne wpisy (bez sumowania po dniu). */
