@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { type CalendarTextEnv, raceLines, raceWeekCarbsLine } from "@wydolni/core/calendar-text";
 import type { NutritionCalendarCell } from "@wydolni/core/nutrition-calendar";
 import { trainingKindOf } from "@wydolni/core/week-time";
+import { planDayDone } from "@wydolni/data/calendar-training";
 import { type PlanDayRow, planDayLine } from "@wydolni/data/plan";
 import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
 import { activityTitle, durationText, kmText } from "@/components/journal/format";
@@ -60,7 +61,7 @@ function PlannedSession({ row, raceName }: { row: PlanDayRow; raceName?: string 
   return (
     <li className="flex flex-col gap-2">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink">
-        <SessionMark kind="run" done={row.status === "done"} />
+        <SessionMark kind="run" done={planDayDone(row.status)} />
         <span className="font-semibold">{planDayLine(row, raceName)}</span>
         {row.status !== "planned" ? <Badge size="xs">{t(`plan.status.${row.status}`)}</Badge> : null}
       </p>

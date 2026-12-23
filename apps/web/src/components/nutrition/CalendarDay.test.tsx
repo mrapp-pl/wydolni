@@ -67,6 +67,16 @@ describe("CalendarDay training and food", () => {
     expect(host.querySelector(`a[href="/app/dziennik#dodaj=${DAY}"]`)).not.toBeNull();
   });
 
+  it("marks a session done in another form as done, like its badge says", async () => {
+    const plan = createPlanRepo(store);
+    const row = await plan.add({ day: DAY, title: "Bieg progowy", distanceKm: 10 });
+    await plan.setStatus(row.id, "changed");
+    const { host } = await open();
+    expect(host.textContent).toContain("Zmienione");
+    expect(host.querySelector('[data-session="run-done"]')).not.toBeNull();
+    expect(host.querySelector('[data-session="run-planned"]')).toBeNull();
+  });
+
   it("sums the meals of the day", async () => {
     await nutritionReposFor(store).nutrition.addMeal({ day: DAY, meal_type: "lunch", name: "Obiad", kcal: 700, protein_g: 40, carbs_g: 80, fat_g: 20 });
     const { host } = await open({ cell: cell({ logged: true, completeness: "likely", eatenKcal: 700, targetKcal: 2400, ratio: 0.29 }) });

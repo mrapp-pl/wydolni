@@ -1,4 +1,4 @@
-import { isIsoDate } from "@wydolni/core/calendar";
+import { linkedDay } from "@wydolni/core/calendar";
 
 /** Hash w adresie dziennika, który od razu otwiera formularz ręcznego wpisu (skrót z pulpitu). */
 export const ADD_WORKOUT_HASH = "#dodaj";
@@ -8,8 +8,7 @@ export const addWorkoutHref = (day: string) => `/app/dziennik${ADD_WORKOUT_HASH}
 
 /** The day carried by `addWorkoutHref`, or null when the hash has none. */
 export function manualFormDay(hash: string): string | null {
-  const day = hash.startsWith(`${ADD_WORKOUT_HASH}=`) ? hash.slice(ADD_WORKOUT_HASH.length + 1) : "";
-  return isIsoDate(day) ? day : null;
+  return hash.startsWith(`${ADD_WORKOUT_HASH}=`) ? linkedDay(hash.slice(ADD_WORKOUT_HASH.length + 1)) : null;
 }
 
 /** Czy adres (`location.hash`) prosi o otwarcie formularza ręcznego wpisu. */

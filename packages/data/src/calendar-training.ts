@@ -25,6 +25,9 @@ export interface StrengthDayLite {
   done: boolean;
 }
 
+/** Is the plan day trained? "changed" means done in another form, as in the plan and on Today. */
+export const planDayDone = (status: Tables<"plan_days">["status"]): boolean => status === "done" || status === "changed";
+
 export function calendarTrainingFacts(
   day: string,
   activities: readonly ActivityLite[] | null,
@@ -40,7 +43,7 @@ export function calendarTrainingFacts(
       .map((p) => ({
         kind: "run" as const,
         planned: p.status !== "skipped" && ((p.planned_distance_m ?? 0) > 0 || (p.title ?? "").trim() !== "" || p.catalog_unit_id != null),
-        done: p.status === "done",
+        done: planDayDone(p.status),
       }))
       .filter((s) => s.planned || s.done),
     ...strengthToday.map((x) => ({ kind: "strength" as const, planned: true, done: x.done })),

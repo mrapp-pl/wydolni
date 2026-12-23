@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { usePinnedFlag } from "./usePinnedFlag";
-import { addDays, addMonths, isIsoDate, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
+import { addDays, addMonths, linkedDay, monthGrid, startOfWeek, weekDates } from "@wydolni/core/calendar";
 import { getUnit } from "@wydolni/core/catalog";
 import { plannedMoveChange, plannedMoveOptions } from "@wydolni/core/week-missed";
 import { weekWithAvailableSessions } from "@wydolni/core/plan-availability";
@@ -73,8 +73,7 @@ function amount(row: PlanDayRow, short: boolean): string {
 export function PlanView() {
   const [view, setView] = useState<View>("week");
   // The calendar day sheet links here with `?dzien=YYYY-MM-DD`: that week opens with that day selected.
-  const linkedDay = useSearchParams().get("dzien");
-  const startDay = linkedDay && isIsoDate(linkedDay) ? linkedDay : null;
+  const startDay = linkedDay(useSearchParams().get("dzien"));
   const [anchor, setAnchor] = useState<string | null>(startDay);
   // Day the week view opens on: from the link, or the one picked in the month view.
   const [openDay, setOpenDay] = useState<string | null>(startDay);

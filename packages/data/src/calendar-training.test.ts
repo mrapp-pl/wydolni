@@ -15,6 +15,11 @@ describe("calendarTrainingFacts (#1395)", () => {
   it("counts a done plan day as trained", () => {
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ status: "done" })]).trained).toBe(true);
   });
+  it("counts a session done in another form (\"changed\") as trained, also without a journal entry", () => {
+    const facts = calendarTrainingFacts("2026-12-06", [], [plan({ status: "changed", title: "Easy" })]);
+    expect(facts.trained).toBe(true);
+    expect(facts.sessions).toEqual([{ kind: "run", planned: true, done: true }]);
+  });
   it("marks a 0 km titled session as planned", () => {
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ title: "Strength A" })]).trainingPlanned).toBe(true);
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ planned_distance_m: 8000 })]).trainingPlanned).toBe(true);

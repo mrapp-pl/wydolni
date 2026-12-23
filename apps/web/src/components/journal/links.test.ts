@@ -16,6 +16,7 @@ describe("wantsManualForm", () => {
     expect(wantsManualForm(hash)).toBe(true);
     expect(manualFormDay(hash)).toBe("2026-12-01");
     expect(manualFormDay(ADD_WORKOUT_HASH)).toBeNull();
+    expect(manualFormDay(`${ADD_WORKOUT_HASH}=0000-01-01`)).toBeNull();
   });
 });
 

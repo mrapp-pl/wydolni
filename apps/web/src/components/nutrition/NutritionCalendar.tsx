@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
+import { addMonths, formatDayLabel, formatMonthLabel, linkedDay, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { type CalendarTextEnv, cellLabel as sharedCellLabel, raceLines, trainingParts } from "@wydolni/core/calendar-text";
 import { addDays } from "@wydolni/core/local-day";
 import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary } from "@wydolni/core/nutrition-calendar";
@@ -66,8 +66,7 @@ function dayTitle(date: string): string {
 export function NutritionCalendar() {
   const today = useToday();
   // Quick jump (PanelJump) opens a day through `?dzien=YYYY-MM-DD`; read once on arrival (the page wraps this in <Suspense>).
-  const jumpDay = useSearchParams().get("dzien");
-  const startDay = jumpDay && /^\d{4}-\d{2}-\d{2}$/.test(jumpDay) ? jumpDay : null;
+  const startDay = linkedDay(useSearchParams().get("dzien"));
   const [pickedDay, setPickedDay] = useState<string | null>(startDay);
   const [view, setView] = useState<"week" | "month">("week");
   const [sheetDay, setSheetDay] = useState<string | null>(startDay);
@@ -276,9 +275,12 @@ export function NutritionCalendar() {
           )}
         </Card>
       </ConsentGate>
-      <DaySheet open={sheetCell !== null} onClose={closeSheet} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
-        {sheetCell ? <CalendarDay key={sheetCell.date} cell={sheetCell} repos={repos} health={health} today={today} onChanged={reload} /> : null}
-      </DaySheet>
+      {/* The same consent as the calendar behind it: a link with a day must not open the sheet over a closed gate. */}
+      <ConsentGate purpose="nutrition_data" fallback={null}>
+        <DaySheet open={sheetCell !== null} onClose={closeSheet} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
+          {sheetCell ? <CalendarDay key={sheetCell.date} cell={sheetCell} repos={repos} health={health} today={today} onChanged={reload} /> : null}
+        </DaySheet>
+      </ConsentGate>
     </PanelPage>
   );
 }
