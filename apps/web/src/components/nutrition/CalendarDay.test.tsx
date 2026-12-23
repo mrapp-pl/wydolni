@@ -112,6 +112,40 @@ describe("CalendarDay weight and sleep (#1299)", () => {
     expect(await repos.wellness.getDay(DAY)).toMatchObject({ weight_kg: null, sleep_minutes: 431, resting_hr: 48 });
   });
 
+  it.each([
+    ["fails", () => Promise.reject(new Error("offline"))],
+    ["has not answered yet", () => new Promise<never>(() => {})],
+  ])("shows the saved values when the read after the save %s", async (_, read) => {
+    await nutritionReposFor(store).wellness.saveDay(DAY, { weight_kg: 70.4, sleep_minutes: 431 });
+    const { host, repos } = await open({
+      cell: cell({ usual: [{ key: "weight", state: "ok", value: 70.4, usual: 70.1, diff: 0.3, direction: "above" }, { key: "rhr", state: "ok", value: 48, usual: 50, diff: 2, direction: "below" }] }),
+    });
+    expect(host.textContent).toContain("Waga: 70,4 kg, zwykle 70,1 kg");
+    vi.spyOn(repos.wellness, "range").mockImplementation(read);
+    act(() => button(host, "Zmień wagę i sen").click());
+    type(inputs(host)[0], "71,2");
+    type(inputs(host)[1], "");
+    await submit(host);
+    expect(host.textContent).toContain("Zapisano.");
+    // The month's cell is still the old one: the line takes the saved value and keeps the usual one.
+    expect(host.textContent).toContain("Waga: 71,2 kg, zwykle 70,1 kg");
+    expect(host.textContent).not.toContain("70,4");
+    expect(host.textContent).not.toContain("Sen:");
+    expect(host.textContent).toContain("Tętno spoczynkowe: 48 bpm, zwykle 50 bpm");
+    act(() => button(host, "Zmień wagę i sen").click());
+    expect(inputs(host).map((i) => i.value)).toEqual(["71,2", ""]);
+  });
+
+  it("a cleared weight leaves the line with the usual one too", async () => {
+    await nutritionReposFor(store).wellness.saveDay(DAY, { weight_kg: 70.4 });
+    const { host } = await open({ cell: cell({ usual: [{ key: "weight", state: "ok", value: 70.4, usual: 70.1, diff: 0.3, direction: "above" }] }) });
+    act(() => button(host, "Zmień wagę i sen").click());
+    type(inputs(host)[0], "");
+    await submit(host);
+    expect(host.textContent).not.toContain("Waga:");
+    expect(button(host, "Wpisz wagę i sen")).toBeTruthy();
+  });
+
   it("explains a wrong value, moves the focus to it and saves nothing", async () => {
     const { host, repos } = await open();
     act(() => button(host, "Wpisz wagę i sen").click());

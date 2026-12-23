@@ -64,5 +64,7 @@ export function useCalendarDay(repos: Repos, day: string, health: boolean) {
     setError(false);
     setVersion((v) => v + 1);
   };
-  return { data: data?.day === day ? data : null, error, reload };
+  /** Puts the weight and sleep just saved on the sheet at once; the next read only confirms them. */
+  const showBody = (body: NonNullable<CalendarDayDetail["body"]>) => setData((d) => (d?.day === day ? { ...d, body } : d));
+  return { data: data?.day === day ? data : null, error, reload, showBody };
 }

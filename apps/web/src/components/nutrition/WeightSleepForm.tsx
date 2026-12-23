@@ -24,7 +24,8 @@ export function WeightSleepForm({
   repos: Repos;
   day: string;
   body: { weightKg: number | null; sleepMinutes: number | null };
-  onSaved: () => void;
+  /** the day's values after the save, as stored */
+  onSaved: (stored: { weightKg: number | null; sleepMinutes: number | null }) => void;
   onCancel: () => void;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -45,7 +46,13 @@ export function WeightSleepForm({
     focusInvalidSoon(formRef.current);
     if (errors.weight || errors.sleep) return;
     if (Object.keys(values).length === 0) return onCancel();
-    if (await saving.run(() => repos.wellness.saveDay(day, values))) onSaved();
+    const stored = { ...body };
+    const ok = await saving.run(async () => {
+      const row = await repos.wellness.saveDay(day, values);
+      stored.weightKg = row.weight_kg;
+      stored.sleepMinutes = row.sleep_minutes;
+    });
+    if (ok) onSaved(stored);
   }
 
   const set = (key: keyof typeof texts) => (e: { target: { value: string } }) => {
