@@ -74,6 +74,17 @@ describe("localCollection", () => {
     expect((await shoes.list()).map((s) => s.name)).toEqual(["C"]);
   });
 
+  it("removeSeen removes only the rows that did not change since they were read, and names the others", async () => {
+    const { shoes } = setup();
+    await shoes.insertMany(["A", "B", "C", "D"].map((name, km) => ({ user_id: "u1", name, km })));
+    const [a, b, c] = await shoes.list();
+    await shoes.update(b!.id, { km: 9 });
+    await shoes.remove(c!.id);
+    expect(await shoes.removeSeen([a!, b!, c!])).toEqual([b!.id, c!.id]);
+    expect((await shoes.list()).map((s) => s.name)).toEqual(["B", "D"]);
+    expect(await shoes.removeSeen([])).toEqual([]);
+  });
+
   it("uszkodzony JSON w magazynie = pusta kolekcja", async () => {
     const store = memoryStore({ "wydolni:v1:shoes": "{nie-json" });
     expect(await localCollection<Shoe>(store, "shoes").list()).toEqual([]);
