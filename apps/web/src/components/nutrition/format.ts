@@ -1,6 +1,7 @@
 // Formatowanie i odczyt liczb w formularzach żywienia i butów (polski przecinek, zakresy).
 
 import { formatDayLabel, type DayLabelStyle } from "@wydolni/core/calendar";
+import { editedNumber } from "@wydolni/core/form-dirty";
 
 const formatters = new Map<number, Intl.NumberFormat>();
 
@@ -44,12 +45,9 @@ export function checkNumber(text: string, min: number, max: number, required = f
 export const toField = (value: number | null | undefined, digits = 1) =>
   value === null || value === undefined ? "" : fmt(value, digits).replace(/\s/g, "");
 
-/**
- * Fields show rounded values. A field the user did not touch keeps the exact stored number (0,35 g shown as "0,4"
- * must not become 0,4 because the name was corrected); a changed one takes the typed value.
- */
+/** `editedNumber` for a field filled with `toField`. */
 export const editedValue = (text: string, typed: number | null, stored: number | null | undefined, digits = 1): number | null =>
-  text === toField(stored, digits) ? (stored ?? null) : typed;
+  editedNumber(text, toField(stored, digits), typed, stored);
 
 /** Portions and pieces keep two decimals ("0,25"); one decimal would turn a quarter into 0,3 as soon as the meal is edited. */
 export const servingsField = (value: number | null | undefined) => toField(value, 2);

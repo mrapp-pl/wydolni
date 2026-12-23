@@ -113,6 +113,29 @@ describe("rounded fields", () => {
     await act(async () => host.querySelector("form")!.requestSubmit());
     expect(updateMeal.mock.calls[0]![1]).toMatchObject({ servings: 0.25, grams: 50 });
   });
+
+  it("meal: 33.35 g stays 33.35 g when only the time changes, and a new amount is used", async () => {
+    const updateMeal = vi.fn<(id: string, patch: { grams?: number }) => Promise<void>>(async () => undefined);
+    const meal = { id: "m1", day, meal_type: "breakfast", name: "Owsianka", food_id: "f1", recipe_id: null, amount_unit: "g", servings: null, grams: 33.35, kcal: 122, eaten_at: null } as unknown as Meal;
+    const host = await mount(<MealEditForm meal={meal} data={data} repos={repos({ updateMeal })} onDone={vi.fn()} />);
+    expect(input(host, t("nutrition.add.amount")).value).toBe("33,4");
+    await type(input(host, t("nutrition.add.mealTime")), "08:15");
+    await act(async () => host.querySelector("form")!.requestSubmit());
+    await type(input(host, t("nutrition.add.amount")), "40");
+    await act(async () => host.querySelector("form")!.requestSubmit());
+    expect(updateMeal.mock.calls.map((c) => c[1].grams)).toEqual([33.35, 40]);
+  });
+});
+
+describe("own product list", () => {
+  it("stars two products tapped one right after the other", async () => {
+    const toggleFavorite = vi.fn(() => new Promise<void>(() => {}));
+    const two = { ...data, foods: [oats, { ...oats, id: "f2", name: "Kasza" }] } as unknown as DayData;
+    const host = await mount(<FoodsCard data={two} repos={repos({ toggleFavorite })} onSaved={vi.fn()} />);
+    for (const name of ["Owsianka", "Kasza"])
+      await act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="${t("nutrition.add.favoriteToggle", { name })}"]`)!.click());
+    expect(toggleFavorite.mock.calls).toEqual([["f1"], ["f2"]]);
+  });
 });
 
 describe("removing an own product", () => {

@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { SaveError } from "@/components/ui/SaveError";
-import { useSave } from "@/components/ui/useSave";
+import { attemptSave, useSave } from "@/components/ui/useSave";
 import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { errorText } from "./entry";
@@ -321,7 +321,14 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
   const [form, setForm] = useState<"food" | "recipe" | "cooked" | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<{ kind: "food" | "recipe"; id: string; name: string } | null>(null);
-  const change = useSave();
+  const [failed, setFailed] = useState(false);
+
+  /** No busy guard: a star on a second product right after the first has to be saved too. */
+  async function change(action: Parameters<typeof attemptSave>[0]) {
+    const ok = await attemptSave(action);
+    setFailed(!ok);
+    if (ok) onSaved();
+  }
 
   const close = () => {
     setForm(null);
@@ -330,17 +337,17 @@ export function FoodsCard({ data, repos, onSaved }: Props) {
 
   async function remove({ kind, id }: { kind: "food" | "recipe"; id: string }) {
     setRemoving(null);
-    if (await change.run(() => (kind === "food" ? repos.nutrition.removeFood(id) : repos.nutrition.removeRecipe(id)))) onSaved();
+    await change(() => (kind === "food" ? repos.nutrition.removeFood(id) : repos.nutrition.removeRecipe(id)));
   }
 
   async function toggleFavorite(id: string) {
-    if (await change.run(() => repos.nutrition.toggleFavorite(id))) onSaved();
+    await change(() => repos.nutrition.toggleFavorite(id));
   }
 
   return (
     <Card className="flex flex-col gap-5" aria-labelledby="foods-title">
       <SectionTitle id="foods-title">{t("nutrition.foods.title")}</SectionTitle>
-      <SaveError show={change.error} />
+      <SaveError show={failed} />
       <ConfirmDialog
         open={removing !== null}
         message={removing ? t(removing.kind === "food" ? "nutrition.foods.removeConfirm" : "nutrition.recipes.removeConfirm", { name: removing.name }) : ""}
