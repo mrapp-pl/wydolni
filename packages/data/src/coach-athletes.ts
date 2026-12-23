@@ -59,8 +59,8 @@ export async function hasActiveAthletes(client: WydolniClient, coachId: string):
   return !error && Array.isArray(data) && data.length > 0;
 }
 
-/** Does the athlete have an active coach who may read activities (so the activity thread has someone to talk to)? */
-export async function hasActivityCoach(client: WydolniClient, athleteId: string): Promise<boolean> {
+/** Does the athlete have an active coach who may read activities (so the activity thread has someone to talk to)? null = the check failed. */
+export async function hasActivityCoach(client: WydolniClient, athleteId: string): Promise<boolean | null> {
   const db = client as unknown as SupabaseClient;
   const { data, error } = await db
     .from("coach_links")
@@ -69,7 +69,7 @@ export async function hasActivityCoach(client: WydolniClient, athleteId: string)
     .eq("status", "active")
     .contains("permissions", ["activities"])
     .limit(1);
-  return !error && Array.isArray(data) && data.length > 0;
+  return error ? null : Array.isArray(data) && data.length > 0;
 }
 
 /** Tables a coach permission can open; the athlete store reads only these. */
@@ -91,10 +91,20 @@ export const COACH_READABLE_TABLES = [
 type ReadableTable = (typeof COACH_READABLE_TABLES)[number];
 const isReadable = (name: string): name is ReadableTable => (COACH_READABLE_TABLES as readonly string[]).includes(name);
 
-/** Tables read with a fixed list: only the fields the athlete's card shows (plus the keys the repositories need). */
-const READ_COLUMNS: Partial<Record<ReadableTable, string>> = {
-  races: "id, user_id, name, race_date, distance_m, priority, status, goal_time_s, created_at, updated_at",
-  race_results: "id, user_id, race_id, official_time_s, created_at, updated_at",
+/**
+ * Tables read with a fixed list: only the fields the coach's screens show or calculate from (plus the keys the
+ * repositories need). `from` is the view with the same columns.
+ */
+export const COACH_READ_COLUMNS: Partial<Record<ReadableTable, { from?: string; columns: string }>> = {
+  races: { from: "linked_races", columns: "id, user_id, name, race_date, distance_m, priority, status, goal_time_s, created_at, updated_at" },
+  race_results: { from: "linked_race_results", columns: "id, user_id, race_id, official_time_s, created_at, updated_at" },
+  wellness_days: { from: "linked_wellness_days", columns: "id, user_id, day, source, weight_kg, sleep_minutes, resting_hr, hrv_ms, steps, created_at, updated_at" },
+  meals: {
+    from: "linked_meals",
+    columns:
+      "id, user_id, day, meal_type, eaten_at, food_id, recipe_id, name, grams, servings, amount_unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fiber_g, sodium_mg, created_at, updated_at",
+  },
+  nutrition_settings: { columns: "id, user_id, sex, birth_year, height_cm, weight_kg, deficit_per_day, created_at, updated_at" },
 };
 
 const readOnlyError = (table: string) => Promise.reject(new Error(`${table}: read-only for the coach`));
@@ -112,6 +122,7 @@ function readOnly<T extends BaseRow>(table: string, inner: Collection<T>): Colle
     update: () => readOnlyError(table),
     remove: () => readOnlyError(table),
     removeIn: () => readOnlyError(table),
+    removeSeen: () => readOnlyError(table),
     clear: () => readOnlyError(table),
   };
 }
@@ -139,6 +150,7 @@ function linkedProfile<T extends BaseRow>(client: WydolniClient, athleteId: stri
     update: () => readOnlyError("profiles"),
     remove: () => readOnlyError("profiles"),
     removeIn: () => readOnlyError("profiles"),
+    removeSeen: () => readOnlyError("profiles"),
     clear: () => readOnlyError("profiles"),
   };
 }
@@ -170,7 +182,7 @@ export function athleteStore(client: WydolniClient, athleteId: string, options: 
         collection =
           name === "profiles"
             ? linkedProfile<BaseRow>(client, athleteId)
-            : readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000, columns: READ_COLUMNS[name] }));
+            : readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000, columns: COACH_READ_COLUMNS[name]?.columns, readFrom: COACH_READ_COLUMNS[name]?.from }));
         collections.set(name, collection);
       }
       return collection as unknown as Collection<T>;

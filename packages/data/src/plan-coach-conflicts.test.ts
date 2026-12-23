@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { localCollection, RowChangedError } from "./collection";
+import { type BaseRow, type Collection, localCollection, RowChangedError } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { catalogCodeFromId, createPlanRepo, isFromCoach, leftoverRaceDays, plannedRaceDay, type PlanDayRow, workoutFields, workoutFormFields } from "./plan";
-import { withRemote } from "./remote";
+import { withRemote, type RemoteSource } from "./remote";
 import { memoryStore } from "./store";
 import { supabaseRemote } from "./supabase";
 import { fakeSupabase } from "./testing/fake-supabase";
@@ -149,5 +149,72 @@ describe("workout columns", () => {
   it("a workout without a catalog unit changes only its amount; an unreadable amount is null", () => {
     expect(workoutFormFields({ unit: "", kind: "min", amount: "30" }, athlete, minutes)).toEqual({ planned_distance_m: null, planned_duration_s: 1800 });
     expect(workoutFormFields({ unit: "E1", kind: "km", amount: "dużo" }, athlete, minutes)).toBeNull();
+  });
+});
+
+describe("a new block saved over an old one", () => {
+  const WEEK = ["2026-12-21", "2026-12-22", "2026-12-23"];
+  const newBlock = WEEK.map((day) => ({ day, unit: "P1", distanceKm: 10 }) as const);
+
+  /** An account with an old block; `onRemove` runs before the old days are removed and may break the connection. */
+  async function oldBlock(onRemove: (n: number) => void = () => {}) {
+    const fake = fakeSupabase({ userId: ME });
+    const source = supabaseRemote(fake.client);
+    let n = 0;
+    const cut: RemoteSource = {
+      async current() {
+        const backend = await source.current();
+        if (!backend) return null;
+        return {
+          ...backend,
+          userId: backend.userId,
+          handles: (name) => backend.handles(name),
+          collection<T extends BaseRow>(name: string): Collection<T> | null {
+            const days = backend.collection<T>(name);
+            if (!days || name !== "plan_days") return days;
+            return { ...days, removeSeen: async (seen) => (onRemove(++n), days.removeSeen(seen)) };
+          },
+        };
+      },
+    };
+    const plan = createPlanRepo(withRemote(memoryStore(), cut));
+    for (const day of WEEK) await plan.add({ day, unit: "E1", distanceKm: 8 });
+    const units = async () => (await plan.all()).map((d) => `${d.day.slice(-2)} ${catalogCodeFromId(d.catalog_unit_id)}`).sort();
+    return { fake, plan, units };
+  }
+
+  it("a connection lost while the old days are removed: the whole new block is there, and saving again leaves only it", async () => {
+    const { plan, units } = await oldBlock((n) => {
+      if (n === 1) throw new Error("offline");
+    });
+    await expect(plan.replacePlanned("2026-12-21", "2026-12-23", newBlock)).rejects.toThrow("offline");
+    expect(await units()).toEqual(expect.arrayContaining(["21 P1", "22 P1", "23 P1"]));
+    await plan.replacePlanned("2026-12-21", "2026-12-23", newBlock);
+    expect(await units()).toEqual(["21 P1", "22 P1", "23 P1"]);
+  });
+
+  it("pressed twice: every day is there once", async () => {
+    const { plan, units } = await oldBlock();
+    await Promise.all([plan.replacePlanned("2026-12-21", "2026-12-23", newBlock), plan.replacePlanned("2026-12-21", "2026-12-23", newBlock)]);
+    expect(await units()).toEqual(["21 P1", "22 P1", "23 P1"]);
+  });
+
+  it("new days that cannot be saved leave the old block as it was", async () => {
+    const { fake, plan, units } = await oldBlock();
+    fake.failNextInsert("plan_days");
+    await expect(plan.replacePlanned("2026-12-21", "2026-12-23", newBlock)).rejects.toThrow();
+    expect(await units()).toEqual(["21 E1", "22 E1", "23 E1"]);
+  });
+
+  it("a day the coach changes during the save stays, without the new one next to it", async () => {
+    const seen: { fake?: ReturnType<typeof fakeSupabase> } = {};
+    const { fake, plan, units } = await oldBlock((n) => {
+      const row = seen.fake?.rows("plan_days").find((r) => r.day === "2026-12-22");
+      if (n === 1 && row) Object.assign(row, { planned_distance_m: 12_000, updated_by: COACH, updated_at: "coach" });
+    });
+    seen.fake = fake;
+    const res = await plan.replacePlanned("2026-12-21", "2026-12-23", newBlock);
+    expect(res).toEqual({ removed: 2, added: 2, coachKept: 1 });
+    expect(await units()).toEqual(["21 P1", "22 E1", "23 P1"]);
   });
 });
