@@ -27,6 +27,7 @@ import { BestEffortsCard } from "./BestEffortsCard";
 import { CompareRunCard } from "./CompareRunCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { HrBandsCard } from "./HrBandsCard";
+import { LastMealLine } from "./LastMealLine";
 import { RaceReviewCard } from "./RaceReviewCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { TrimCard } from "./TrimCard";
@@ -285,6 +286,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
           <Stat label={t("journal.stat.cadence")} value={num(a.avg_cadence)} suffix={t("journal.unitSuffix.spm")} />
           <Stat label={t("journal.stat.power")} value={num(a.avg_power)} suffix={t("journal.unitSuffix.watt")} />
         </View>
+        <LastMealLine activity={a} />
       </Section>
 
       {rhythmPaces.length >= 3 ? (

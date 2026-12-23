@@ -512,3 +512,15 @@ export function sanitizeSampleValues(sample: Omit<ActivitySample, "t">): void {
   if (sample.pow !== undefined && sample.pow > 3000) delete sample.pow;
   if (sample.spd !== undefined && sample.spd > 50) delete sample.spd;
 }
+
+/** Clock time stored for a manual entry saved without a time (the default of `warsawDateTimeToIso`). */
+const NO_TIME_PLACEHOLDER = "12:00";
+
+/**
+ * Whether the start time of an activity is real. The manual form stores 12:00 when no time was typed, so a manual entry
+ * at exactly 12:00 counts as unknown: "you ate 40 minutes before the start" must never rest on a placeholder.
+ */
+export function hasKnownStartTime(activity: { source: string; started_at: string }): boolean {
+  const time = warsawLocalTime(activity.started_at);
+  return time !== "--:--" && !(activity.source === "manual" && time === NO_TIME_PLACEHOLDER);
+}

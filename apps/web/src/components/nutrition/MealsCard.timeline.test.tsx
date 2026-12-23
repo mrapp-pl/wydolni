@@ -35,7 +35,7 @@ const snack = meal("m3", "Jabłko", "snack", null, 80);
 const group = (type: string, meals: unknown[], kcal: number) => ({ type, meals, totals: { kcal, proteinG: 10, carbsG: 20, fatG: 5 }, score: null });
 
 const data = { day: "2026-12-08", foods: [], favorites: new Set(), recent: [], recipes: [], templates: [], portions: [], lastMeals: [] } as unknown as DayData;
-const model = { groups: [group("breakfast", [breakfast], 300), group("dinner", [dinner], 600), group("snack", [snack], 80)], target: null } as unknown as DayModel;
+const model = { groups: [group("breakfast", [breakfast], 300), group("dinner", [dinner], 600), group("snack", [snack], 80)], target: null, training: { windows: [], preSession: null } } as unknown as DayModel;
 const repos = { nutrition: { copyLog: async () => [], mealTimeSamples: async () => [], eatAgain: async () => [] } } as unknown as Repos;
 
 let root: ReturnType<typeof createRoot> | null = null;
@@ -45,11 +45,11 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function mount() {
+async function mount(shown: DayModel = model) {
   const host = document.createElement("div");
   document.body.appendChild(host);
   root = createRoot(host);
-  await act(async () => root!.render(<MealsCard data={data} model={model} repos={repos} onSaved={() => {}} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />));
+  await act(async () => root!.render(<MealsCard data={data} model={shown} repos={repos} onSaved={() => {}} onRemove={() => {}} removed={null} onUndoRemove={() => {}} />));
   return host;
 }
 
@@ -67,5 +67,15 @@ describe("MealsCard timeline view", () => {
     ]);
     expect(host.textContent).toContain(t("nutrition.meals.timeline.gap", { duration: "11 h 30 min" }));
     expect(host.textContent).toContain("Jabłko");
+  });
+
+  it("places a hard session between the meals and marks the meal eaten after it in words", async () => {
+    const window = { session: { sport: "run", startIso: "2026-12-08T14:30:00Z", startMin: 930, durationMin: 90 }, startMin: 930, sessionEndMin: 1020, windowEndMin: 1260, shownEndMin: 1260 };
+    const host = await mount({ ...model, training: { windows: [window], preSession: null } } as unknown as DayModel);
+    const radio = [...host.querySelectorAll<HTMLInputElement>('input[type="radio"]')].find((r) => r.value === "timeline")!;
+    await act(async () => void radio.click());
+    expect([...host.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["07:00", "Bieg 15:30–17:00", `18:30${t("nutrition.meals.timeline.afterTraining")}`, t("nutrition.meals.timeline.untimed")]);
+    expect(host.textContent).toContain(t("nutrition.meals.timeline.sessionWindow", { until: "21:00" }));
+    expect(host.textContent).toContain(t("nutrition.meals.timeline.gapMeals", { duration: "11 h 30 min" }));
   });
 });

@@ -316,7 +316,7 @@ export async function listStrengthAthletes(client: WydolniClient, coachId: strin
   const links = (data ?? []) as { id: string; athlete_id: string; permissions: string[] }[];
   if (links.length === 0) return ok([]);
   const { data: profiles, error: profileError } = await db
-    .from("profiles")
+    .from("linked_profiles")
     .select("id, display_name")
     .in("id", links.map((l) => l.athlete_id));
   if (profileError) return fromError(profileError);

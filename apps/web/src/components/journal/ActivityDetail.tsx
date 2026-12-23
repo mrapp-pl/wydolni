@@ -54,6 +54,7 @@ import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { useActivitiesRepo, useJournalShoes } from "./useJournal";
 import { useClimbHint } from "./useClimbHint";
 import { ActivityComments } from "./ActivityComments";
+import { LastMealLine } from "./LastMealLine";
 
 type Loaded = { activity: ActivityRow | null; stream: ActivityStreamRow | null };
 
@@ -304,6 +305,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
             <Metric label={t("journal.stat.elapsed")} value={durationText(a.elapsed_s)} />
           ) : null}
         </MetricList>
+        {coach ? null : <LastMealLine activity={a} />}
         {motifs}
       </Section>
 
