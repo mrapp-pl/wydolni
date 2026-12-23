@@ -204,7 +204,7 @@ export function AddMealForm({ data, repos, remaining = null, focusRequest = 0, o
   }
 
   async function applyTemplate(id: string, name: string) {
-    await repos.nutrition.applyTemplate(id, data.day, mealType, templateScale, eatenAt());
+    if (!(await runSave(() => repos.nutrition.applyTemplate(id, data.day, mealType, templateScale, eatenAt())))) return;
     setStatus(t("nutrition.add.templateAdded", { name }));
     onSaved();
   }
