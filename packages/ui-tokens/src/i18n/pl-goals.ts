@@ -340,6 +340,10 @@ export const plGoals = {
       line: "Ostatni pełny tydzień: {km} km ({minutes} min) biegania, średnio {kcal} kcal ({days} dni z zapisanym jedzeniem). Zestawienie, nie zalecenie.",
       legend: "* tydzień niepełny albo z mniej niż 6 dniami zapisanego jedzenia (bieżący tydzień jeszcze trwa). „—”: za mało zapisów (średnia od 3 dni z jedzeniem; waga od pomiarów po obu stronach tygodnia). Trend wagi: zmiana wygładzonej wagi od końca poprzedniego tygodnia.",
       note: "Zestawienie Twoich zapisów obok siebie. Nie mówi, co z czego wynika, i nie jest zaleceniem.",
+      download: "Pobierz tabelę (CSV)",
+      share: "Udostępnij tabelę (CSV)",
+      noFile: "Tej tabeli nie można pobrać: są w niej tylko biegi ze Stravy, a tych nie zapisujemy do pliku.",
+      shareError: "Nie udało się przygotować pliku. Spróbuj ponownie.",
       strengthLegend: "Siłownia: treningi zrobione / zaplanowane na dany tydzień (tylko treningi z datą). Siłownia zapisana w dzienniku w dniu z planu też liczy się jako zrobiona. Trening zaczęty w aplikacji, ale nie skończony, liczy się jako zaplanowany.",
     },
     patterns: {
