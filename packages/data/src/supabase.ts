@@ -31,6 +31,9 @@ export interface TableSpec {
   fromDb?: (row: Row) => Row;
 }
 
+/** How many values one `listIn` request asks for. */
+const LIST_IN_CHUNK = 20;
+
 const STREAM_PATH_PREFIX = `${LOCAL_USER_ID}/`;
 
 /**
@@ -215,6 +218,25 @@ export function supabaseCollection<T extends BaseRow>(
     async list(where) {
       const rows = await readAll();
       return where ? rows.filter(where) : rows.slice();
+    },
+
+    async listIn(field, values) {
+      const userId = await uid();
+      const unique = [...new Set(values)];
+      const rows: T[] = [];
+      // In parts: ids go into the request address, and rows such as streams are large.
+      for (let i = 0; i < unique.length; i += LIST_IN_CHUNK) {
+        const { data, error } = await db
+          .from(table)
+          .select("*")
+          .eq(spec.owner, userId)
+          .in(field as string, unique.slice(i, i + LIST_IN_CHUNK))
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true });
+        if (error) throw fail(error);
+        for (const raw of (data ?? []) as Row[]) rows.push(fromDb(raw, userId));
+      }
+      return rows.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
     },
 
     async get(id) {
