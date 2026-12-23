@@ -38,6 +38,8 @@ type Props = {
   /** The meal removed last and still undoable, or null. */
   removed: { id: string; name: string } | null;
   onUndoRemove: (id: string) => void;
+  /** Goes up by one each time a link, chip or shortcut asks for the add-meal form; 0 = nobody asked. */
+  openAdd?: number;
 };
 
 function amount(meal: Meal): string | null {
@@ -415,8 +417,14 @@ function QuickTemplates({ templates, onAdd }: { templates: MealTemplate[]; onAdd
   );
 }
 
-export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUndoRemove }: Props) {
-  const [adding, setAdding] = useState(false);
+export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUndoRemove, openAdd = 0 }: Props) {
+  const [adding, setAdding] = useState(openAdd > 0);
+  // Every new request (chip, shortcut, link from Today) opens the form, also after it was closed on this screen.
+  const [seenOpenAdd, setSeenOpenAdd] = useState(openAdd);
+  if (openAdd !== seenOpenAdd) {
+    setSeenOpenAdd(openAdd);
+    if (openAdd > 0) setAdding(true);
+  }
   const [copying, setCopying] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
@@ -593,7 +601,7 @@ export function MealsCard({ data, model, repos, onSaved, onRemove, removed, onUn
         />
       ) : null}
 
-      {adding ? <AddMealForm data={data} repos={repos} remaining={remainingOf(model)} onClose={() => setAdding(false)} onSaved={onSaved} /> : null}
+      {adding ? <AddMealForm focusRequest={openAdd} data={data} repos={repos} remaining={remainingOf(model)} onClose={() => setAdding(false)} onSaved={onSaved} /> : null}
 
       {status ? (
         <p role="status" className="flex flex-wrap items-center gap-3 text-md text-ink">

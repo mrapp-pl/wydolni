@@ -284,6 +284,17 @@ export const pl = {
   },
   // Akcje w pustych stanach tylko wtedy, gdy prowadzą do czegoś, co już działa (bez martwych przycisków).
   panel: {
+    shortcuts: {
+      title: "Skróty klawiszowe",
+      meal: "Dodaj posiłek",
+      workout: "Dodaj trening",
+      weight: "Wpisz wagę i sen",
+      jump: "Szybkie przejście (jak Ctrl+K)",
+      help: "Ta lista",
+      note: "Skróty nie działają podczas pisania w polu tekstowym. Wszystko jest też dostępne z menu i klawiszem Tab.",
+      enabled: "Skróty włączone na tym urządzeniu",
+      close: "Zamknij",
+    },
     today: {
       title: "Dziś",
       empty: "Nie masz nic zaplanowanego na dziś.",

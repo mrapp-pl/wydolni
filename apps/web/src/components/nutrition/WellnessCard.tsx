@@ -8,13 +8,11 @@ import { parseSleepHours } from "@wydolni/core/sleep-hours";
 import type { WellnessValues } from "@wydolni/data/wellness";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { SaveError } from "@/components/ui/SaveError";
 import { useSave } from "@/components/ui/useSave";
 import { Field } from "@/components/ui/Field";
 import { checkNumber, dayLabel, fmt, fmtSigned, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
-import { SectionTitle } from "./ui";
 import { Notice } from "@/components/ui/Notice";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
 
@@ -30,6 +28,16 @@ const FIELDS = {
   readiness: { min: 1, max: 10 },
 } as const;
 type Key = keyof typeof FIELDS;
+
+/** The closed "Waga i regeneracja" row: what is already logged for the day, plus the number of recovery signals (they must not hide in the fold). */
+export function wellnessSummary(row: Pick<DayData["wellness"][number], "weight_kg" | "sleep_minutes"> | undefined, signals: number): string {
+  const parts = [
+    typeof row?.weight_kg === "number" ? `${fmt(row.weight_kg)} kg` : null,
+    typeof row?.sleep_minutes === "number" ? t("nutrition.wellness.summarySleep", { h: fmt(row.sleep_minutes / 60) }) : null,
+    signals > 0 ? t("nutrition.wellness.summarySignals", { count: signals }) : null,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : t("nutrition.wellness.summaryNone");
+}
 
 export function WellnessCard({ data, model, repos, onSaved }: Props) {
   const row = data.wellness.find((w) => w.day === data.day);
@@ -99,16 +107,12 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
   ].filter(Boolean);
 
   return (
-    <Card id="wellness" className="scroll-mt-20 flex flex-col gap-4" aria-labelledby="wellness-title">
-      <div className="flex flex-col gap-1">
-        <SectionTitle id="wellness-title">{t("nutrition.wellness.title")}</SectionTitle>
-      </div>
-
+    <div className="flex flex-col gap-4">
       <form onSubmit={(e) => void save(e)} className="flex flex-col gap-4" noValidate>
         <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
-          <Field label={t("nutrition.wellness.weight")} inputMode="decimal" numeric value={values.weight} onChange={set("weight")} error={error("weight")} />
+          <Field id="waga" label={t("nutrition.wellness.weight")} inputMode="decimal" numeric value={values.weight} onChange={set("weight")} error={error("weight")} />
           <Field label={t("nutrition.wellness.steps")} inputMode="numeric" numeric value={values.steps} onChange={set("steps")} error={error("steps")} />
-          <Field label={t("nutrition.wellness.sleep")} inputMode="text" numeric value={values.sleep} onChange={set("sleep")} error={error("sleep")} />
+          <Field id="sen" label={t("nutrition.wellness.sleep")} inputMode="text" numeric value={values.sleep} onChange={set("sleep")} error={error("sleep")} />
           <Field label={t("nutrition.wellness.rhr")} inputMode="numeric" numeric value={values.rhr} onChange={set("rhr")} error={error("rhr")} />
           <Field label={t("nutrition.wellness.hrv")} inputMode="decimal" numeric value={values.hrv} onChange={set("hrv")} error={error("hrv")} />
           <Field label={t("nutrition.wellness.readiness")} inputMode="numeric" numeric enterKeyHint="done" value={values.readiness} onChange={set("readiness")} error={error("readiness")} />
@@ -195,6 +199,6 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
       </section>
 
       <p className="text-sm text-muted">{t("nutrition.wellness.note")}</p>
-    </Card>
+    </div>
   );
 }
