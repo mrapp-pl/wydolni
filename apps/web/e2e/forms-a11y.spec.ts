@@ -116,8 +116,10 @@ for (const v of variants) {
   test.describe(`formularze i klawiatura (${v.name})`, () => {
     test.use({ viewport: v.viewport });
 
-    test("strony z sitemap: nazwy pól i przycisków, unikalne id, cele dotykowe", async ({ page, request }) => {
+    test("strony z sitemap: nazwy pól i przycisków, unikalne id, cele dotykowe", async ({ context, request }) => {
       test.setTimeout(150_000);
+      // Only reads the markup of several hundred pages, so a plain page: no wait for the handlers on each of them.
+      const page = await context.newPage();
       const problems: string[] = [];
       for (const path of await sitemapPaths(request)) {
         await page.goto(path, { waitUntil: "load" });
