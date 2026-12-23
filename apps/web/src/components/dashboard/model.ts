@@ -31,6 +31,8 @@ import { getStore } from "@/lib/data";
 import type { DayData, DayModel } from "@/components/nutrition/model";
 import type { IconName } from "@/components/ui/Icon";
 
+import { LAST_HARD_SESSION_DAYS, lastHardSession, type LastHardSession } from "@wydolni/core/last-hard-session";
+
 export interface DashboardData {
   userType: UserType;
   goals: GoalsData;
@@ -53,6 +55,8 @@ export interface DashboardData {
   activeDates: string[];
   /** run time per day over the last 26 weeks (input for the readiness load signal) */
   loadDays: { date: string; durationS: number }[];
+  /** the latest long or hard session of the last 4 days (readiness card line); absent when there was none */
+  lastHard?: LastHardSession | null;
   /** czy jest jakikolwiek plan od dziś na 4 tygodnie (bez niego pulpit proponuje pierwszy plan) */
   hasUpcomingPlan: boolean;
   /** days with a logged meal in the last 30 days, today included (food habit, "is this a new account"); null = could not be read */
@@ -66,7 +70,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
   const r = repos();
   const week = weekDates(today);
   const lastStart = addDays(week[0]!, -7);
-  const [goals, athlete, days, executed, lastDays, history, upcoming, meals, trained] = await Promise.all([
+  const [goals, athlete, days, executed, lastDays, history, upcoming, meals, trained, sessions] = await Promise.all([
     loadGoals(today),
     loadAthlete(today),
     r.plan.listRange(week[0]!, week[6]!),
@@ -76,6 +80,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     r.plan.listRange(today, addDays(today, 27)),
     createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today).catch(() => null),
     trainedDates(getStore(), week[0]!, week[6]!),
+    r.plan.recentSessions(addDays(today, -LAST_HARD_SESSION_DAYS - 1)).catch(() => []),
   ]);
   const lastExecuted = history.filter((e) => e.date >= lastStart);
   const weekBeforeKm = history.filter((e) => e.date >= addDays(lastStart, -7) && e.date < lastStart).reduce((s, e) => s + e.distanceKm, 0);
@@ -91,6 +96,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     weekBeforeKm,
     activeDates: [...history, ...executed].map((e) => e.date),
     loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
+    lastHard: lastHardSession(sessions, new Date()),
     hasUpcomingPlan: upcoming.length > 0,
     upcomingDays: upcoming,
     mealDays: meals && [...new Set(meals.map((m) => m.day))],

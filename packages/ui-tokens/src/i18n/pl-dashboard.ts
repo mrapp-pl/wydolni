@@ -326,6 +326,11 @@ export const plDashboard = {
       rest: "Wiele sygnałów odbiega od Twojej normy — rozważ dziś odpoczynek albo bardzo lekki ruch.",
     },
     lowConfidence: "Mało danych do porównania z Twoją normą — traktuj to jako luźną wskazówkę.",
+    lastHard: {
+      today: "Ostatni mocny trening: dziś, {hours} h temu ({minutes} min)",
+      yesterday: "Ostatni mocny trening: wczoraj, {hours} h temu ({minutes} min)",
+      weekday: "Ostatni mocny trening: {weekday}, {hours} h temu ({minutes} min)",
+    },
     hrvTrend: {
       within: "HRV (śr. 7 dni): {mean} ms — w Twoim zwykłym zakresie ({low}–{high} ms)",
       above: "HRV (śr. 7 dni): {mean} ms — powyżej Twojego zwykłego zakresu ({low}–{high} ms)",

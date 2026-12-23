@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { TrendDay } from "@wydolni/core/trends";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { todayAdvice, type TodaySession } from "@wydolni/core/today-focus";
-import { ReadinessCard } from "./ReadinessCard";
+import { ReadinessCard, lastHardLine } from "./ReadinessCard";
 import { readinessView } from "./readiness-model";
 
 function card(days: readonly TrendDay[], over: { session?: TodaySession; longRun?: boolean; fromCoach?: boolean; easierPlanProposed?: boolean } = {}) {
@@ -117,5 +117,14 @@ describe("ReadinessCard — HRV 7-day trend line (#2109)", () => {
   it("no line without enough history", () => {
     const html = card(rows.slice(-10));
     expect(html).not.toContain("śr. 7 dni");
+  });
+});
+
+describe("lastHardLine", () => {
+  it("says today, yesterday or the weekday with hours and minutes", () => {
+    const base = { hoursAgo: 36, endDay: "2026-12-08", durationMin: 60, weekday: 2 };
+    expect(lastHardLine({ ...base, daysAgo: 0 })).toBe("Ostatni mocny trening: dziś, 36 h temu (60 min)");
+    expect(lastHardLine({ ...base, daysAgo: 1 })).toBe("Ostatni mocny trening: wczoraj, 36 h temu (60 min)");
+    expect(lastHardLine({ ...base, daysAgo: 2 })).toBe("Ostatni mocny trening: wtorek, 36 h temu (60 min)");
   });
 });

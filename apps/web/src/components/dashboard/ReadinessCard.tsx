@@ -1,5 +1,6 @@
 "use client";
 
+import type { LastHardSession } from "@wydolni/core/last-hard-session";
 import type { HrvTrend } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TodayAdvice } from "@wydolni/core/today-focus";
@@ -20,12 +21,20 @@ export function hrvTrendLine(trend: HrvTrend): string {
   return t(`dashboard.readiness.hrvTrend.${trend.state === "above" ? "above" : "within"}`, params);
 }
 
+/** One muted line: how long ago the last long or hard session ended (hours and day from core). */
+export function lastHardLine(s: LastHardSession): string {
+  const params = { hours: s.hoursAgo, minutes: s.durationMin };
+  if (s.daysAgo === 0) return t("dashboard.readiness.lastHard.today", params);
+  if (s.daysAgo === 1) return t("dashboard.readiness.lastHard.yesterday", params);
+  return t("dashboard.readiness.lastHard.weekday", { ...params, weekday: t(`plan.weekday.d${s.weekday}` as MessageKey) });
+}
+
 /**
  * Today's readiness in one sentence (`advice` comes from core `todayAdvice`, so it fits the session above it); where it
  * comes from is folded. Health data: rendered only on the private panel and only when the caller has checked the health
  * consent. The verdict is always spelled out in words.
  */
-export function ReadinessCard({ days, today, recentLoad, advice }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null; advice: Pick<TodayAdvice, "sentence" | "tellCoach"> }) {
+export function ReadinessCard({ days, today, recentLoad, advice, lastHard }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null; lastHard?: LastHardSession | null; advice: Pick<TodayAdvice, "sentence" | "tellCoach"> }) {
   const view = readinessView(days, today, recentLoad);
   if (view.kind === "none" || !advice.sentence) {
     return (
@@ -51,6 +60,11 @@ export function ReadinessCard({ days, today, recentLoad, advice }: { days: reado
         {t(`dashboard.readiness.advice.${verdict}.${context}` as MessageKey)}
         {advice.tellCoach ? ` ${t("dashboard.readiness.tellCoach")}` : ""}
       </p>
+      {lastHard ? (
+        <p className="text-sm text-muted" data-testid="readiness-last-hard">
+          {lastHardLine(lastHard)}
+        </p>
+      ) : null}
       {view.confidence === "low" ? <p className="text-sm text-muted">{t("dashboard.readiness.lowConfidence")}</p> : null}
       <details className="text-sm text-ink">
         <summary className="min-h-11 cursor-pointer py-3 font-medium">{t("dashboard.readiness.details")}</summary>
