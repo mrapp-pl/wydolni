@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { minimumSession } from "@wydolni/core/plan-adapt";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
 import { dayHrLimit, estimateDayDurationS, formatKm, parseWorkKm } from "@wydolni/core/plan-week";
 import { approxDuration } from "@wydolni/core/time";
 import { WATER, waterProgress } from "@wydolni/core/water";
@@ -14,7 +15,7 @@ import type { Athlete } from "@/components/plan/data";
 import { repos } from "@/components/plan/data";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { useApplyChanges } from "@/components/plan/useApplyChanges";
-import { unitPaceText } from "@/components/plan/format";
+import { dayPaceText } from "@/components/plan/format";
 import { WorkoutExport } from "@/components/plan/WorkoutExport";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
 import { Badge, SectionTitle } from "@/components/plan/ui";
@@ -71,9 +72,9 @@ function Workout({
   const km = planDayKm(row);
   const head = planDayHeadline(row, raceName);
   const t10k = athlete.zones.t10k;
-  const paces = race ? null : unitPaceText(code, t10k);
-  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
-  const duration = approxDurationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code)));
+  const paces = race ? null : dayPaceText(row.intensity, code, t10k);
+  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones, row.intensity);
+  const duration = approxDurationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code, parsePlanPaces(row.intensity))));
   const done = row.status === "done" || row.status === "changed";
   const minimumChange = minimumSession(toAdaptDay(row));
   const saving = useApplyChanges(onChanged);
@@ -159,7 +160,7 @@ export function TomorrowLine({ preview, athlete, raceName }: { preview: Tomorrow
           what: preview.sessions
             .map((row) => {
               const what = planDayLine(row, raceName(row.race_id));
-              const pace = isRaceDay(row) ? null : unitPaceText(catalogCodeFromId(row.catalog_unit_id), athlete.zones.t10k);
+              const pace = isRaceDay(row) ? null : dayPaceText(row.intensity, catalogCodeFromId(row.catalog_unit_id), athlete.zones.t10k);
               return pace ? t("plan.today.tomorrowPace", { what, pace }) : what;
             })
             .join(" + "),

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, daysBetween, isoWeekday } from "./calendar";
 import type { BlockRace } from "./generator";
 import { type LevelPlan, type LevelPlanInput, type RunningDays, buildPattern, generateLevelPlan, levelPhases, weeksToRace } from "./level-plan";
-import { LEVEL_DISTANCE_KM, LEVEL_TABLE, type LevelKind, THIRD_HARD_DAY, runnerLevel } from "./plan-levels";
+import { LEVEL_DISTANCE_KM, LEVEL_TABLE, type LevelKind, THIRD_HARD_DAY, raceTimeFor, runnerLevel } from "./plan-levels";
 import { formatPlanPaces } from "./plan-paces";
 import { planWeekViolations, type StoredPlanDay } from "./plan-week";
 import { SPECIFIC_PHASE_INTENSITY_SHARE, WEEK_RULES } from "./rules";
@@ -152,6 +152,16 @@ describe("the runner's own numbers win over the table", () => {
     expect(five.reason.code).toBe("limitedByDays");
     expect(six.reason).toEqual({ code: "reachesLevel", fromKm: 50, peakKm: 70 });
   });
+});
+
+describe("raceTimeFor", () => {
+  it.each([
+    { km: 21.0975, typed: 5400, want: 5400 },
+    { km: 21.0975, typed: 105, want: 6300 }, // "1:45"
+    { km: 5, typed: 1200, want: 1200 },
+    { km: 10, typed: 300, want: null }, // "5:00" for 10 km
+    { km: 10, typed: null, want: null },
+  ])("$km km, $typed s → $want", ({ km, typed, want }) => expect(raceTimeFor(km, typed)).toBe(want));
 });
 
 describe("the table", () => {

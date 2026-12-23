@@ -93,3 +93,16 @@ export function runnerLevel(kind: LevelKind, seconds: number): RunnerLevel {
 export function allowsThirdHardDay(level: RunnerLevel, runningDays: number): boolean {
   return runningDays >= THIRD_HARD_DAY.minRunningDays && level.seconds <= THIRD_HARD_DAY.maxSeconds[level.kind];
 }
+
+/** Pace range (s/km) of a believable race time, from a very fast to a walking one. */
+const RACE_PACE_RANGE = { fast: 140, slow: 720 };
+
+/**
+ * Race time typed by a runner, checked against the distance; null when it cannot be right.
+ * "1:45" read as 1 min 45 s is taken as 1 h 45 min when only that fits the distance.
+ */
+export function raceTimeFor(distanceKm: number, seconds: number | null): number | null {
+  if (seconds === null || !(distanceKm > 0)) return null;
+  const fits = (s: number) => s / distanceKm >= RACE_PACE_RANGE.fast && s / distanceKm <= RACE_PACE_RANGE.slow;
+  return [seconds, seconds * 60].find(fits) ?? null;
+}

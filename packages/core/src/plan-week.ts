@@ -63,7 +63,8 @@ export function unitMainZone(unitCode: string | null | undefined): PaceZone | nu
 }
 
 /** Limit tętna dnia: górna granica strefy głównej (null, gdy strefa bez górnej granicy lub brak stref). Długi bieg z odcinkami w tempie nie ma jednego limitu. */
-export function dayHrLimit(unitCode: string | null | undefined, zones: HrZone[] | null | undefined): number | null {
+export function dayHrLimit(unitCode: string | null | undefined, zones: HrZone[] | null | undefined, intensity?: string | null): number | null {
+  if (isFittedDay(intensity) && getUnit(unitCode ?? "")?.insert) return null;
   const zone = unitMainZone(unitCode);
   if (!zone || zone === "R" || !zones) return null;
   return zones.find((z) => z.code === zone)?.max ?? null;
