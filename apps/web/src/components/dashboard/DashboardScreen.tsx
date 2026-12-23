@@ -16,7 +16,7 @@ import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
-import { useConsents } from "@/components/legal/useConsents";
+import { ConsentsProvider, useConsents } from "@/components/legal/useConsents";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
 import { AdherenceCard, BreakReturnCard } from "@/components/plan/AdaptPanel";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
@@ -156,7 +156,8 @@ export function DashboardScreen() {
   const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const strengthLoad = useStrengthLoad(28);
   const strength = useStrengthToday();
-  const { states } = useConsents();
+  const consents = useConsents();
+  const { states } = consents;
   const hour = useWarsawHour();
   const modules = useModules();
   const hiddenTiles = useHiddenTiles();
@@ -350,7 +351,7 @@ export function DashboardScreen() {
   const hasSide = showRun || goals.habits.length > 0 || (moodInUse && canLogMood);
 
   return (
-    <>
+    <ConsentsProvider value={consents}>
       {header}
 
       <div className={hasSide ? "grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "grid gap-4"}>
@@ -405,6 +406,6 @@ export function DashboardScreen() {
       </Disclosure>
 
       <UpdatedLine updatedAt={loadedAt} onRefresh={reload} />
-    </>
+    </ConsentsProvider>
   );
 }

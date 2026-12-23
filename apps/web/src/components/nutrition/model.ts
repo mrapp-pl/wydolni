@@ -2,7 +2,7 @@
 
 // Wczytanie dnia żywienia z magazynu lokalnego i wyliczenia przez @wydolni/core (bez liczenia w komponentach).
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DayQuality } from "@wydolni/core/meal-score";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import type { PersonalPortion } from "@wydolni/core/personal-portions";
@@ -89,31 +89,38 @@ export function useRepos() {
 
 export type Repos = ReturnType<typeof nutritionReposFor>;
 
+/** The part of the day that needs no health consent (food log, plan, workouts), so it can be read before the consents are known. */
+function loadDayLog(repos: Repos, day: string) {
+  return Promise.all([
+    repos.nutrition.mealsForDay(day),
+    repos.nutrition.ownFoods(),
+    repos.nutrition.ownRecipes(),
+    repos.nutrition.ownTemplates(),
+    repos.nutrition.favoriteFoodIds(),
+    repos.nutrition.recentFoods(),
+    repos.nutrition.lastMeals(day),
+    repos.nutrition.usualPortions(),
+    repos.nutrition.waterFor(day),
+    repos.nutrition.getSettings(),
+    repos.nutrition.profileBody(),
+    repos.nutrition.getDay(day),
+    repos.nutrition.planDaysFor(day),
+    repos.nutrition.activitiesFor(day),
+    repos.nutrition.weekFor(day),
+    repos.nutrition.waterBetween(addDays(day, -6), day),
+    repos.nutrition.activitiesBetween(addDays(day, -6), day),
+  ]);
+}
+
 /** `health` — zgoda na Dane o zdrowiu; bez niej waga i regeneracja nie są czytane (cel z „Danych do wyliczeń”). */
-export async function loadDayData(repos: Repos, day: string, health: boolean, strengthOn: boolean): Promise<DayData> {
-  const [meals, foods, recipes, templates, favorites, recent, lastMeals, portions, waterMl, settings, profile, nutritionDay, planDays, activities, wellness, goal, week, waterRows, stripActivities] =
+export async function loadDayData(repos: Repos, day: string, health: boolean, strengthOn: boolean, log = loadDayLog(repos, day)): Promise<DayData> {
+  const [[meals, foods, recipes, templates, favorites, recent, lastMeals, portions, waterMl, settings, profile, nutritionDay, planDays, activities, week, waterRows, stripActivities], wellness, goal] =
     await Promise.all([
-      repos.nutrition.mealsForDay(day),
-      repos.nutrition.ownFoods(),
-      repos.nutrition.ownRecipes(),
-      repos.nutrition.ownTemplates(),
-      repos.nutrition.favoriteFoodIds(),
-      repos.nutrition.recentFoods(),
-      repos.nutrition.lastMeals(day),
-      repos.nutrition.usualPortions(),
-      repos.nutrition.waterFor(day),
-      repos.nutrition.getSettings(),
-      repos.nutrition.profileBody(),
-      repos.nutrition.getDay(day),
-      repos.nutrition.planDaysFor(day),
-      repos.nutrition.activitiesFor(day),
+      log,
       // 28 dni bazowej linii + 7 dni trendu
       health ? repos.wellness.range(addDays(day, -35), day) : Promise.resolve([]),
       // Cel wagowy to Dane o zdrowiu: bez zgody zdrowotnej cel dnia liczy się z ręcznego deficytu.
       health ? activeGoalEnergy(repos.store, localDay()) : Promise.resolve(null),
-      repos.nutrition.weekFor(day),
-      repos.nutrition.waterBetween(addDays(day, -6), day),
-      repos.nutrition.activitiesBetween(addDays(day, -6), day),
     ]);
   const goalKcalChange = goalChangeOn(goal, day);
   const goalFrom = goal?.from ?? null;
@@ -154,10 +161,22 @@ export function useDayData(repos: Repos, day: string | null, health: boolean | n
   const [state, setState] = useState<{ data: DayData | null; version: number; failed: boolean }>({ data: null, version: 0, failed: false });
   const { version } = state;
 
+  // Reads started while the consents were still loading; used once, by the load that follows for the same day.
+  const early = useRef<{ repos: Repos; day: string; version: number; log: ReturnType<typeof loadDayLog> } | null>(null);
+
   useEffect(() => {
-    if (!day || health === null) return;
+    if (!day) return;
+    if (health === null) {
+      const log = loadDayLog(repos, day);
+      log.catch(() => undefined); // a failure is reported by the load that uses these reads
+      early.current = { repos, day, version, log };
+      return;
+    }
+    const ready = early.current;
+    early.current = null;
+    const log = ready && ready.repos === repos && ready.day === day && ready.version === version ? ready.log : undefined;
     let cancelled = false;
-    void loadDayData(repos, day, health, strengthOn).then(
+    void loadDayData(repos, day, health, strengthOn, log).then(
       (data) => {
         if (!cancelled) setState((s) => ({ ...s, data, failed: false }));
       },

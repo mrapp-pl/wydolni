@@ -7,7 +7,7 @@ import { withoutPending } from "@wydolni/core/pending-delete";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { ConsentGate } from "@/components/legal/ConsentGate";
-import { useConsents } from "@/components/legal/useConsents";
+import { ConsentsProvider, useConsents } from "@/components/legal/useConsents";
 import { Loading } from "@/components/plan/ui";
 import { FoldCard } from "@/components/ui/FoldCard";
 import { Icon } from "@/components/ui/Icon";
@@ -71,7 +71,8 @@ function NutritionDay() {
   const focusMeal = wantsMealFocus(params.get("focus"));
   const day = fromLink && isDay(fromLink) ? fromLink : today;
   const repos = useRepos();
-  const { states } = useConsents();
+  const consents = useConsents();
+  const { states } = consents;
   const { data, reload, error } = useDayData(repos, day, states ? states.health_data.granted : null, useStrengthOn());
   // A request to add a meal belongs to the day it was made on.
   const [addRequest, setAddRequest] = useState<{ day: string; n: number } | null>(null);
@@ -116,6 +117,7 @@ function NutritionDay() {
   const lastRemoved = lastRemovedId ? data.meals.find((m) => m.id === lastRemovedId) : undefined;
 
   return (
+    <ConsentsProvider value={consents}>
     <PanelPage title={t("panel.nutrition.title")} action={<DateNav day={day} today={today} onChange={pickDay} />} backToMore>
       {/* The chips jump to cards that sit behind the consents, so they only show once both are granted. */}
       {states?.nutrition_data.granted && states.health_data.granted ? (
@@ -193,5 +195,6 @@ function NutritionDay() {
         <StorageNote />
       </footer>
     </PanelPage>
+    </ConsentsProvider>
   );
 }

@@ -11,7 +11,7 @@ const TODAY = "2026-12-08";
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams() }));
 vi.mock("./ui", () => ({ useToday: () => TODAY }));
 vi.mock("./model", () => ({ useRepos: () => ({}) }));
-vi.mock("@/components/legal/useConsents", () => ({ useConsents: () => ({ states: { health_data: { granted: false } } }) }));
+vi.mock("@/components/legal/useConsents", () => ({ ConsentsProvider: ({ children }: { children: React.ReactNode }) => children, useConsents: () => ({ states: { health_data: { granted: false } } }) }));
 vi.mock("@/components/legal/ConsentGate", () => ({ ConsentGate: ({ children }: { children: React.ReactNode }) => <>{children}</> }));
 vi.mock("@/components/panel/PanelPage", () => ({ PanelPage: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
 vi.mock("./CatchUpStrip", () => ({ CatchUpStrip: () => null }));
