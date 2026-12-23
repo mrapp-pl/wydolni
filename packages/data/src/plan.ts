@@ -236,6 +236,33 @@ export const RUN_LINK_MARGIN_DAYS = 7;
 
 export const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
 
+/**
+ * The day on which the athlete's own plan has this race, when it is still to come; null = the plan has no such day.
+ * It differs from the date of the race after the race was moved, until the plan is built again.
+ */
+export function plannedRaceDay(rows: readonly PlanDayRow[], raceId: string): string | null {
+  const days = rows.filter((d) => d.race_id === raceId && d.status === "planned" && !isFromCoach(d)).map((d) => d.day);
+  return days.sort().at(-1) ?? null;
+}
+
+/**
+ * Days that an older plan for this race leaves after the end of a new one: the race was moved to an earlier date. Only the
+ * days up to its old race day, and only those after any other race still planned there (they lead to that race, so they
+ * stay). When the athlete's own plan goes on after the old race day, the days before it belong to that longer plan, so only
+ * the old race day itself is left over. null = nothing is.
+ */
+export function leftoverRaceDays(rows: readonly PlanDayRow[], raceId: string, planEnd: string): { from: string; to: string } | null {
+  const to = plannedRaceDay(rows, raceId);
+  if (to === null || to <= planEnd) return null;
+  if (rows.some((d) => d.day > to && d.status === "planned" && !isFromCoach(d))) return { from: to, to };
+  const other = rows
+    .filter((d) => d.race_id !== null && d.race_id !== raceId && d.status === "planned" && d.day > planEnd && d.day < to)
+    .map((d) => d.day)
+    .sort()
+    .at(-1);
+  return { from: addDays(other ?? planEnd, 1), to };
+}
+
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const days = localCollection<PlanDayRow>(store, "plan_days", options);
   // Tylko odczyt: kolekcję zapisuje moduł dziennika (ten sam magazyn i prefiks).
