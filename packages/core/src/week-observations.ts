@@ -626,6 +626,12 @@ export interface TrendsObservationsInput {
 const hasValue = (d: TrendDay) =>
   [d.weightKg, d.intakeKcal, d.steps, d.sleepHours, d.rhr, d.hrv, d.mood, d.energy].some((v) => typeof v === "number" && Number.isFinite(v));
 
+/** Days of the 7 ending `today` with any entry (metric or run); below `minLoggedDays` there are no observations. */
+export function trendsLoggedDays(input: { days: readonly TrendDay[]; runs: readonly { date: string }[]; today: string }): number {
+  const week = new Set(dayRange(input.today, 7));
+  return new Set([...input.days.filter((d) => hasValue(d)).map((d) => d.day), ...input.runs.map((r) => r.date)].filter((d) => week.has(d))).size;
+}
+
 /**
  * Observations for the phone Trends screen: the last 7 days against the 7 before them, from runs, load and weight
  * (kcal needs a target the trends data does not carry, so nutrition is left out). Up to 3, thin data -> empty.
@@ -635,7 +641,6 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
   const prev = new Set(dayRange(addDays(input.today, -7), 7));
   const km = (set: Set<string>) => input.runs.filter((r) => set.has(r.date)).reduce((s, r) => s + r.distanceKm, 0);
   const runDays = new Set(input.runs.filter((r) => week.has(r.date)).map((r) => r.date));
-  const logged = new Set([...input.days.filter((d) => week.has(d.day) && hasValue(d)).map((d) => d.day), ...runDays]);
   const prevKm = km(prev);
   const series = loadSeries(
     input.runs.map((r) => ({ date: r.date, durationS: r.durationS, rpe: null, sport: "run" })),
@@ -647,7 +652,7 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
       .filter((r) => set.has(r.date))
       .reduce((s, r) => s + sessionLoad({ date: r.date, durationS: r.durationS, rpe: null, sport: "run" }).load, 0);
   return weekObservations({
-    loggedDays: logged.size,
+    loggedDays: trendsLoggedDays(input),
     volume: { km: km(week), prevKm: prevKm > 0 ? prevKm : null },
     loadChange: loadChangeVsPrev(load(week), load(prev)),
     sleepChange: sleepChangeVsPrev(input.days, input.today),
