@@ -106,7 +106,7 @@ describe("rounded fields", () => {
   });
 
   it("meal: a quarter of a portion stays a quarter when only the time changes", async () => {
-    const updateMeal = vi.fn(async (_id: string, _patch: { servings?: number; kcal?: number }) => undefined);
+    const updateMeal = vi.fn<(id: string, patch: { servings?: number }) => Promise<void>>(async () => undefined);
     const meal = { id: "m1", day, meal_type: "breakfast", name: "Owsianka", food_id: "f1", recipe_id: null, amount_unit: "serving", servings: 0.25, grams: 50, kcal: 183, eaten_at: null } as unknown as Meal;
     const host = await mount(<MealEditForm meal={meal} data={data} repos={repos({ updateMeal })} onDone={vi.fn()} />);
     await type(input(host, t("nutrition.add.mealTime")), "08:15");
