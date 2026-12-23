@@ -153,11 +153,18 @@ function greetingFor(hour: number | null): string {
  * tylko po zgodzie. O tym, które zdanie i która akcja wygrywa, decyduje core (`today-focus`), nie ten ekran.
  */
 export function DashboardScreen() {
+  return (
+    <ConsentsProvider value={useConsents()}>
+      <Today />
+    </ConsentsProvider>
+  );
+}
+
+function Today() {
   const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const strengthLoad = useStrengthLoad(28);
   const strength = useStrengthToday();
-  const consents = useConsents();
-  const { states } = consents;
+  const { states } = useConsents();
   const hour = useWarsawHour();
   const modules = useModules();
   const hiddenTiles = useHiddenTiles();
@@ -351,7 +358,7 @@ export function DashboardScreen() {
   const hasSide = showRun || goals.habits.length > 0 || (moodInUse && canLogMood);
 
   return (
-    <ConsentsProvider value={consents}>
+    <>
       {header}
 
       <div className={hasSide ? "grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "grid gap-4"}>
@@ -406,6 +413,6 @@ export function DashboardScreen() {
       </Disclosure>
 
       <UpdatedLine updatedAt={loadedAt} onRefresh={reload} />
-    </ConsentsProvider>
+    </>
   );
 }
