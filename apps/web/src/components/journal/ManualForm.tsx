@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { parseDecimal, parseManualDuration, parseWholeNumber } from "@wydolni/core/activity-format";
 import { todayLocal } from "@wydolni/core/calendar";
 import { isFormDirty } from "@wydolni/core/form-dirty";
-import { warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
+import { isRunLike, startIsLater, warsawDateTimeToIso, warsawLocalDate, warsawLocalTime, type ActivitySport } from "@wydolni/core/activity-model";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
 import type { PlanLinks } from "@wydolni/data/plan-link";
 import { suggestShoeId } from "@wydolni/data/shoes";
@@ -56,7 +56,11 @@ export function ManualForm({ repo, links, onSaved, onCancel }: { repo: Activitie
   const { shoes, history } = useJournalShoes(repo);
   // Para podpowiadana wg sportu i jednostki, dopóki biegacz sam jej nie wybierze.
   const [pickedShoe, setPickedShoe] = useState<{ id: string | null } | null>(null);
-  const shoeId = pickedShoe
+  // Catalogue units and shoes belong to runs, walks and hikes; a ride must not add its kilometres to a pair of shoes.
+  const onFoot = isRunLike(values.sport);
+  const shoeId = !onFoot
+    ? null
+    : pickedShoe
     ? pickedShoe.id
     : shoes
       ? suggestShoeId(shoes, history, { sport: values.sport, catalog_unit_code: values.unit || null })
@@ -114,7 +118,7 @@ export function ManualForm({ repo, links, onSaved, onCancel }: { repo: Activitie
         avg_hr: hr ?? null,
         rpe: rpe ?? null,
         notes: values.notes.trim() || null,
-        catalog_unit_code: values.unit || null,
+        catalog_unit_code: onFoot ? values.unit || null : null,
         shoe_id: shoeId,
       });
       // The workout is saved; a plan that could not be read or written is no reason to ask for the entry again.
@@ -137,7 +141,7 @@ export function ManualForm({ repo, links, onSaved, onCancel }: { repo: Activitie
         </h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label={t("journal.manual.date")} type="date" value={values.date} onChange={set("date")} error={errors.date} numeric />
-          <Field label={t("journal.manual.time")} type="time" value={values.time} onChange={set("time")} error={errors.time} numeric />
+          <Field label={t("journal.manual.time")} type="time" value={values.time} onChange={set("time")} error={errors.time} hint={startIsLater(values.date, values.time) ? t("journal.manual.futureTime") : undefined} numeric />
           <SelectField label={t("journal.manual.sport")} value={values.sport} onChange={set("sport")}>
             {SPORTS.map((s) => (
               <option key={s} value={s}>
@@ -185,10 +189,12 @@ export function ManualForm({ repo, links, onSaved, onCancel }: { repo: Activitie
                 onChange={(v) => setValues((s) => ({ ...s, rpe: v === null ? "" : String(v) }))}
               />
             </div>
-            <SelectField label={t("journal.manual.unitLabel")} value={values.unit} onChange={set("unit")} className="sm:col-span-2">
-              <CatalogUnitOptions />
-            </SelectField>
-            {shoes ? (
+            {onFoot ? (
+              <SelectField label={t("journal.manual.unitLabel")} value={values.unit} onChange={set("unit")} className="sm:col-span-2">
+                <CatalogUnitOptions />
+              </SelectField>
+            ) : null}
+            {shoes && onFoot ? (
               <ShoeSelect shoes={shoes} value={shoeId} onChange={(id) => setPickedShoe({ id })} hint className="sm:col-span-2" />
             ) : null}
             <TextAreaField label={t("journal.manual.notes")} value={values.notes} onChange={set("notes")} className="sm:col-span-2" maxLength={2000} />
