@@ -9,7 +9,7 @@ const read = (rel: string) => readFileSync(join(__dirname, "../../..", rel), "ut
 describe.each([
   ["web", "apps/web/src/components/goals/TrendsScreen.tsx"],
   ["phone", "apps/mobile/src/app/trendy.tsx"],
-])("%s Trends", (_name, file) => {
+])("%s Trends", (name, file) => {
   it("filters notes, deltas and cards by the saved modules through core", () => {
     const src = read(file);
     expect(src).toContain('from "@wydolni/core/trends-modules"');
@@ -17,9 +17,15 @@ describe.each([
     expect(src).toMatch(/patternsForModules\(patternsCard\(/);
     expect(src).toMatch(/deltasForModules\(trendsWeekDeltas\(/);
     expect(src).toMatch(/deltasForModules\(monthDeltas\(/);
-    for (const card of ["runnerForm", "volumeVsUsual", "monthRecords", "weekLoadIntake", "intakeWeight", "energyExpenditure", "kcalChart"]) {
+    for (const card of ["runnerForm", "monthRecords", "weekLoadIntake", "intakeWeight", "energyExpenditure", "kcalChart"]) {
       expect(src, card).toContain(`show("${card}")`);
     }
+  });
+
+  it("the running volume card, still on the phone only (#2312), is behind its module", () => {
+    const src = read(file);
+    if (name === "phone") expect(src).toContain('show("volumeVsUsual")');
+    else expect(src).not.toContain("volumeVsUsual");
   });
 
   it("takes the note text from observationTextKey: the plain rule key would drop the wording for left-out races (#2186)", () => {
