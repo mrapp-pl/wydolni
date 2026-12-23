@@ -45,6 +45,7 @@ export interface Collection<T extends BaseRow> {
   /**
    * Rows whose day in `field` (`YYYY-MM-DD`) lies in [from, to], both ends included, sorted like `list`. On an account only
    * these rows are fetched, so a screen that shows a week or a month never downloads the whole history.
+   * "0000-01-01" and "9999-12-31" mean "no limit": they are never sent to the database, which has no year 0.
    */
   listBetween(field: FilterField<T>, from: string, to: string, where?: (row: T) => boolean): Promise<T[]>;
   /** One text column of every row (e.g. which workouts have samples), without downloading the rows. No promised order. */

@@ -294,6 +294,34 @@ describe("supabaseCollection", () => {
     expect(read).toHaveBeenCalledTimes(2);
   });
 
+  it("an end that limits nothing is not sent: the database has no year 0 (imports and exports read everything this way)", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    for (const day of ["1998-05-01", "2026-11-02", "2031-01-01"]) fake.rows("wellness_days").push({ id: day, created_at: `${day}T06:00:00Z`, user_id: ME, day, weight_kg: 70 });
+    const store = withRemote(memoryStore(), supabaseRemote(fake.client));
+    expect((await createWellnessRepo(store).range("0000-01-01", "9999-12-31")).map((d) => d.day)).toEqual(["1998-05-01", "2026-11-02", "2031-01-01"]);
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 60_000, now: () => 0 });
+    const read = async (from: string, to: string) => (await days.listBetween("day", from, to)).map((d) => d.day);
+    expect(await read("0000-01-01", "2026-11-02")).toEqual(["1998-05-01", "2026-11-02"]);
+    expect(await read("2026-11-02", "9999-12-31")).toEqual(["2026-11-02", "2031-01-01"]);
+    // Both are inside the kept open ranges, so no third read; a range that reaches further is read again.
+    fake.reads.length = 0;
+    expect(await read("0000-01-01", "2020-01-01")).toEqual(["1998-05-01"]);
+    expect(await read("2027-01-01", "2032-01-01")).toEqual(["2031-01-01"]);
+    expect(fake.reads).toHaveLength(0);
+    expect(await read("0000-01-01", "9999-12-31")).toHaveLength(3);
+    expect(fake.reads).toHaveLength(1);
+  });
+
+  it("the test database refuses a day PostgreSQL refuses, in filters and in rows", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const query = (day: string) => fake.client.from("wellness_days").select("*").gte("day", day);
+    expect((await query("0000-01-01")).error).toMatchObject({ code: "22008" });
+    expect((await query("2026-02-30")).error).toMatchObject({ code: "22008" });
+    expect((await query("0001-01-01")).error).toBeNull();
+    const days = supabaseCollection<Note>(fake.client, "wellness_days");
+    await expect(days.insert({ user_id: LOCAL_USER_ID, day: "0000-01-01", weight_kg: 70 })).rejects.toMatchObject({ code: "22008" });
+  });
+
   it("bulk writes clear the kept day ranges too", async () => {
     const fake = fakeSupabase({ userId: ME });
     const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 60_000, now: () => 0 });
