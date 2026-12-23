@@ -230,7 +230,7 @@ export function DashboardScreen() {
   const executed = data.executed.find((e) => e.date === today);
   const executedToday = executed?.distanceKm ?? null;
   const runLogged = hasOpenRunLog(sessionRows, executed?.count ?? 0);
-  const raceName = (id: string | null) => goals.races.find((r) => r.race.id === id)?.race.name;
+  const raceName = (id: string | null) => goals.races.find((r) => r.id === id)?.name;
 
   // One verdict for the whole screen: run load plus logged strength sessions.
   const load = runLoadStatus(data.loadDays, today, strengthLoad);
