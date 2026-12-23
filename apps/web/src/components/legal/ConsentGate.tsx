@@ -7,7 +7,7 @@ import { Loading } from "@/components/plan/ui";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { legalPath } from "@/lib/legal-links";
-import { consentText, ConsentsProvider, useConsents } from "./useConsents";
+import { consentText, useConsents } from "./useConsents";
 import { Notice } from "@/components/ui/Notice";
 
 /** Moduły z Danymi o zdrowiu (zaproszenia, kafelki celów). */
@@ -26,8 +26,7 @@ export type GatePurpose = GatedPurpose | "ai_features";
  * modułu na ekranie albo krótkie zaproszenie na „Dziś”). Treść modułu i tak się nie pokaże.
  */
 export function ConsentGate({ purpose, fallback, children }: { purpose: GatePurpose; fallback?: ReactNode; children: ReactNode }) {
-  const consents = useConsents();
-  const { states, onAccount, grant } = consents;
+  const { states, onAccount, grant } = useConsents();
   const [checked, setChecked] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +34,7 @@ export function ConsentGate({ purpose, fallback, children }: { purpose: GatePurp
   const boxId = useId();
   const errorId = useId();
 
-  if (states?.[purpose].granted) return <ConsentsProvider value={consents}>{children}</ConsentsProvider>;
+  if (states?.[purpose].granted) return <>{children}</>;
   if (fallback !== undefined) return <>{states ? fallback : null}</>;
   if (!states) return <Loading text={t("common.loading")} />;
 
