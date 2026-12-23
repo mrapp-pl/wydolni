@@ -236,8 +236,32 @@ export const RUN_LINK_MARGIN_DAYS = 7;
 
 export const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
 
-/** Old plan days removed at the same time when a new block replaces them. */
-const REMOVE_AT_ONCE = 6;
+/**
+ * The day on which the athlete's own plan has this race, when it is still to come; null = the plan has no such day.
+ * It differs from the date of the race after the race was moved, until the plan is built again.
+ */
+export function plannedRaceDay(rows: readonly PlanDayRow[], raceId: string): string | null {
+  const days = rows.filter((d) => d.race_id === raceId && d.status === "planned" && !isFromCoach(d)).map((d) => d.day);
+  return days.sort().at(-1) ?? null;
+}
+
+/**
+ * Days that an older plan for this race leaves after the end of a new one: the race was moved to an earlier date. Only the
+ * days up to its old race day, and only those after any other race still planned there (they lead to that race, so they
+ * stay). When the athlete's own plan goes on after the old race day, the days before it belong to that longer plan, so only
+ * the old race day itself is left over. null = nothing is.
+ */
+export function leftoverRaceDays(rows: readonly PlanDayRow[], raceId: string, planEnd: string): { from: string; to: string } | null {
+  const to = plannedRaceDay(rows, raceId);
+  if (to === null || to <= planEnd) return null;
+  if (rows.some((d) => d.day > to && d.status === "planned" && !isFromCoach(d))) return { from: to, to };
+  const other = rows
+    .filter((d) => d.race_id !== null && d.race_id !== raceId && d.status === "planned" && d.day > planEnd && d.day < to)
+    .map((d) => d.day)
+    .sort()
+    .at(-1);
+  return { from: addDays(other ?? planEnd, 1), to };
+}
 
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const days = localCollection<PlanDayRow>(store, "plan_days", options);
@@ -246,6 +270,44 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
 
   async function listRange(from: string, to: string): Promise<PlanDayRow[]> {
     return (await days.listBetween("day", from, to, (d) => d.user_id === LOCAL_USER_ID)).sort(byDay);
+  }
+
+  let replacing: Promise<unknown> = Promise.resolve();
+
+  /** One save of a new block; see `replacePlanned`. */
+  async function replaceBlock(from: string, to: string, inputs: PlanDayInput[]) {
+    const existing = await listRange(from, to);
+    const own = existing.filter((d) => d.status === "planned" && !isFromCoach(d));
+    const coach = existing.filter((d) => d.status === "planned" && isFromCoach(d));
+    const kept = new Set(existing.filter((d) => d.status !== "planned").map((d) => d.day));
+    const yieldsToCoach = (day: string, race: boolean) => {
+      const there = coach.filter((d) => d.day === day);
+      return there.length > 0 && (!race || there.some((d) => d.race_id !== null));
+    };
+    // New days first, in one write, and only then the old ones go: a save cut off half-way (a closed tab, no network)
+    // never loses the plan. At worst some old days stay next to the new ones, and the next save removes them.
+    const fresh = inputs.filter((i) => i.day >= from && i.day <= to && !kept.has(i.day) && !yieldsToCoach(i.day, Boolean(i.raceId)));
+    await days.insertMany(fresh.map(newPlanDay));
+    const changedIds = await days.removeSeen(own);
+    const removed = own.length - changedIds.length;
+    const changed = new Set<string>();
+    for (const id of changedIds) {
+      const now = await days.get(id);
+      if (!now || now.day < from || now.day > to) continue;
+      coach.push(now);
+      changed.add(now.day);
+    }
+    let added = fresh.length;
+    if (changed.size > 0) {
+      // The coach changed a day while the plan was being saved: the new day gives way to it, as to any day of the coach.
+      const before = new Set(existing.map((d) => d.id));
+      for (const d of await listRange(from, to)) {
+        if (before.has(d.id) || !changed.has(d.day) || d.status !== "planned" || isFromCoach(d) || !yieldsToCoach(d.day, d.race_id !== null)) continue;
+        await days.remove(d.id, d);
+        added -= 1;
+      }
+    }
+    return { removed, added, coachKept: coach.length };
   }
 
   return {
@@ -299,45 +361,11 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
      * Dni od trenera (`isFromCoach`, także zmienione przez niego w trakcie zapisu) też zostają: `coachKept`.
      * Start z bloku wchodzi mimo treningu od trenera tego dnia — bez niego plan zgubiłby zawody.
      */
-    async replacePlanned(from: string, to: string, inputs: PlanDayInput[]): Promise<{ removed: number; added: number; coachKept: number }> {
-      const existing = await listRange(from, to);
-      const own = existing.filter((d) => d.status === "planned" && !isFromCoach(d));
-      const coach = existing.filter((d) => d.status === "planned" && isFromCoach(d));
-      const kept = new Set(existing.filter((d) => d.status !== "planned").map((d) => d.day));
-      const yieldsToCoach = (day: string, race: boolean) => {
-        const there = coach.filter((d) => d.day === day);
-        return there.length > 0 && (!race || there.some((d) => d.race_id !== null));
-      };
-      // New days first, in one write, and only then the old ones go: a save cut off half-way (a closed tab, no network)
-      // never loses the plan. At worst some old days stay next to the new ones, and the next save removes them.
-      const fresh = inputs.filter((i) => i.day >= from && i.day <= to && !kept.has(i.day) && !yieldsToCoach(i.day, Boolean(i.raceId)));
-      await days.insertMany(fresh.map(newPlanDay));
-      let removed = 0;
-      const changed = new Set<string>();
-      const removeOwn = async (d: PlanDayRow) => {
-        try {
-          await days.remove(d.id, d);
-          removed += 1;
-        } catch (error) {
-          if (!(error instanceof RowChangedError)) throw error;
-          const now = await days.get(d.id);
-          if (!now || now.day < from || now.day > to) return;
-          coach.push(now);
-          changed.add(now.day);
-        }
-      };
-      for (let i = 0; i < own.length; i += REMOVE_AT_ONCE) await Promise.all(own.slice(i, i + REMOVE_AT_ONCE).map(removeOwn));
-      let added = fresh.length;
-      if (changed.size > 0) {
-        // The coach changed a day while the plan was being saved: the new day gives way to it, as to any day of the coach.
-        const before = new Set(existing.map((d) => d.id));
-        for (const d of await listRange(from, to)) {
-          if (before.has(d.id) || !changed.has(d.day) || d.status !== "planned" || isFromCoach(d) || !yieldsToCoach(d.day, d.race_id !== null)) continue;
-          await days.remove(d.id, d);
-          added -= 1;
-        }
-      }
-      return { removed, added, coachKept: coach.length };
+    replacePlanned(from: string, to: string, inputs: PlanDayInput[]): Promise<{ removed: number; added: number; coachKept: number }> {
+      // One at a time: a second press waits and replaces what the first one saved, so no day is there twice.
+      const next = replacing.then(() => replaceBlock(from, to, inputs));
+      replacing = next.catch(() => undefined);
+      return next;
     },
 
     /** Biegi z dziennika w okresie, zsumowane po dniu (plan vs wykonanie). Brak dziennika = pusta lista. */

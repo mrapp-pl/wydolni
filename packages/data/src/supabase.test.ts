@@ -175,6 +175,19 @@ describe("supabaseCollection", () => {
     expect(fake.rows("wellness_days").some((r) => r.id === "x")).toBe(true);
   });
 
+  it("removeSeen removes only own rows that did not change since they were read, and names the others", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 1000 });
+    await days.insertMany(Array.from({ length: 250 }, (_, i) => ({ user_id: LOCAL_USER_ID, day: `day-${i}`, weight_kg: i })));
+    const seen = await days.list();
+    const changed = fake.rows("wellness_days").find((r) => r.day === "day-120")!;
+    Object.assign(changed, { weight_kg: 1, updated_at: "2027-01-01T00:00:00.000Z" });
+    fake.rows("wellness_days").push({ ...dayRow(1, OTHER), id: "x", updated_at: seen[0]!.updated_at });
+    expect(await days.removeSeen([...seen, { ...seen[0]!, id: "x" }])).toEqual([changed.id, "x"]);
+    expect((await days.list()).map((d) => d.day)).toEqual(["day-120"]);
+    expect(fake.rows("wellness_days").some((r) => r.id === "x")).toBe(true);
+  });
+
   it("reads started at the same time share one request (whole table and single row)", async () => {
     const fake = fakeSupabase({ userId: ME });
     fake.rows("wellness_days").push(dayRow(1));

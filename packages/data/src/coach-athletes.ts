@@ -106,6 +106,7 @@ function readOnly<T extends BaseRow>(table: string, inner: Collection<T>): Colle
     update: () => readOnlyError(table),
     remove: () => readOnlyError(table),
     removeIn: () => readOnlyError(table),
+    removeSeen: () => readOnlyError(table),
     clear: () => readOnlyError(table),
   };
 }
@@ -133,6 +134,7 @@ function linkedProfile<T extends BaseRow>(client: WydolniClient, athleteId: stri
     update: () => readOnlyError("profiles"),
     remove: () => readOnlyError("profiles"),
     removeIn: () => readOnlyError("profiles"),
+    removeSeen: () => readOnlyError("profiles"),
     clear: () => readOnlyError("profiles"),
   };
 }
