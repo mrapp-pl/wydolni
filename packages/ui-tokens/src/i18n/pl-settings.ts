@@ -126,7 +126,7 @@ export const plSettings = {
       // Jeden krok w wierszu ("\n"); ekran numeruje je sam.
       steps: {
         garmin:
-          "Na stronie konta Garmin wybierz „Export Your Data”. Link do archiwum przyjdzie mailem.\nTreningi: wczytaj w Dzienniku całe archiwum .zip albo pojedyncze pliki .fit.\nSen, tętno spoczynkowe i HRV: rozpakuj archiwum i wskaż pliki JSON w karcie „Import z Garmin”.",
+          "Na stronie konta Garmin wybierz „Export Your Data”. Link do archiwum przyjdzie mailem.\nTreningi: wczytaj w Dzienniku całe archiwum .zip albo pojedyncze pliki .fit.\nSen, tętno spoczynkowe, HRV i waga: wskaż to samo archiwum w karcie „Import z Garmin”.",
         strava:
           "W Stravie wejdź w Ustawienia → Moje konto → Pobierz lub usuń konto → Poproś o archiwum.\nGdy przyjdzie mail z linkiem, pobierz archiwum .zip. Nie musisz go rozpakowywać.\nWczytaj archiwum w Dzienniku. Powtórzone treningi pominiemy, a cały import da się cofnąć.",
         apple:
@@ -177,10 +177,12 @@ export const plSettings = {
     },
     garminImport: {
       title: "Import z Garmin: sen, tętno spoczynkowe, HRV",
-      lead: "Wybierz pliki JSON z eksportu konta Garmin (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json, …_userBioMetrics.json). Pliki są czytane w tej przeglądarce i nigdzie nie wysyłane. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
+      lead: "Wybierz całe archiwum .zip z eksportu konta Garmin albo same pliki JSON (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json, …_userBioMetrics.json). Pliki są czytane w tej przeglądarce i nigdzie nie wysyłane. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
       leadPhone: "Wybierz pliki JSON z eksportu konta Garmin zapisane w telefonie (np. …_sleepData.json, UDSFile_….json, …_healthStatusData.json, …_userBioMetrics.json). Pliki są czytane w telefonie i nigdzie nie wysyłane, a kopia robocza jest od razu usuwana. Najpierw zobaczysz podgląd — nic nie zapisze się bez Twojego potwierdzenia.",
       unreadable: "Nie udało się odczytać plików (to nie jest poprawny JSON): {names}.",
       choose: "Wybierz pliki",
+      reading: "Czytam pliki…",
+      readError: "Nie udało się odczytać tego pliku. Wybierz archiwum .zip z Garmina albo pliki JSON, które są w środku.",
       confirm: "Zapisz {days} dni",
       cancel: "Odrzuć podgląd",
       previewTitle: "Podgląd importu",
@@ -195,11 +197,10 @@ export const plSettings = {
       overwritesMore: " i kolejne",
       skippedTitle: "Pominięte wiersze: {count}",
       noData: "W wybranych plikach nie znaleźliśmy danych, które Wydolni zapisuje (np. sen, waga, tętno spoczynkowe, HRV).",
-      badFile: "Nie udało się odczytać pliku „{name}” — to nie jest poprawny plik JSON.",
       unrecognized: "Pominięto pliki, których nie rozpoznajemy: {names}.",
       saving: "Zapisuję…",
       saved: "Zapisano {days} dni. Zobaczysz je w Żywieniu, na ekranie Dziś i w Trendach.",
-      saveError: "Nie udało się zapisać danych w tym urządzeniu. Spróbuj ponownie.",
+      saveError: "Nie udało się zapisać danych. Spróbuj ponownie.",
       implausible: "Pominięte jako nietypowe wartości — {field}: {count}",
       field: { sleep_minutes: "sen", resting_hr: "tętno spoczynkowe", hrv_ms: "HRV", weight_kg: "waga", steps: "kroki", readiness: "gotowość", mood: "nastrój", energy: "energia" },
       reason: {

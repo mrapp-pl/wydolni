@@ -29,6 +29,28 @@ function parsed(startedAt: string): ParsedActivity {
 }
 
 describe("createActivitiesRepo", () => {
+  it("finds the workouts a lost connection left without their samples", async () => {
+    const { repo } = setup();
+    await repo.addManual({ started_at: "2026-11-03T06:00:00Z", local_date: "2026-11-03" });
+    await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const { activity, stream } = await repo.addImported(prepareImport(parsed("2026-11-02T06:00:00.000Z")));
+    expect(await repo.unfinishedImports()).toEqual([]);
+    await repo.streams.remove(stream.id);
+    expect(await repo.unfinishedImports()).toEqual([activity.id]);
+  });
+
+  it("a second try after a lost connection replaces only the half-saved copy of that workout", async () => {
+    const { repo } = setup();
+    const long = prepareImport(parsed("2026-11-01T06:00:00.000Z"));
+    const other = { ...long, totals: { ...long.totals, distanceM: 1000 } };
+    const { activity: kept } = await repo.addImported(other);
+    const { activity: half } = await repo.addImported(long);
+    const { activity: saved } = await repo.addImportedAgain(long);
+    expect((await repo.list()).map((a) => a.id).sort()).toEqual([kept.id, saved.id].sort());
+    expect(await repo.getStream(half.id)).toBeNull();
+    expect(await repo.getStream(saved.id)).not.toBeNull();
+  });
+
   it("wpis ręczny z domyślnymi polami i właścicielem lokalnym", async () => {
     const { repo } = setup();
     const a = await repo.addManual({

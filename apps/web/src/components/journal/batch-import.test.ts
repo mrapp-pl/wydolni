@@ -4,7 +4,8 @@ import type { ActivityImport, ParsedActivity } from "@wydolni/core/activity-mode
 import { ActivityParseError } from "@wydolni/core/activity-model";
 import { ZipError, crc32 } from "@wydolni/core/activity-zip";
 import type { ActivitiesRepo, ActivityRow } from "@wydolni/data/activities";
-import { RateLimitedError, pickedFromBytes, runBatchImport, unwrapGzip, zipErrorCode, type BatchDeps, type BatchProgress, type ImportInput, type PickedFile } from "./batch-import";
+import { AccountDataError } from "@wydolni/data/supabase";
+import { ConnectionError, RateLimitedError, pickedFromBytes, runBatchImport, unwrapGzip, zipErrorCode, type BatchDeps, type BatchProgress, type ImportInput, type PickedFile } from "./batch-import";
 
 const inflate = (data: Uint8Array) => new Uint8Array(inflateRawSync(data));
 const gunzip = (data: Uint8Array) => new Uint8Array(gunzipSync(data));
@@ -45,6 +46,17 @@ function zip(entries: { name: string; data: Uint8Array; deflate?: boolean }[]): 
   return new Uint8Array(Buffer.concat([...parts, cdBuf, end]));
 }
 
+/** A minimal real FIT file: `file_id` and one `session` (start, distance, effort rating ×10). */
+function fit(o: { type: number | null; start?: string; distanceM?: number; rpe?: number }): Uint8Array {
+  const u32 = (v: number) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  const body = [0x40, 0, 0, 0, 0, 1, 0, 1, 0, 0, o.type ?? 255];
+  if (o.start) {
+    const start = (Date.parse(o.start) - Date.UTC(1989, 11, 31)) / 1000;
+    body.push(0x41, 0, 0, 18, 0, 3, 2, 4, 0x86, 9, 4, 0x86, 193, 1, 2, 1, ...u32(start), ...u32((o.distanceM ?? 0) * 100), o.rpe ?? 255);
+  }
+  return Uint8Array.from([12, 16, 0, 0, ...u32(body.length), 0x2e, 0x46, 0x49, 0x54, ...body, 0, 0]);
+}
+
 const text = (s: string) => new TextEncoder().encode(s);
 const gz = (s: string) => new Uint8Array(gzipSync(text(s)));
 
@@ -59,14 +71,22 @@ function parsedFrom(input: ImportInput): ParsedActivity {
 
 function fakeRepo(existing: Partial<ActivityRow>[] = []) {
   const saved: ActivityImport[] = [];
+  const again: ActivityImport[] = [];
+  const updates: { id: string; patch: Record<string, unknown> }[] = [];
   const repo: BatchDeps["repo"] = {
     list: async () => existing as ActivityRow[],
+    unfinishedImports: async () => [],
     addImported: (async (data: ActivityImport) => {
       saved.push(data);
       return { activity: { id: `id${saved.length}` }, stream: {} };
     }) as unknown as ActivitiesRepo["addImported"],
+    addImportedAgain: (async (data: ActivityImport) => {
+      again.push(data);
+      return repo.addImported(data);
+    }) as unknown as ActivitiesRepo["addImportedAgain"],
+    update: (async (id: string, patch: Record<string, unknown>) => void updates.push({ id, patch })) as unknown as ActivitiesRepo["update"],
   };
-  return { repo, saved };
+  return { repo, saved, again, updates };
 }
 
 function deps(repo: BatchDeps["repo"], extra: Partial<BatchDeps> = {}) {
@@ -102,7 +122,8 @@ describe("runBatchImport", () => {
     expect(out.added).toHaveLength(3);
     expect(parsedNames).toEqual(["run.tcx", "export.zip/DI_CONNECT/a.gpx", "export.zip/nested/inner.zip/b.fit"]);
     expect(saved.map((s) => s.startedAt)).toEqual(["2026-12-03T07:00:00Z", "2026-12-01T07:00:00Z", "2026-12-02T07:00:00Z"]);
-    expect(progress.at(-1)).toEqual({ done: 4, total: 4, waitS: null });
+    expect(progress.at(-1)).toEqual({ done: 3, total: 3, waitS: null });
+    expect(progress.every((p) => p.total === 0 || p.total === 3)).toBe(true);
   });
 
   it("reads a Strava archive: gzipped files, titles and types from activities.csv, browser-parsed files first", async () => {
@@ -209,7 +230,150 @@ describe("runBatchImport", () => {
     });
     const files = [pickedFromBytes("a.fit", act("2026-12-01T07:00:00Z", 1000)), pickedFromBytes("b.fit", act("2026-12-02T07:00:00Z", 1000))];
     const stopped = await runBatchImport(files, stopping.d);
-    expect(stopped).toMatchObject({ stopped: true, added: [], unreadable: [] });
+    expect(stopped).toMatchObject({ stopped: "user", added: [], unreadable: [] });
+  });
+
+  it("a nested archive too big for memory is read by ranges, stored or compressed", async () => {
+    // Over 8 MB inside: one incompressible filler plus the workout.
+    const filler = new Uint8Array(9 * 1024 * 1024);
+    for (let i = 0; i < filler.length; i += 4) filler[i] = (i * 2654435761) >>> 24;
+    for (const deflate of [false, true]) {
+      const inner = zip([{ name: "filler.bin", data: filler }, { name: "b.fit", data: act("2026-12-02T07:00:00Z", 5000), deflate: true }]);
+      const outer = pickedFromBytes("export.zip", zip([{ name: "DI-Connect-Uploaded-Files/part1.zip", data: inner, deflate }]));
+      let largest = 0;
+      const source: PickedFile = { ...outer, read: (offset, length) => ((largest = Math.max(largest, length)), outer.read(offset, length)) };
+      const { repo, saved } = fakeRepo();
+      const out = await runBatchImport([source], deps(repo).d);
+      expect(out.unreadable).toEqual([]);
+      expect(saved.map((s) => s.startedAt)).toEqual(["2026-12-02T07:00:00Z"]);
+      expect(largest).toBeLessThanOrEqual(4 * 1024 * 1024);
+    }
+  });
+
+  it("never sends FIT files that are not workouts or are already saved, and counts them apart from unreadable ones", async () => {
+    const { repo, saved } = fakeRepo([{ id: "old", source: "fit", started_at: "2026-12-01T07:00:00Z", distance_m: 10_000, title: "Mój bieg", rpe: null }]);
+    const { d, parsedNames } = deps(repo, {
+      parse: async (input) => {
+        parsedNames.push(input.name);
+        throw new ActivityParseError("NOT_ACTIVITY");
+      },
+    });
+    const files = [
+      pickedFromBytes("monitoring.fit", fit({ type: 32 })),
+      pickedFromBytes("again.fit", fit({ type: 4, start: "2026-12-01T07:00:10Z", distanceM: 10_020, rpe: 60 })),
+      pickedFromBytes("unknown.fit", fit({ type: null })),
+    ];
+    const out = await runBatchImport(files, d);
+    expect(parsedNames).toEqual(["unknown.fit"]);
+    expect(out).toMatchObject({ added: [], skipped: 2, duplicates: 1, unreadable: [], filled: [{ id: "old", fields: ["rpe"] }] });
+    expect(saved).toEqual([]);
+  });
+
+  it("names Garmin workouts from the activity list of the archive and notices its health files", async () => {
+    const list = [{ summarizedActivitiesExport: [{ name: "Warszawa – tempo", activityType: "trail_running", beginTimestamp: Date.parse("2026-12-01T07:00:05Z"), workoutRpe: 70 }] }];
+    const archive = zip([
+      { name: "DI_CONNECT/DI-Connect-Fitness/x_0_summarizedActivities.json", data: text(JSON.stringify(list)), deflate: true },
+      { name: "DI_CONNECT/DI-Connect-Wellness/2026_sleepData.json", data: text("[]") },
+      { name: "a.fit", data: act("2026-12-01T07:00:00Z", 8000) },
+      { name: "b.fit", data: act("2026-12-02T07:00:00Z", 8000) },
+    ]);
+    const { repo, saved } = fakeRepo();
+    const out = await runBatchImport([pickedFromBytes("garmin.zip", archive)], deps(repo).d);
+    expect(saved.map((s) => [s.title, s.sport, s.rpe])).toEqual([["Warszawa – tempo", "trail_run", 7], [null, "run", null]]);
+    expect(out).toMatchObject({ rated: 1, health: true });
+  });
+
+  it("a second copy fills only a blank name or rating; what the user already has stays", async () => {
+    const { repo, updates } = fakeRepo([
+      { id: "blank", source: "fit", started_at: "2026-12-01T07:00:00Z", distance_m: 8000, title: null, rpe: 6 },
+      { id: "named", source: "fit", started_at: "2026-12-02T07:00:00Z", distance_m: 8000, title: "Moja nazwa", rpe: 3 },
+    ]);
+    const { d } = deps(repo, { parse: async (input) => ({ ...parsedFrom(input), title: "Ze Stravy", rpe: 9 }) });
+    const files = [pickedFromBytes("1.gpx", act("2026-12-01T07:00:00Z", 8000)), pickedFromBytes("2.gpx", act("2026-12-02T07:00:00Z", 8000))];
+    const out = await runBatchImport(files, d);
+    expect(updates).toEqual([{ id: "blank", patch: { title: "Ze Stravy" } }]);
+    expect(out).toMatchObject({ added: [], duplicates: 2, filled: [{ id: "blank", fields: ["title"] }] });
+  });
+
+  it("two copies handled at the same time are saved once", async () => {
+    const { repo, saved } = fakeRepo();
+    const { d } = deps(repo, { parallel: 4 });
+    const out = await runBatchImport([1, 2, 3, 4].map((i) => pickedFromBytes(`${i}.gpx`, act(`2026-12-01T07:00:0${i}Z`, 8000))), d);
+    expect(saved).toHaveLength(1);
+    expect(out).toMatchObject({ duplicates: 3, unreadable: [] });
+  });
+
+  it("a workout synced from Strava, which expires, does not stop the user's own file", async () => {
+    const { repo } = fakeRepo([{ id: "s", source: "strava", started_at: "2026-12-01T07:00:00Z", distance_m: 8000 }]);
+    expect((await runBatchImport([pickedFromBytes("1.gpx", act("2026-12-01T07:00:00Z", 8000))], deps(repo).d)).added).toHaveLength(1);
+  });
+
+  describe("when saving or the network fails", () => {
+    const files = Array.from({ length: 6 }, (_, i) => pickedFromBytes(`${i}.gpx`, act(`2026-12-0${i + 1}T07:00:00Z`, 5000)));
+    const dbError = (code: string) => new AccountDataError("activities", code, "x");
+    /** The first `count` saves fail with `error`. */
+    const failing = (error: Error, count: number) => {
+      const fake = fakeRepo();
+      let calls = 0;
+      const add = fake.repo.addImported;
+      fake.repo.addImported = async (data) => {
+        if (calls++ < count) throw error;
+        return add(data);
+      };
+      return fake;
+    };
+
+    it("a workout left without its samples by the last import is replaced, not taken for a duplicate", async () => {
+      const { repo, again, saved } = fakeRepo([
+        { id: "half", source: "gpx", started_at: "2026-12-01T07:00:00Z", distance_m: 5000 },
+        { id: "whole", source: "gpx", started_at: "2026-12-02T07:00:00Z", distance_m: 5000 },
+      ]);
+      repo.unfinishedImports = async () => ["half"];
+      const out = await runBatchImport(files.slice(0, 2), deps(repo).d);
+      expect(out).toMatchObject({ added: ["id1"], duplicates: 1 });
+      expect(again.map((a) => a.startedAt)).toEqual(["2026-12-01T07:00:00Z"]);
+      expect(saved).toHaveLength(1);
+    });
+
+    it("a refused row is one bad file, the rest goes on", async () => {
+      const { repo } = failing(dbError("23514"), 1);
+      const out = await runBatchImport(files, deps(repo).d);
+      expect(out).toMatchObject({ stopped: null, unreadable: [{ name: "0.gpx", code: "REJECTED" }] });
+      expect(out.added).toHaveLength(5);
+    });
+
+    it("a short outage is waited out, clearing a half-saved workout first", async () => {
+      const { repo, again } = failing(dbError(""), 2);
+      const out = await runBatchImport(files, deps(repo).d);
+      expect(out).toMatchObject({ stopped: null, unreadable: [] });
+      expect(out.added).toHaveLength(6);
+      expect(again).toHaveLength(2);
+    });
+
+    it.each([
+      ["connection", dbError("")],
+      ["session", dbError("401")],
+      ["storage", Object.assign(new Error("full"), { name: "QuotaExceededError" })],
+    ] as const)("ends with the reason %s and blames no file", async (reason, error) => {
+      const { repo } = failing(error, Infinity);
+      const out = await runBatchImport(files, deps(repo).d);
+      expect(out).toMatchObject({ stopped: reason, added: [], unreadable: [] });
+    });
+
+    it("files skipped without the network do not hide an outage", async () => {
+      const { repo } = failing(dbError(""), Infinity);
+      const mixed = files.flatMap((f, i) => [f, pickedFromBytes(`${i}-monitoring.gpx`, fit({ type: 32 }))]);
+      expect(await runBatchImport(mixed, deps(repo).d)).toMatchObject({ stopped: "connection", unreadable: [], skipped: 2 });
+    });
+
+    it("a server that cannot be reached stops the import too", async () => {
+      const { d } = deps(fakeRepo().repo, {
+        parse: async () => {
+          throw new ConnectionError();
+        },
+      });
+      expect(await runBatchImport(files, d)).toMatchObject({ stopped: "connection", added: [], unreadable: [] });
+    });
   });
 
   it("reports broken archives, oversized files and unreadable entries without throwing", async () => {

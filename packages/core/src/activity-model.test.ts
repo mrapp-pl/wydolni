@@ -82,6 +82,20 @@ describe("summarizeActivity", () => {
   });
 });
 
+describe("summarizeActivity: values that cannot be real", () => {
+  it("0 bpm from a watch without a strap means no heart rate, not a refused workout", () => {
+    const samples = syntheticSamples([{ durationS: 600, speed: 3 }]).map((s) => ({ ...s, hr: 0 }));
+    expect(summarizeActivity({ samples, device: { avgHr: 0, maxHr: 0 } })).toMatchObject({ avgHr: null, maxHr: null, durationS: 600 });
+  });
+
+  it("falls back to the samples when a device total is out of range", () => {
+    const samples = syntheticSamples([{ durationS: 600, speed: 3, hr: [130, 130] }]);
+    const totals = summarizeActivity({ samples, device: { avgHr: 255, maxHr: 5, durationS: -1, avgPower: 65_535, elevationGainM: -4 } });
+    expect(totals).toMatchObject({ avgHr: 130, maxHr: 130, durationS: 600, avgPower: null });
+    expect(totals.elevationGainM ?? 0).toBeGreaterThanOrEqual(0);
+  });
+});
+
 describe("downsampleSamples", () => {
   it("1 Hz → ~1 próbka / 5 s, start i meta bez zmian", () => {
     const samples = syntheticSamples([{ durationS: 3600, speed: 3, hr: [120, 160] }]);

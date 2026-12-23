@@ -103,6 +103,7 @@ describe("ImportCard — effort rating from the watch", () => {
     const rowRepo = {
       importActivity: async (data: { title: string | null; rpe: number | null }) => ({ status: "added", activity: { id: "f1", sport: "ride", local_date: "2026-12-01", distance_m: 5000, title: data.title, rpe: data.rpe } }),
       list: async () => [],
+      unfinishedImports: async () => [],
     } as unknown as ActivitiesRepo;
     const host = document.createElement("div");
     document.body.append(host);
@@ -135,11 +136,12 @@ describe("ImportCard batch import", () => {
     let n = 0;
     const batchRepo = {
       list: async () => [],
+      unfinishedImports: async () => [],
       addImported: async () => {
         n++;
         return { activity: { id: `a${n}` }, stream: {} };
       },
-      remove: async (id: string) => void removed.push(id),
+      removeMany: async (ids: string[]) => void removed.push(...ids),
     } as unknown as ActivitiesRepo;
     const gpx = (time: string) =>
       `<gpx version="1.1"><trk><trkseg><trkpt lat="52.0" lon="21.0"><time>${time}</time></trkpt><trkpt lat="52.001" lon="21.0"><time>2026-12-01T08:05:00Z</time></trkpt></trkseg></trk></gpx>`;
@@ -186,6 +188,7 @@ describe("ImportCard batch import", () => {
     });
     const batchRepo = {
       list: async () => [],
+      unfinishedImports: async () => [],
       addImported: async () => ({ activity: { id: "f1" }, stream: {} }),
     } as unknown as ActivitiesRepo;
     const host = document.createElement("div");

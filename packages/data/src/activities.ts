@@ -108,6 +108,15 @@ const byStartDesc = (a: ActivityRow, b: ActivityRow) =>
 /** Tolerancja przy szukaniu duplikatu importu (ten sam trening z dwóch plików / dwa razy ten sam plik). */
 export const DUPLICATE_TOLERANCE_S = 60;
 
+/**
+ * Saved from the user's own file. A hand-written entry is not the same record, and a row synced from Strava expires
+ * after 7 days, so neither may stop the file from being saved.
+ */
+export const isOwnFile = (a: Pick<ActivityRow, "source">): boolean => a.source !== "manual" && a.source !== "strava";
+
+/** More than the import keeps open at once, few enough to read their samples. */
+const NEWEST_CHECKED = 20;
+
 export function createActivitiesRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const activities = localCollection<ActivityRow>(store, "activities", options);
   const streams = localCollection<ActivityStreamRow>(store, "activity_streams", options);
@@ -139,7 +148,7 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
     async findDuplicate(startedAt: string, toleranceS = DUPLICATE_TOLERANCE_S): Promise<ActivityRow | null> {
       const ms = Date.parse(startedAt);
       const rows = await activities.list(
-        (a) => a.source !== "manual" && Math.abs(Date.parse(a.started_at) - ms) <= toleranceS * 1000,
+        (a) => isOwnFile(a) && Math.abs(Date.parse(a.started_at) - ms) <= toleranceS * 1000,
       );
       return rows[0] ?? null;
     },
@@ -206,6 +215,27 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
         await activities.remove(activity.id);
         throw error;
       }
+    },
+
+    /**
+     * Workouts of the last import that were saved without their samples, because the connection was lost between the two
+     * writes (and before the cleanup). Only the newest rows are checked: an import that ends that way ends with them.
+     */
+    async unfinishedImports(): Promise<string[]> {
+      const newest = (await activities.list(isOwnFile)).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, NEWEST_CHECKED);
+      const whole = new Set((await streams.listIn("activity_id", newest.map((a) => a.id))).map((s) => s.activity_id));
+      return newest.filter((a) => !whole.has(a.id)).map((a) => a.id);
+    },
+
+    /**
+     * `addImported` once more after a lost connection: the first try may have reached the database without the answer
+     * reaching us, so a row with this exact start and distance is cleared first (the caller has checked that no such
+     * workout was saved before; another workout with the same start stays).
+     */
+    async addImportedAgain(data: ActivityImport): Promise<{ activity: ActivityRow; stream: ActivityStreamRow }> {
+      const half = (await activities.listIn("started_at", [data.startedAt])).filter((a) => isOwnFile(a) && Math.abs((a.distance_m ?? 0) - (data.totals.distanceM ?? 0)) < 1);
+      await repo.removeMany(half.map((a) => a.id));
+      return repo.addImported(data);
     },
 
     /** Import z kontrolą duplikatu: ten sam trening (±60 s) nie trafia do dziennika drugi raz. */

@@ -82,7 +82,7 @@ export interface ParsedActivity {
   device: Partial<ActivityTotals>;
 }
 
-export type ActivityParseErrorCode = "EMPTY" | "NOT_GPX" | "NOT_TCX" | "NOT_FIT" | "NOT_ACTIVITY" | "NO_TIME" | "CORRUPT" | "UNSUPPORTED" | "ARCHIVE" | "TOO_BIG" | "FIT_SERVER_ONLY" | "RATE_LIMITED" | "MERGE_OVERLAP" | "MERGE_DAY" | "MERGE_SPORT";
+export type ActivityParseErrorCode = "EMPTY" | "NOT_GPX" | "NOT_TCX" | "NOT_FIT" | "NOT_ACTIVITY" | "NO_TIME" | "CORRUPT" | "UNSUPPORTED" | "ARCHIVE" | "TOO_BIG" | "SERVER_TOO_BIG" | "FIT_SERVER_ONLY" | "RATE_LIMITED" | "MERGE_OVERLAP" | "MERGE_DAY" | "MERGE_SPORT";
 
 /** Błąd importu z kodem — UI tłumaczy kod na tekst (pl-journal). */
 export class ActivityParseError extends Error {
@@ -223,6 +223,12 @@ const round = (value: number | null | undefined, digits = 0): number | null => {
   return Math.round(value * f) / f;
 };
 
+/** A value from the device only when it can be real; the database refuses the rest, and with it the whole workout. */
+const plausible = (value: number | null | undefined, min: number, max: number): number | null =>
+  value !== null && value !== undefined && Number.isFinite(value) && value >= min && value <= max ? value : null;
+const HR_RANGE = [20, 250] as const;
+const COUNT_RANGE = [0, 30_000] as const;
+
 /**
  * Podsumowanie aktywności: wartości z urządzenia (FIT session) mają pierwszeństwo, brakujące liczymy ze strumienia.
  * Zaokrąglenia zgodne z kolumnami bazy (dystans 0,1 m, tętno/moc/kadencja całkowite, czas w s).
@@ -232,12 +238,12 @@ export function summarizeActivity(activity: Pick<ParsedActivity, "samples" | "de
   const first = prepared[0];
   const last = prepared[prepared.length - 1];
   const device = activity.device;
-  const hrs = prepared.map((s) => s.hr).filter((v): v is number => v !== undefined);
+  const hrs = prepared.map((s) => s.hr).filter((v): v is number => plausible(v, ...HR_RANGE) !== null);
   const elevation = elevationChange(prepared);
 
-  const durationS = device.durationS ?? (last ? last.mt : null);
-  const distanceM = device.distanceM ?? (last && last.d > 0 ? last.d : null);
-  const elapsedS = device.elapsedS ?? (first && last ? last.t - first.t : null);
+  const durationS = plausible(device.durationS, 0, Infinity) ?? (last ? last.mt : null);
+  const distanceM = plausible(device.distanceM, 0, Infinity) ?? (last && last.d > 0 ? last.d : null);
+  const elapsedS = plausible(device.elapsedS, 0, Infinity) ?? (first && last ? last.t - first.t : null);
   const avgPace = durationS && distanceM ? durationS / (distanceM / 1000) : null;
 
   return {
@@ -245,12 +251,13 @@ export function summarizeActivity(activity: Pick<ParsedActivity, "samples" | "de
     elapsedS: round(elapsedS),
     distanceM: round(distanceM, 1),
     avgPaceSPerKm: round(avgPace, 1),
-    avgHr: round(device.avgHr ?? movingAverage(prepared, "hr")),
-    maxHr: round(device.maxHr ?? (hrs.length ? Math.max(...hrs) : null)),
-    avgPower: round(device.avgPower ?? movingAverage(prepared, "pow")),
-    avgCadence: round(device.avgCadence ?? movingAverage(prepared, "cad")),
-    elevationGainM: round(device.elevationGainM ?? elevation?.gainM, 1),
-    elevationLossM: round(device.elevationLossM ?? elevation?.lossM, 1),
+    // A watch without the strap writes 0 bpm: no measurement, not a heart that stopped.
+    avgHr: round(plausible(device.avgHr, ...HR_RANGE) ?? plausible(movingAverage(prepared, "hr"), ...HR_RANGE)),
+    maxHr: round(plausible(device.maxHr, ...HR_RANGE) ?? hrs.reduce<number | null>((max, v) => (max === null || v > max ? v : max), null)),
+    avgPower: round(plausible(device.avgPower, ...COUNT_RANGE) ?? plausible(movingAverage(prepared, "pow"), ...COUNT_RANGE)),
+    avgCadence: round(plausible(device.avgCadence, ...COUNT_RANGE) ?? plausible(movingAverage(prepared, "cad"), ...COUNT_RANGE)),
+    elevationGainM: round(plausible(device.elevationGainM, 0, 900_000) ?? elevation?.gainM, 1),
+    elevationLossM: round(plausible(device.elevationLossM, 0, 900_000) ?? elevation?.lossM, 1),
   };
 }
 
