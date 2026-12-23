@@ -32,7 +32,7 @@ export function createWellnessRepo(store: KeyValueStore, options: CollectionOpti
 
     /** Zapis dnia: uzupełnia istniejący wpis albo tworzy nowy (źródło nowego wpisu: ręcznie albo podane, np. import). */
     async saveDay(day: string, values: WellnessValues, source: WellnessDay["source"] = "manual"): Promise<WellnessDay> {
-      const current = (await days.list((d) => mine(d) && d.day === day))[0];
+      const current = (await days.listBetween("day", day, day, mine))[0];
       if (current) return days.update(current.id, values);
       return days.insert({
         user_id: LOCAL_USER_ID,

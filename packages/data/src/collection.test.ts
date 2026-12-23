@@ -63,6 +63,17 @@ describe("localCollection", () => {
     expect(await shoes.exportAll()).toEqual([]);
   });
 
+  it("listIn, insertMany and removeIn work on many rows at once", async () => {
+    const { shoes } = setup();
+    await shoes.insertMany(["A", "B", "C"].map((name, km) => ({ user_id: "u1", name, km })));
+    await shoes.insertMany([]);
+    expect((await shoes.listIn("name", ["C", "A", "none"])).map((s) => s.name)).toEqual(["A", "C"]);
+    expect(await shoes.listIn("name", [])).toEqual([]);
+    await shoes.removeIn("name", ["A", "B"]);
+    await shoes.removeIn("name", []);
+    expect((await shoes.list()).map((s) => s.name)).toEqual(["C"]);
+  });
+
   it("uszkodzony JSON w magazynie = pusta kolekcja", async () => {
     const store = memoryStore({ "wydolni:v1:shoes": "{nie-json" });
     expect(await localCollection<Shoe>(store, "shoes").list()).toEqual([]);

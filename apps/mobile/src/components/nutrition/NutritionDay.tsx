@@ -24,6 +24,7 @@ import {
 } from "@wydolni/data/nutrition";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
 import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
+import { trainingMealsForDay } from "@wydolni/data/training-meals";
 import { proteinSpreadOf } from "@wydolni/data/protein-spread";
 import { dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import type { ActivityRow, PlanDayRow } from "@wydolni/data/plan";
@@ -66,6 +67,7 @@ import { MyFoods } from "./MyFoods";
 import { WhyTargetSheet } from "./WhyTargetSheet";
 import { ExportCard, ExtrasLine, QualityCard, WaterCard } from "./DayExtras";
 import { MealsSection } from "./MealsSection";
+import { PreSessionLine } from "./TrainingMeals";
 import { CatchUpStrip } from "./CatchUpStrip";
 import { RecoveryNoteLine } from "./RecoveryNoteLine";
 import { WeekCard } from "./WeekCard";
@@ -417,6 +419,7 @@ export function NutritionDay() {
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
   const fuelHint = fuelHintForDay(data, resolved, meals);
   const recoveryNote = recoveryMealForDay(data, resolved, meals);
+  const training = trainingMealsForDay(data, meals);
 
   return (
     <Screen
@@ -541,9 +544,10 @@ export function NutritionDay() {
           })}
         />
       ) : null}
+      {training.preSession ? <PreSessionLine data={training.preSession} /> : null}
       {recoveryNote ? <RecoveryNoteLine key={`recovery-${day}`} note={recoveryNote} day={day} /> : null}
 
-      <MealsSection day={day} groups={groups} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
+      <MealsSection day={day} groups={groups} windows={training.windows} foods={data.foods} repo={repos.nutrition} onSaved={reload} onRemove={removeMeal} />
 
       <View onLayout={(e) => (sectionY.current.meal = e.nativeEvent.layout.y)}>
         <AddMeal

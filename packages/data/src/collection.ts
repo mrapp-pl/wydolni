@@ -32,22 +32,35 @@ export class RowChangedError extends Error {
   }
 }
 
-/** Columns that hold a local day (`day`, `local_date`, …). */
-export type DayColumn<T> = { [K in keyof T]-?: T[K] extends string ? K : never }[keyof T] & string;
+/** Text columns a collection can be narrowed by in the database (ids, days). */
+export type FilterField<T> = Extract<{ [K in keyof T]-?: NonNullable<T[K]> extends string ? K : never }[keyof T], string>;
 
 export interface Collection<T extends BaseRow> {
   list(where?: (row: T) => boolean): Promise<T[]>;
   /**
-   * Rows whose day column (`YYYY-MM-DD`) lies in [from, to], both ends included, in the order of `list`. On an account only
+   * Rows whose `field` is one of `values`, sorted like `list`. On an account the filter runs in the database, so a big table
+   * (`activity_streams`: tens of kilobytes per row) is never downloaded to find one row. `list(where)` reads it all.
+   */
+  listIn(field: FilterField<T>, values: readonly string[]): Promise<T[]>;
+  /**
+   * Rows whose day in `field` (`YYYY-MM-DD`) lies in [from, to], both ends included, sorted like `list`. On an account only
    * these rows are fetched, so a screen that shows a week or a month never downloads the whole history.
    */
-  listBetween(column: DayColumn<T>, from: string, to: string, where?: (row: T) => boolean): Promise<T[]>;
+  listBetween(field: FilterField<T>, from: string, to: string, where?: (row: T) => boolean): Promise<T[]>;
   get(id: string): Promise<T | null>;
   insert(row: NewRow<T>): Promise<T>;
+  /**
+   * Many rows of the same shape in as few writes as possible (a history import). Returns nothing on purpose: a bulk
+   * insert does not promise the order of the returned rows, so rows that need their new ids (a workout and its stream)
+   * go through `insert`. Written in parts: after a failure the earlier parts stay.
+   */
+  insertMany(rows: readonly NewRow<T>[]): Promise<void>;
   /** With `seen`: rejects with `RowChangedError` when the row is not that version any more. */
   update(id: string, patch: RowPatch<T>, seen?: WriteGuard): Promise<T>;
   /** With `seen`: as in `update`. */
   remove(id: string, seen?: WriteGuard): Promise<void>;
+  /** Removes every row whose `field` is one of `values`, without reading them first. */
+  removeIn(field: FilterField<T>, values: readonly string[]): Promise<void>;
   /** Wszystkie rekordy kolekcji (eksport danych użytkownika). */
   exportAll(): Promise<T[]>;
   /** Usuwa całą kolekcję (usunięcie konta w trybie lokalnym). */
@@ -78,10 +91,10 @@ function byCreated<T extends BaseRow>(a: T, b: T): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
-/** Is the day in `column` within [from, to]? Shared by the device and the account collection. */
-export function inDays<T extends BaseRow>(row: T, column: DayColumn<T>, from: string, to: string): boolean {
-  const day = row[column] as string;
-  return day >= from && day <= to;
+/** Is the day in `field` within [from, to]? Shared by the device and the account collection; a row without a day is not. */
+export function inDays<T extends BaseRow>(row: T, field: FilterField<T>, from: string, to: string): boolean {
+  const day = row[field] as string | null;
+  return day !== null && day >= from && day <= to;
 }
 
 /**
@@ -99,11 +112,14 @@ export function localCollection<T extends BaseRow>(
   const target = async (): Promise<Collection<T>> => (await remote.current())?.collection<T>(name) ?? device;
   return {
     list: async (where) => (await target()).list(where),
-    listBetween: async (column, from, to, where) => (await target()).listBetween(column, from, to, where),
+    listIn: async (field, values) => (await target()).listIn(field, values),
+    listBetween: async (field, from, to, where) => (await target()).listBetween(field, from, to, where),
     get: async (id) => (await target()).get(id),
     insert: async (row) => (await target()).insert(row),
+    insertMany: async (rows) => (await target()).insertMany(rows),
     update: async (id, patch, seen) => (await target()).update(id, patch, seen),
     remove: async (id, seen) => (await target()).remove(id, seen),
+    removeIn: async (field, values) => (await target()).removeIn(field, values),
     exportAll: async () => (await target()).exportAll(),
     clear: async () => (await target()).clear(),
   };
@@ -146,22 +162,35 @@ export function deviceCollection<T extends BaseRow>(
     return next;
   }
 
+  const has = (field: FilterField<T>, values: readonly string[]) => {
+    const wanted = new Set<unknown>(values);
+    return (row: T) => wanted.has(row[field]);
+  };
+  const create = (row: NewRow<T>): T => ({ ...row, id: newId(), created_at: now().toISOString(), updated_at: null }) as unknown as T;
+
   return {
     async list(where) {
       const rows = await read();
       return (where ? rows.filter(where) : rows).sort(byCreated);
     },
-    async listBetween(column, from, to, where) {
-      return (await read()).filter((r) => inDays(r, column, from, to) && (where?.(r) ?? true)).sort(byCreated);
+    async listIn(field, values) {
+      return (await read()).filter(has(field, values)).sort(byCreated);
+    },
+    async listBetween(field, from, to, where) {
+      return (await read()).filter((r) => inDays(r, field, from, to) && (where?.(r) ?? true)).sort(byCreated);
     },
     async get(id) {
       return (await read()).find((r) => r.id === id) ?? null;
     },
     insert(row) {
       return mutate((rows) => {
-        const created = { ...row, id: newId(), created_at: now().toISOString(), updated_at: null } as unknown as T;
+        const created = create(row);
         return { rows: [...rows, created], result: created };
       });
+    },
+    async insertMany(added) {
+      if (added.length === 0) return;
+      await mutate((rows) => ({ rows: [...rows, ...added.map(create)], result: undefined }));
     },
     update(id, patch, seen) {
       return mutate((rows) => {
@@ -179,6 +208,11 @@ export function deviceCollection<T extends BaseRow>(
         assertSeen(rows.find((r) => r.id === id), seen);
         return { rows: rows.filter((r) => r.id !== id), result: undefined };
       });
+    },
+    async removeIn(field, values) {
+      if (values.length === 0) return;
+      const gone = has(field, values);
+      await mutate((rows) => ({ rows: rows.filter((r) => !gone(r)), result: undefined }));
     },
     async exportAll() {
       return (await read()).sort(byCreated);
