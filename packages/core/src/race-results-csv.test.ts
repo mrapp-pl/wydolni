@@ -22,6 +22,12 @@ describe("raceResultsCsv", () => {
     expect(second).toBe('2026-10-04;Maraton;Kraków;42,195;A;ukończony;3:30:00;3:35:00;5:06;;;;;"Za szybko pierwsze 10 km; żele co 30 min"');
   });
 
+  it("a race not started or not finished is said neutrally", () => {
+    const rows = lines(raceResultsCsv([race({ status: "dns" }), race({ id: "r2", race_date: "2026-06-10", status: "dnf" })], []));
+    expect(rows[1]).toContain(";bez startu;");
+    expect(rows[2]).toContain(";nieukończony;");
+  });
+
   it("planned races without a result keep empty result columns; status in Polish", () => {
     const [, row] = lines(raceResultsCsv([race({ status: "planned", goal_time_s: null, location: null })], []));
     expect(row).toBe("2026-05-10;Bieg;;10;A;zaplanowany;;;;;;;;");
