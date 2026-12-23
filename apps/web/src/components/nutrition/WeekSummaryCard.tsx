@@ -119,12 +119,14 @@ export function WeekSummaryCard({ data, repos, health }: Props) {
 type FullProps = { s: NonNullable<WeekSummaryResult["value"]>; current: WeekSummaryResult | null;
   /** The user's own screen. The coach hub leaves it out and never shows lines meant for the owner of the data only. */
   own?: boolean;
+  /** heading of the card; default "Ten tydzień" */
+  title?: string;
   /** unfolded from the start, where the summary is the main content */
   open?: boolean;
 };
 
 /** The full summary card. `print-area` makes Ctrl+P / the print button output only this card (no navigation chrome). */
-export function WeekSummaryFull({ s, current, own = false, open }: FullProps) {
+export function WeekSummaryFull({ s, current, own = false, title = t("nutrition.weekSummary.title"), open }: FullProps) {
   const diff = s.avgDiffKcal === null ? null : Math.round(s.avgDiffKcal);
   const lines = [
     s.avgTargetKcal !== null
@@ -146,7 +148,7 @@ export function WeekSummaryFull({ s, current, own = false, open }: FullProps) {
   ].filter((l): l is string => l !== null);
 
   return (
-    <FoldCard open={open} className="print-area" title={t("nutrition.weekSummary.title")} summary={t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}>
+    <FoldCard open={open} className="print-area" title={title} summary={t("nutrition.weekSummary.logged", { logged: s.loggedDays, total: s.totalDays })}>
       <div className="flex flex-col gap-2">
         {current?.coverage7 ? <p className="text-sm text-muted">{t("nutrition.weekSummary.coverage7", current.coverage7)}</p> : null}
         <ul className="flex flex-col gap-1 text-sm text-ink">
