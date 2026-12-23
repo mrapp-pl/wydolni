@@ -3,16 +3,14 @@
 import { useEffect, useState } from "react";
 import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import { adaptNextWeek, weeklyAdherence } from "@wydolni/core/plan-adherence";
-import { chosenMoveChange, moveOptions, type MoveOption } from "@wydolni/core/week-missed";
-import { adaptAfterMissed, adaptForFeeling, breakReturnCard, ILL_RETURN_DAYS, type AdaptChange, type FeelingReason } from "@wydolni/core/plan-adapt";
-import { planDayName, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
+import { adaptForFeeling, breakReturnCard, ILL_RETURN_DAYS, type AdaptChange, type FeelingReason } from "@wydolni/core/plan-adapt";
+import type { ExecutedDay, PlanDayRow } from "@wydolni/data/plan";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { changeText, toAdaptDay } from "./adapt";
 import { useApplyChanges } from "./useApplyChanges";
 import { repos } from "./data";
-import { dayLabel } from "./format";
 import { SectionTitle, Segmented, Select } from "./ui";
 import { Notice } from "@/components/ui/Notice";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -24,11 +22,8 @@ const DAY_OPTIONS = [2, 3, 5, 7, 10, 14] as const;
 const DEFAULT_DAYS: Record<FeelingReason, number> = { tired: 3, ill: 5, pain: 7 };
 
 /** Wiersze planu od poniedziałku bieżącego tygodnia do końca najdłuższego okna (14 dni + powrót po chorobie). */
-async function loadWindow(today: string): Promise<{ rows: PlanDayRow[]; doneDates: string[] }> {
-  const plan = repos().plan;
-  const monday = startOfWeek(today);
-  const [rows, executed] = await Promise.all([plan.listRange(monday, addDays(today, 14 + ILL_RETURN_DAYS)), plan.executed(monday, today)]);
-  return { rows, doneDates: executed.filter((e) => e.distanceKm > 0 || e.durationS > 0).map((e) => e.date) };
+async function loadWindow(today: string): Promise<{ rows: PlanDayRow[] }> {
+  return { rows: await repos().plan.listRange(startOfWeek(today), addDays(today, 14 + ILL_RETURN_DAYS)) };
 }
 
 function ChangeList({ changes, rows }: { changes: readonly AdaptChange[]; rows: readonly PlanDayRow[] }) {
@@ -151,92 +146,6 @@ export function FeelingPanel({ today, onApplied }: { today: string; onApplied: (
         </Button>
       </div>
     </Card>
-  );
-}
-
-/** Opuszczone treningi bieżącego tygodnia: propozycja (przenieść akcent albo pominąć) — widoczna tylko, gdy jest co zmienić. */
-export function MissedCard({ today, onApplied }: { today: string; onApplied: () => void }) {
-  const [data, setData] = useState<{ rows: PlanDayRow[]; doneDates: string[] } | null>(null);
-  const [message, setMessage] = useState<string | null>(null);
-  const [version, setVersion] = useState(0);
-  const saving = useApplyChanges(() => setVersion((v) => v + 1));
-
-  useEffect(() => {
-    let alive = true;
-    void loadWindow(today).then((d) => alive && setData(d));
-    return () => {
-      alive = false;
-    };
-  }, [today, version]);
-
-  const adaptDays = data ? data.rows.map(toAdaptDay) : [];
-  const changes = data ? adaptAfterMissed(adaptDays, { today, doneDates: data.doneDates }) : [];
-  const options = data ? moveOptions(adaptDays, { today, doneDates: data.doneDates }) : [];
-
-  async function apply() {
-    if (!data) return;
-    const count = await saving.apply(changes, data.rows);
-    if (count === null) return;
-    setMessage(tp("plan.adapt.applied", count));
-    setVersion((v) => v + 1);
-    onApplied();
-  }
-
-  async function moveTo(change: AdaptChange, toDate: string) {
-    const chosen = chosenMoveChange(change.id, change.date, toDate, options);
-    if (!data || !chosen) return;
-    const count = await saving.apply([chosen], data.rows);
-    if (count === null) return;
-    setMessage(tp("plan.adapt.applied", count));
-    setVersion((v) => v + 1);
-    onApplied();
-  }
-
-  if (changes.length === 0) {
-    return message ? (
-      <p className="text-md text-ok" role="status">
-        {message}
-      </p>
-    ) : null;
-  }
-  return (
-    <Card className="flex flex-col gap-3">
-      <SectionTitle>{t("plan.adapt.missedTitle")}</SectionTitle>
-      <p className="max-w-prose text-md text-muted">{t("plan.adapt.missedLead")}</p>
-      <ChangeList changes={changes} rows={data?.rows ?? []} />
-      {saving.error}
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={() => void apply()} disabled={saving.busy}>{t("plan.adapt.apply")}</Button>
-      </div>
-      {options.length > 0
-        ? changes
-            .filter((c) => c.action === "move" || c.action === "skip")
-            .map((c) => <MoveDayPicker key={c.id} change={c} rows={data?.rows ?? []} options={options} onPick={(d) => void moveTo(c, d)} />)
-        : null}
-    </Card>
-  );
-}
-
-/** „Wybierz inny dzień”: wolne dni do końca tygodnia; dzień obok mocnego treningu ma uwagę, ale zostaje do wyboru. */
-function MoveDayPicker({ change, rows, options, onPick }: { change: AdaptChange; rows: readonly PlanDayRow[]; options: readonly MoveOption[]; onPick: (toDate: string) => void }) {
-  const row = rows.find((r) => r.id === change.id);
-  const what = row ? planDayName(row) : "";
-  return (
-    <details className="rounded-control border border-line px-3 py-2">
-      <summary className="min-h-11 cursor-pointer py-2 text-md font-medium text-ink">
-        {t("plan.adapt.chooseDay")}: {dayLabel(change.date)} {what}
-      </summary>
-      <p className="mb-2 max-w-prose text-md text-muted">{t("plan.adapt.chooseDayLead")}</p>
-      <ul className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <li key={o.date}>
-            <Button variant="secondary" size="sm" onClick={() => onPick(o.date)}>
-              {o.flag === "adjacent-hard" ? t("plan.adapt.chooseDayCaution", { day: dayLabel(o.date) }) : t("plan.adapt.chooseDayOption", { day: dayLabel(o.date) })}
-            </Button>
-          </li>
-        ))}
-      </ul>
-    </details>
   );
 }
 
