@@ -19,6 +19,7 @@ import { useConsents } from "@/components/legal/useConsents";
 import { fmt } from "@/components/nutrition/parts";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { DayBody } from "@/components/calendar/DayBody";
 import { DayStatusStrip } from "@/components/calendar/DayStatusStrip";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -275,6 +276,7 @@ function CalendarBody() {
               ))}
             </View>
             <StrengthDayLinks day={sheetDay} onOpen={() => setSheetDay(null)} />
+            {health === true && sheetDay <= today ? <DayBody key={sheetDay} day={sheetDay} onSaved={() => void refresh()} /> : null}
             <Button
               label={t("nutrition.calendar.openDay")}
               onPress={() => {
