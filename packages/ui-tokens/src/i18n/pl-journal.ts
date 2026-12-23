@@ -26,6 +26,8 @@ export const plJournal = {
   week: {
     label: "{from} – {to}",
     total: "{km} km · {time}",
+    /** The week has other sports too: km of runs, time of everything. */
+    totalMixed: "{km} km biegu · razem {time}",
     /** Weekly climb (#2211). "min." when some outdoor training has no height data. */
     climb: "↗ {m}\u00a0m",
     climbPartial: "↗ min. {m}\u00a0m",
@@ -196,6 +198,7 @@ export const plJournal = {
     distance: "Dystans",
     duration: "Czas",
     pace: "Tempo",
+    speed: "Prędkość",
     avgHr: "Tętno śr.",
     maxHr: "Tętno maks.",
     elevation: "Przewyższenie",
@@ -209,6 +212,8 @@ export const plJournal = {
   unitSuffix: {
     km: "km",
     pace: "/km",
+    pace100: "/100\u00a0m",
+    speed: "km/h",
     bpm: "ud./min",
     spm: "kroków/min",
     watt: "W",
@@ -470,6 +475,8 @@ export const plJournal = {
     notFoundTitle: "Nie znaleziono treningu",
     notFound: "Nie ma takiego treningu. Mógł zostać usunięty.",
     summary: "Podsumowanie",
+    lastMeal: "Ostatni posiłek {duration} przed startem ({meal}, {kcal} kcal).",
+    lastMealNoKcal: "Ostatni posiłek {duration} przed startem ({meal}).",
     chart: "Przebieg",
     chartPace: "Tempo",
     chartHr: "Tętno",

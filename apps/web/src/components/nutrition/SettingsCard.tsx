@@ -24,6 +24,8 @@ type Props = {
   onSaved: () => void;
   /** aktywny cel wagowy ustawia kalorie — ręczny wybór celu jest wtedy tylko informacją */
   goalDriven?: boolean;
+  /** Inside a `FoldCard` that already gives the surface and the heading. */
+  bare?: boolean;
 };
 
 /** Wartość z profilu (tylko do odczytu) z linkiem do profilu — jedno miejsce wpisywania roku i wzrostu. */
@@ -48,7 +50,7 @@ const GOALS = [
   { value: "500", key: "moderate" },
 ] as const;
 
-export function SettingsCard({ settings, profile, day, repos, onSaved, goalDriven = false }: Props) {
+export function SettingsCard({ settings, profile, day, repos, onSaved, goalDriven = false, bare = false }: Props) {
   const profileYear = profile?.birth_year ?? null;
   const profileHeight = profile?.height_cm ?? null;
   const effective = settingsWithProfile(settings, profile);
@@ -99,10 +101,11 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
     onSaved();
   }
 
+  const Surface = bare ? "div" : Card;
   return (
-    <Card className="flex flex-col gap-4" aria-labelledby="settings-title">
+    <Surface className="flex flex-col gap-4" {...(bare ? {} : { "aria-labelledby": "settings-title" })}>
       <div className="flex flex-col gap-1">
-        <SectionTitle id="settings-title">{t("nutrition.settings.title")}</SectionTitle>
+        {bare ? null : <SectionTitle id="settings-title">{t("nutrition.settings.title")}</SectionTitle>}
         <p className="text-sm text-muted">{t("nutrition.settings.lead")}</p>
         {profileYear !== null || profileHeight !== null ? <p className="text-sm text-muted">{t("nutrition.settings.profileHint")}</p> : null}
       </div>
@@ -198,6 +201,6 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
           </div>
         </form>
       )}
-    </Card>
+    </Surface>
   );
 }

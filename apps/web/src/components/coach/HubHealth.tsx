@@ -52,7 +52,7 @@ export function HubHealth({ store }: { store: KeyValueStore }) {
       />
     );
   }
-  const s = buildTrendSeries(data.days, { end: data.today, weeks: WEEKS });
+  const s = buildTrendSeries(data.days, { end: data.today, weeks: WEEKS, today: data.today });
   const charts: { metric: TrendMetric; title: string; series: ChartSeries[]; format: (v: number) => string; hue: Domain; zero?: boolean }[] = [
     {
       metric: "weightKg",

@@ -29,6 +29,10 @@ export interface TableSpec {
   toDb?: (row: Row, userId: string) => Row;
   /** Wiersz z tabeli → kształt lokalny (przed podmianą id użytkownika). */
   fromDb?: (row: Row) => Row;
+  /** Rows per page of a full read; smaller for tables with big rows (default 1000, the PostgREST limit). */
+  pageSize?: number;
+  /** Columns the database returns after an insert (default all). Set for big rows: the client already has the rest. */
+  insertReturns?: string;
 }
 
 const STREAM_PATH_PREFIX = `${LOCAL_USER_ID}/`;
@@ -84,6 +88,9 @@ export const TABLE_SPECS = {
   },
   activity_streams: {
     owner: "user_id",
+    // One stream is tens of kilobytes: 1000 per page would be tens of megabytes in one query (statement timeout).
+    pageSize: 50,
+    insertReturns: "id, created_at, updated_at",
     // Strumień w wierszu (bez pliku): bucket jak w bazie, ścieżka {user_id}/{activity_id}/stream.json.
     toDb: (row, userId) => {
       const next: Row = { ...row };
@@ -114,6 +121,16 @@ export function isAccountTable(name: string): name is AccountTable {
 const USER_FIELDS = ["user_id", "owner_id", "athlete_id", "author_id", "created_by", "updated_by"] as const;
 /** Pola nadawane przez serwer — nigdy nie wysyłamy ich w zapisie. */
 const SERVER_FIELDS = ["id", "created_at", "updated_at"] as const;
+/** Values in one `in (...)` filter: the list travels in the URL (100 ids ≈ 4 KB). */
+const FILTER_CHUNK = 100;
+/** Rows in one bulk insert. */
+const INSERT_CHUNK = 500;
+
+function chunks<V>(values: readonly V[], size: number): V[][] {
+  const out: V[][] = [];
+  for (let i = 0; i < values.length; i += size) out.push(values.slice(i, i + size));
+  return out;
+}
 
 /** Błąd zapytania bez danych osobowych (sam kod Postgres/PostgREST i komunikat). */
 export class AccountDataError extends Error {
@@ -148,9 +165,30 @@ export function supabaseCollection<T extends BaseRow>(
 ): Collection<T> {
   const spec: TableSpec = TABLE_SPECS[table];
   const db = client as unknown as UntypedClient;
-  const pageSize = options.pageSize ?? 1000;
+  const pageSize = options.pageSize ?? spec.pageSize ?? 1000;
   const now = options.now ?? Date.now;
-  let cache: { at: number; rows: T[] } | null = null;
+  // All three belong to one account: after a change of user neither kept rows nor a read in progress may be handed over.
+  let cache: { userId: string; at: number; rows: T[] } | null = null;
+  // A panel screen has several cards that read the same table (or the same row) at once; they share one read.
+  let reading: { userId: string; rows: Promise<T[]> } | null = null;
+  const readingRows = new Map<string, Promise<T | null>>();
+  let version = 0;
+
+  const forget = () => {
+    version++;
+    cache = null;
+    reading = null;
+    readingRows.clear();
+  };
+  /** A write. Reads started before or during it may hold the old rows, so they are forgotten on both sides. */
+  async function writing<R>(run: () => Promise<R>): Promise<R> {
+    forget();
+    try {
+      return await run();
+    } finally {
+      forget();
+    }
+  }
 
   async function uid(): Promise<string> {
     if (options.userId) return options.userId;
@@ -184,25 +222,43 @@ export function supabaseCollection<T extends BaseRow>(
     return row as unknown as T;
   }
 
-  async function readAll(): Promise<T[]> {
-    if (cache && now() - cache.at < (options.cacheMs ?? 0)) return cache.rows;
-    const userId = await uid();
+  /** Every matching row, page by page (PostgREST cuts one answer at 1000 rows without a word). */
+  async function readPages(userId: string, field?: string, values?: readonly string[]): Promise<T[]> {
     const rows: T[] = [];
     for (let from = 0; ; from += pageSize) {
-      const { data, error } = await db
-        .from(table)
-        .select("*")
-        .eq(spec.owner, userId)
+      let query = db.from(table).select("*").eq(spec.owner, userId);
+      if (field !== undefined && values !== undefined) query = query.in(field, [...values]);
+      const { data, error } = await query
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
         .range(from, from + pageSize - 1);
       if (error) throw fail(error);
       const page = (data ?? []) as Row[];
       for (const raw of page) rows.push(fromDb(raw, userId));
-      if (page.length < pageSize) break;
+      if (page.length < pageSize) return rows;
     }
-    cache = { at: now(), rows };
-    return rows;
+  }
+
+  async function readAll(): Promise<T[]> {
+    const userId = await uid();
+    if (cache?.userId === userId && now() - cache.at < (options.cacheMs ?? 0)) return cache.rows;
+    if (reading?.userId === userId) return reading.rows;
+    const seen = version;
+    const mine = { userId, rows: readPages(userId) };
+    reading = mine;
+    try {
+      const rows = await mine.rows;
+      if (seen === version && reading === mine) cache = { userId, at: now(), rows };
+      return rows;
+    } finally {
+      // Also after a failure: the next caller asks the database again.
+      if (reading === mine) reading = null;
+    }
+  }
+
+  async function readRow(id: string, userId: string): Promise<T | null> {
+    const row = await single(db.from(table).select("*").eq("id", id).eq(spec.owner, userId).maybeSingle());
+    return row ? fromDb(row, userId) : null;
   }
 
   async function single(query: PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>) {
@@ -217,60 +273,95 @@ export function supabaseCollection<T extends BaseRow>(
       return where ? rows.filter(where) : rows.slice();
     },
 
+    async listIn(field, values) {
+      if (values.length === 0) return [];
+      const userId = await uid();
+      const rows: T[] = [];
+      for (const part of chunks([...new Set(values)], FILTER_CHUNK)) rows.push(...(await readPages(userId, field, part)));
+      return rows.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    },
+
     async get(id) {
       const userId = await uid();
-      const row = await single(db.from(table).select("*").eq("id", dbId(id, userId)).eq(spec.owner, userId).maybeSingle());
-      return row ? fromDb(row, userId) : null;
-    },
-
-    async insert(row) {
-      const userId = await uid();
-      cache = null;
-      const values = toDb(row as unknown as Row, userId, true);
-      const saved =
-        spec.owner === "id"
-          ? await single(db.from(table).update(values).eq("id", userId).select("*").single())
-          : await single(db.from(table).insert(values).select("*").single());
-      if (!saved) throw new AccountDataError(table, undefined, "zapis bez wiersza");
-      return fromDb(saved, userId);
-    },
-
-    async update(id, patch, seen) {
-      const userId = await uid();
-      cache = null;
-      const query = db.from(table).update(toDb(patch as unknown as Row, userId, false)).eq("id", dbId(id, userId)).eq(spec.owner, userId);
-      // `updated_at` is set by the database on every update, so the version check and the write are one atomic statement.
-      const saved = await single((seen ? query.eq("updated_at", seen.updated_at) : query).select("*").maybeSingle());
-      if (!saved && seen) throw new RowChangedError(table);
-      if (!saved) throw new Error(`Nie ma rekordu ${id} w kolekcji ${table}`);
-      return fromDb(saved, userId);
-    },
-
-    async remove(id, seen) {
-      // Profilu nie usuwa się wierszem — tylko razem z kontem (delete_my_account).
-      if (spec.owner === "id") return;
-      const userId = await uid();
-      cache = null;
-      const query = db.from(table).delete().eq("id", dbId(id, userId)).eq(spec.owner, userId);
-      if (seen) {
-        const { data, error } = await query.eq("updated_at", seen.updated_at).select("id");
-        if (error) throw fail(error);
-        if (!data || data.length === 0) throw new RowChangedError(table);
-        return;
+      const key = `${userId}/${dbId(id, userId)}`;
+      const shared = readingRows.get(key);
+      const run = shared ?? readRow(dbId(id, userId), userId);
+      if (!shared) readingRows.set(key, run);
+      try {
+        const row = await run;
+        return row ? { ...row } : null;
+      } finally {
+        if (readingRows.get(key) === run) readingRows.delete(key);
       }
-      const { error } = await query;
-      if (error) throw fail(error);
     },
 
-    exportAll: readAll,
+    insert: (row) =>
+      writing(async () => {
+        const userId = await uid();
+        const values = toDb(row as unknown as Row, userId, true);
+        const saved =
+          spec.owner === "id"
+            ? await single(db.from(table).update(values).eq("id", userId).select("*").single())
+            : await single(db.from(table).insert(values).select(spec.insertReturns ?? "*").single());
+        if (!saved) throw new AccountDataError(table, undefined, "zapis bez wiersza");
+        return fromDb(spec.insertReturns ? { ...values, ...saved } : saved, userId);
+      }),
 
-    async clear() {
-      if (spec.owner === "id") return;
-      const userId = await uid();
-      cache = null;
-      const { error } = await db.from(table).delete().eq(spec.owner, userId);
-      if (error) throw fail(error);
-    },
+    insertMany: (added) =>
+      writing(async () => {
+        if (added.length === 0) return;
+        const userId = await uid();
+        for (const part of chunks(added, INSERT_CHUNK)) {
+          const { error } = await db.from(table).insert(part.map((row) => toDb(row as unknown as Row, userId, true)));
+          if (error) throw fail(error);
+        }
+      }),
+
+    update: (id, patch, seen) =>
+      writing(async () => {
+        const userId = await uid();
+        const query = db.from(table).update(toDb(patch as unknown as Row, userId, false)).eq("id", dbId(id, userId)).eq(spec.owner, userId);
+        // `updated_at` is set by the database on every update, so the version check and the write are one atomic statement.
+        const saved = await single((seen ? query.eq("updated_at", seen.updated_at) : query).select("*").maybeSingle());
+        if (!saved && seen) throw new RowChangedError(table);
+        if (!saved) throw new Error(`Nie ma rekordu ${id} w kolekcji ${table}`);
+        return fromDb(saved, userId);
+      }),
+
+    remove: (id, seen) =>
+      writing(async () => {
+        // Profilu nie usuwa się wierszem — tylko razem z kontem (delete_my_account).
+        if (spec.owner === "id") return;
+        const userId = await uid();
+        const query = db.from(table).delete().eq("id", dbId(id, userId)).eq(spec.owner, userId);
+        if (seen) {
+          const { data, error } = await query.eq("updated_at", seen.updated_at).select("id");
+          if (error) throw fail(error);
+          if (!data || data.length === 0) throw new RowChangedError(table);
+          return;
+        }
+        const { error } = await query;
+        if (error) throw fail(error);
+      }),
+
+    removeIn: (field, values) =>
+      writing(async () => {
+        if (spec.owner === "id") return;
+        const userId = await uid();
+        for (const part of chunks(values, FILTER_CHUNK)) {
+          const { error } = await db.from(table).delete().in(field as string, part).eq(spec.owner, userId);
+          if (error) throw fail(error);
+        }
+      }),
+
+    exportAll: async () => (await readAll()).slice(),
+
+    clear: () =>
+      writing(async () => {
+        if (spec.owner === "id") return;
+        const { error } = await db.from(table).delete().eq(spec.owner, await uid());
+        if (error) throw fail(error);
+      }),
   };
 }
 

@@ -41,11 +41,12 @@ import { JournalScreen } from "./JournalScreen";
 describe("JournalScreen — form opened from a calendar day", () => {
   afterEach(() => {
     document.body.innerHTML = "";
-    window.location.hash = "";
+    window.history.replaceState(null, "", "/");
   });
 
   it("starts with the linked day, but the journal's own button starts with today", async () => {
-    window.location.hash = "#dodaj=2026-12-01";
+    // Like a link inside the app: the address changes without a `hashchange` event.
+    window.history.replaceState(null, "", "/app/dziennik#dodaj=2026-12-01");
     const host = document.createElement("div");
     document.body.append(host);
     await act(async () => createRoot(host).render(<JournalScreen />));

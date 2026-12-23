@@ -4,11 +4,11 @@ import type { WydolniClient } from "./supabase";
 
 type Row = Record<string, unknown>;
 
-/** Minimalny klient: `coach_links` i `profiles`; zapisuje filtry, żeby sprawdzić, o co pytamy. */
-function fakeClient(seed: { coach_links: Row[]; profiles: Row[] }, error?: { code: string; message: string }) {
+/** Minimalny klient: `coach_links` i `linked_profiles`; zapisuje filtry, żeby sprawdzić, o co pytamy. */
+function fakeClient(seed: { coach_links: Row[]; linked_profiles: Row[] }, error?: { code: string; message: string }) {
   const filters: [string, string, unknown][] = [];
   const client = {
-    from(table: "coach_links" | "profiles") {
+    from(table: "coach_links" | "linked_profiles") {
       const q = {
         select: () => q,
         eq: (c: string, v: unknown) => { filters.push([table, c, v]); return q; },
@@ -29,7 +29,7 @@ describe("listStrengthAthletes (#2084)", () => {
         { id: "l1", athlete_id: "a1", permissions: ["strength_read"] },
         { id: "l2", athlete_id: "a2", permissions: ["strength_read", "strength_write"] },
       ],
-      profiles: [{ id: "a1", display_name: "Zofia" }, { id: "a2", display_name: "Adam" }],
+      linked_profiles: [{ id: "a1", display_name: "Zofia" }, { id: "a2", display_name: "Adam" }],
     });
     const res = await listStrengthAthletes(client, "coach-1");
     expect(res).toEqual({
@@ -45,15 +45,15 @@ describe("listStrengthAthletes (#2084)", () => {
   });
 
   it("brak linków to pusta lista, bez pytania o profile", async () => {
-    const { client, filters } = fakeClient({ coach_links: [], profiles: [] });
+    const { client, filters } = fakeClient({ coach_links: [], linked_profiles: [] });
     expect(await listStrengthAthletes(client, "c")).toEqual({ ok: true, data: [] });
-    expect(filters.some(([t]) => t === "profiles")).toBe(false);
+    expect(filters.some(([t]) => t === "linked_profiles")).toBe(false);
   });
 
   it("brak imienia w profilu daje pusty tekst, odmowa RLS — wynik no_access", async () => {
-    const one = fakeClient({ coach_links: [{ id: "l", athlete_id: "a", permissions: ["strength_write"] }], profiles: [] });
+    const one = fakeClient({ coach_links: [{ id: "l", athlete_id: "a", permissions: ["strength_write"] }], linked_profiles: [] });
     expect(await listStrengthAthletes(one.client, "c")).toMatchObject({ ok: true, data: [{ displayName: "" }] });
-    const denied = fakeClient({ coach_links: [], profiles: [] }, { code: "42501", message: "rls" });
+    const denied = fakeClient({ coach_links: [], linked_profiles: [] }, { code: "42501", message: "rls" });
     expect(await listStrengthAthletes(denied.client, "c")).toEqual({ ok: false, reason: "no_access" });
   });
 });

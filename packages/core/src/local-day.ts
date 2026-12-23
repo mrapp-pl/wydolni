@@ -17,6 +17,17 @@ export function isOpenDay(date: string, today: string | null | undefined): boole
   return typeof today === "string" && date === today;
 }
 
+/**
+ * Day rows for averages: the open day keeps its weight, sleep and mood but not the counts that still grow
+ * (calories, steps). Otherwise a breakfast logged in the morning lowers every average on the screen.
+ */
+export function withoutOpenDay<T extends { day: string; intakeKcal?: number | null; steps?: number | null }>(
+  days: readonly T[],
+  today: string | null | undefined,
+): T[] {
+  return days.map((d) => (isOpenDay(d.day, today) ? { ...d, intakeKcal: null, ...("steps" in d ? { steps: null } : {}) } : d));
+}
+
 /** Quick day choices for moving a logged meal: today, yesterday, the day before (all local `YYYY-MM-DD`). */
 export const MEAL_DAY_OFFSETS = [0, -1, -2] as const;
 export type MealDayOffset = (typeof MEAL_DAY_OFFSETS)[number];

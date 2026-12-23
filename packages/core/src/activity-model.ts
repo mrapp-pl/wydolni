@@ -115,6 +115,20 @@ export function isRunLike(sport: ActivitySport): boolean {
   return RUN_SPORTS.has(sport);
 }
 
+/** Sports counted as running km everywhere (plan, trends, year): a walk, a hike or a ride is not a run. */
+const RUNNING: ReadonlySet<string> = new Set(["run", "trail_run", "treadmill"]);
+
+/**
+ * Km for the header of a journal week. A week that mixes runs with other sports shows the running km only
+ * (`runsOnly`), so the number agrees with the plan and the trends; any other week shows everything it has.
+ */
+export function weekDistance(items: readonly { sport: string; distance_m: number | null }[]): { distanceM: number; runsOnly: boolean } {
+  const sum = (rows: typeof items) => rows.reduce((s, a) => s + (a.distance_m ?? 0), 0);
+  const runs = sum(items.filter((a) => RUNNING.has(a.sport)));
+  const all = sum(items);
+  return runs > 0 && all > runs ? { distanceM: runs, runsOnly: true } : { distanceM: all, runsOnly: false };
+}
+
 const EARTH_RADIUS_M = 6371008.8;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
@@ -497,4 +511,16 @@ export function sanitizeSampleValues(sample: Omit<ActivitySample, "t">): void {
   if (sample.cad !== undefined && sample.cad > 300) delete sample.cad;
   if (sample.pow !== undefined && sample.pow > 3000) delete sample.pow;
   if (sample.spd !== undefined && sample.spd > 50) delete sample.spd;
+}
+
+/** Clock time stored for a manual entry saved without a time (the default of `warsawDateTimeToIso`). */
+const NO_TIME_PLACEHOLDER = "12:00";
+
+/**
+ * Whether the start time of an activity is real. The manual form stores 12:00 when no time was typed, so a manual entry
+ * at exactly 12:00 counts as unknown: "you ate 40 minutes before the start" must never rest on a placeholder.
+ */
+export function hasKnownStartTime(activity: { source: string; started_at: string }): boolean {
+  const time = warsawLocalTime(activity.started_at);
+  return time !== "--:--" && !(activity.source === "manual" && time === NO_TIME_PLACEHOLDER);
 }
