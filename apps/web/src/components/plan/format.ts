@@ -3,6 +3,7 @@ import { isoWeekday } from "@wydolni/core/calendar";
 import { getUnit, unitPaces } from "@wydolni/core/catalog";
 import type { PaceZone } from "@wydolni/core/paces";
 import { planPacesText } from "@wydolni/core/plan-paces";
+import { ANY_RACE_SLOWEST_PACE, raceTimeFor } from "@wydolni/core/plan-levels";
 import { formatPaceRange } from "@wydolni/core/plan-week";
 import { approxDuration, parseDuration } from "@wydolni/core/time";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -61,6 +62,15 @@ export function parseTime(text: string): number | null {
   return s !== null && s > 0 ? s : null;
 }
 
+/**
+ * Time of a race typed for its distance: "1:45" for a half marathon is 1 h 45 min, not 1 min 45 s. null = it cannot be
+ * read or cannot be right for the distance. Without a distance it is only read.
+ */
+export function parseRaceTime(text: string, km: number | null): number | null {
+  const s = parseTime(text);
+  return km !== null && km > 0 ? raceTimeFor(km, s, ANY_RACE_SLOWEST_PACE) : s;
+}
+
 /** Tempa jednostki z T10K profilu: "Q 4:05–4:12 · R 3:35–3:43". */
 export function unitPaceText(code: string | null | undefined, t10k: number | null): string | null {
   if (!code || t10k === null) return null;
@@ -85,11 +95,9 @@ export function weekDayTone(isToday: boolean, isSelected: boolean, rest: "text-i
 }
 
 /**
- * Accessible name of a week-strip day button. WCAG 2.5.3 (Label in Name): it starts with the text shown on a phone
- * ("pon 7 · E 5") so voice control ("tap pon 7") works; the long weekday and status details follow for screen readers.
+ * What a week-strip day button says after its visible text, for screen readers only. The button has no `aria-label`:
+ * the visible text differs between a phone ("pon 7 E 5") and a wide screen ("pon 7.12 E 5 km …"), and a name built from
+ * the content always contains it (WCAG 2.5.3 Label in Name), so voice control ("tap pon 7") works on both.
  */
-export function dayButtonLabel(input: { date: string; rows: { code: string; amount: string; detail: string }[]; rest: string; extras: string[] }): string {
-  const visible = [`${weekdayShort(input.date).replace(".", "")} ${Number(input.date.slice(8))}`, ...(input.rows.length === 0 ? [input.rest] : input.rows.map((r) => `${r.code} ${r.amount}`))].join(" ");
-  const detail = [`${weekdayLong(input.date)} ${dayMonth(input.date)}`, ...input.rows.map((r) => r.detail), ...input.extras];
-  return `${visible}; ${detail.join("; ")}`;
-}
+export const dayButtonDetails = (input: { date: string; rows: string[]; extras: string[] }): string =>
+  `; ${[`${weekdayLong(input.date)} ${dayMonth(input.date)}`, ...input.rows, ...input.extras].join("; ")}`;

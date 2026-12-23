@@ -42,6 +42,31 @@ it("a set that could not be saved says so and stays open", async () => {
   expect(tick()).toHaveLength(before);
 });
 
+it("half a repetition in reserve is explained in the form, not refused by the account later", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  await act(async () => createRoot(host).render(<AthleteSession />));
+  await settle();
+  const button = (text: string) => [...host.querySelectorAll("button")].find((b) => b.textContent?.includes(text))!;
+  await act(async () => button(t("strength.athlete.change")).click());
+  const label = [...host.querySelectorAll("label")].find((l) => l.textContent?.startsWith(t("strength.athlete.fieldRir")))!;
+  const input = document.getElementById(label.htmlFor) as HTMLInputElement;
+  const type = (value: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  await type("1,5");
+  await act(async () => button(t("strength.athlete.save")).click());
+  await settle();
+  expect(host.textContent).toContain("Wpisz liczbę całkowitą od 0 do 10.");
+  expect(await strengthRepo().setLogs.list()).toHaveLength(0);
+  await type("2");
+  await act(async () => button(t("strength.athlete.save")).click());
+  await settle();
+  expect(await strengthRepo().setLogs.list()).toMatchObject([{ rir: 2 }]);
+});
+
 it("an accessory row that could not be saved says so and stays unticked", async () => {
   const repo = strengthRepo();
   const [program] = await repo.listPrograms();

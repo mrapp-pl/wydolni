@@ -9,6 +9,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { SaveError } from "@/components/ui/SaveError";
 import { useSave } from "@/components/ui/useSave";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -16,7 +17,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { getStore } from "@/lib/data";
-import { checkNumber, dayLabel, fmt, toField, type NumberCheck } from "@/components/nutrition/format";
+import { checkNumber, dayLabel, editedValue, fmt, toField, type NumberCheck } from "@/components/nutrition/format";
 import { Loading } from "@/components/plan/ui";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SectionTitle, Select, useToday } from "@/components/nutrition/ui";
@@ -156,10 +157,13 @@ function EditShoeForm({ shoe, repo, fromJournal, onDone }: { shoe: Shoe; repo: R
     setSubmitted(true);
     focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (initial.error || add.error || limit.error) return;
+    // The fields show rounded kilometres; one that was not changed keeps the exact stored distance.
+    const initialKm = editedValue(initialText, initial.value, shoe.initial_distance_m / 1000)!;
+    const limitKm = editedValue(limitText, limit.value, shoe.limit_distance_m / 1000, 0)!;
     const ok = await save.run(() =>
       repo.update(shoe.id, {
-        initial_distance_m: Math.round((initial.value! + (add.value ?? 0)) * 1000),
-        limit_distance_m: Math.round(limit.value! * 1000),
+        initial_distance_m: Math.round((initialKm + (add.value ?? 0)) * 1000),
+        limit_distance_m: Math.round(limitKm * 1000),
       }),
     );
     if (ok) onDone(true);
@@ -215,9 +219,9 @@ function ShoeItem({ shoe, repo, fromJournal, today, onSaved }: { shoe: Shoe & { 
   const name = shoeName(shoe);
   const retired = shoe.status === "retired";
 
+  const write = useSave();
   async function act(fn: () => Promise<unknown>) {
-    await fn();
-    onSaved();
+    if (await write.run(fn)) onSaved();
   }
 
   return (
@@ -304,6 +308,7 @@ function ShoeItem({ shoe, repo, fromJournal, today, onSaved }: { shoe: Shoe & { 
           />
         </div>
       )}
+      <SaveError show={write.error} />
     </li>
   );
 }

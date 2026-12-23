@@ -419,7 +419,7 @@ export const plJournal = {
   },
   hrZones: {
     title: "Czas w strefach tętna",
-    note: "Z tętna zapisanego w treningu i Twoich stref z profilu. Informacja treningowa, nie ocena zdrowia.",
+    note: "Z tętna zapisanego w treningu i stref z profilu. Informacja treningowa, nie ocena zdrowia.",
     band: "Strefa",
     time: "Czas",
     share: "Udział",
@@ -435,14 +435,14 @@ export const plJournal = {
   },
   efficiency: {
     title: "Tempo na jedno uderzenie serca",
-    higher: "Wyższa niż w Twoich ostatnich biegach na podobnym dystansie (o {pct}%): więcej tempa przy tym samym tętnie.",
-    lower: "Niższa niż w Twoich ostatnich biegach na podobnym dystansie (o {pct}%): mniej tempa przy tym samym tętnie.",
-    similar: "Podobna do Twoich ostatnich biegów na podobnym dystansie.",
+    higher: "Wyższa niż w ostatnich biegach na podobnym dystansie (o {pct}%): więcej tempa przy tym samym tętnie.",
+    lower: "Niższa niż w ostatnich biegach na podobnym dystansie (o {pct}%): mniej tempa przy tym samym tętnie.",
+    similar: "Podobna do ostatnich biegów na podobnym dystansie.",
     basis: "Porównanie z {count} biegami z ostatnich 90 dni (dystans ±25%). Na wynik wpływają też upał, sen, kawa i trasa; to opis, nie ocena.",
   },
   weekEffort: {
     title: "Wysiłek w tym tygodniu",
-    note: "Z tętna zapisanego w treningach i Twoich stref z profilu; treningi bez tętna są pomijane. Opis, nie cel.",
+    note: "Z tętna zapisanego w treningach i stref z profilu; treningi bez tętna są pomijane. Opis, nie cel.",
     mostlyEasy: "Większość tego tygodnia to spokojny wysiłek: {easy}% czasu w strefie spokojnej, {hard}% w progu i mocno.",
     mostlyHard: "W tym tygodniu sporo czasu było w progu i mocno: {hard}% czasu, a {easy}% w strefie spokojnej.",
     mixed: "Ten tydzień był mieszany: {easy}% czasu w strefie spokojnej, {hard}% w progu i mocno.",
@@ -450,7 +450,7 @@ export const plJournal = {
   },
   compare: {
     title: "Porównaj z innym treningiem",
-    note: "Porównujemy tylko wspólne pełne kilometry. Dane tylko z Twojego dziennika.",
+    note: "Porównujemy tylko wspólne pełne kilometry. Dane tylko z tego dziennika.",
     pick: "Z którym treningiem porównać?",
     none: "Wybierz trening…",
     option: "{date} · {title}",
@@ -612,7 +612,9 @@ export const plJournal = {
       errFew: "Za mało punktów w tym fragmencie. Poszerz zakres.",
     },
     delete: "Usuń trening",
-    deleteConfirm: "Usunąć ten trening? Przez chwilę po usunięciu możesz to cofnąć.",
+    deleteConfirm: "Usunąć ten trening? Przez chwilę możesz go przywrócić.",
+    /** with an account: the comments under a run go with it and undo does not bring them back */
+    deleteConfirmAccount: "Usunąć ten trening? Przez chwilę możesz go przywrócić, ale komentarze pod nim znikną na stałe.",
     deleteYes: "Tak, usuń",
     deleteNo: "Nie",
     deleteError: "Nie udało się usunąć treningu. Spróbuj ponownie.",

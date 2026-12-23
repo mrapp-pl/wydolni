@@ -95,7 +95,7 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   // List: every active link with what it shares.
   const list = page.getByRole("list", { name: "Lista podopiecznych" });
   const anna = list.getByRole("listitem").filter({ hasText: "Anna Kowalska" });
-  for (const area of ["Treningi", "Plan", "Zdrowie", "Dieta", "Siłownia"]) await expect(anna.getByText(area, { exact: true })).toBeVisible();
+  for (const area of ["Treningi", "Plan", "Starty", "Zdrowie", "Dieta", "Siłownia"]) await expect(anna.getByText(area, { exact: true })).toBeVisible();
   const bartek = list.getByRole("listitem").filter({ hasText: "Bartek Nowak" });
   await expect(bartek.getByText("Treningi", { exact: true })).toBeVisible();
   await expect(bartek.getByText("Zdrowie", { exact: true })).toHaveCount(0);
@@ -105,7 +105,7 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   // Hub → Treningi (newest first, with the athlete's new comment counted).
   await page.getByRole("link", { name: "Otwórz: Anna Kowalska" }).click();
   const nav = page.getByRole("navigation", { name: "Sekcje podopiecznego" });
-  await expect(nav.getByRole("link")).toHaveCount(7);
+  await expect(nav.getByRole("link")).toHaveCount(8);
   await expect(page.getByRole("heading", { name: "Treningi" })).toBeVisible();
   await expect(page.getByRole("link", { name: /1 nowy komentarz/ })).toBeVisible();
   await noHorizontalScroll(page);
