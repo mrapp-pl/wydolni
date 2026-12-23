@@ -3,7 +3,7 @@
 
 import { useMemo } from "react";
 import { View } from "react-native";
-import type { ActivitySample } from "@wydolni/core/activity-model";
+import { isRunLike, type ActivitySample, type ActivitySport } from "@wydolni/core/activity-model";
 import { bestEffortResult, bestEfforts, type BestEffort, type BestEffortKey } from "@wydolni/core/best-efforts";
 import { borderWidth, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -25,9 +25,9 @@ function resultText(e: BestEffort): string {
   return e.confidence === "low" ? `${text}*` : text;
 }
 
-export function BestEffortsCard({ source, samples }: { source: string; samples: readonly ActivitySample[] | undefined }) {
+export function BestEffortsCard({ source, sport = "run", samples }: { source: string; sport?: string; samples: readonly ActivitySample[] | undefined }) {
   const { c } = useAppTheme();
-  const efforts = useMemo(() => (source === "strava" || !samples?.length ? [] : bestEfforts(samples)), [source, samples]);
+  const efforts = useMemo(() => (source === "strava" || !isRunLike(sport as ActivitySport) || !samples?.length ? [] : bestEfforts(samples)), [source, sport, samples]);
   if (efforts.length === 0) return null;
   const hasSteep = efforts.some((e) => e.confidence === "low");
   return (

@@ -4,6 +4,7 @@
 
 import { type AdaptiveTdee, type EnergyDay, type GoalEnergyForecast, adaptiveTdee, goalForecast, weightTrendSeries } from "./adaptive-tdee";
 import { addDays } from "./calendar";
+import { withoutOpenDay } from "./local-day";
 import {
   GOAL_LIMITS,
   KCAL_PER_KG,
@@ -82,7 +83,7 @@ export function recentAverageSteps(days: readonly { day: string; steps?: number 
 
 /** Waga z trendu, TDEE (adaptacyjne albo ze wzoru) i BMR na `today`. */
 export function energyPicture(days: PlanDay[], body: PlanBody | null, today: string): EnergyPicture {
-  const past = days.filter((d) => d.day <= today);
+  const past = withoutOpenDay(days.filter((d) => d.day <= today), today);
   const series = weightTrendSeries(past);
   const currentKg = series.length > 0 ? (series[series.length - 1]!.trendKg ?? null) : null;
   const weighIns = past.filter((d) => has(d.weightKg)).sort((a, b) => a.day.localeCompare(b.day));
