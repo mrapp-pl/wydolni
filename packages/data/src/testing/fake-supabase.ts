@@ -282,6 +282,9 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         // One statement: when any row is refused, none of them is saved.
         const added: Row[] = (this.bulk ?? [this.payload]).map((values) => ({ ...values, id: serverId(), created_at: serverTime(), updated_at: serverTime() }));
         if (added.some((row) => row[owner(this.table)] !== userId)) return denied("new row violates row-level security policy");
+        // Like the check of `activity_streams` in the migrations: {user_id}/{activity_id}/…
+        if (this.table === "activity_streams" && added.some((row) => !String(row.storage_path).startsWith(`${row.user_id}/${row.activity_id}/`)))
+          return { data: null, error: { code: "23514", message: "violates check constraint activity_streams_check" } };
         if (added.some((row) => this.violatesUnique(row))) return { data: null, error: { code: "23505", message: "duplicate key" } };
         list.push(...added);
         return this.returning ? this.shape(added.map((row) => ({ ...row }))) : { data: null, error: null };
