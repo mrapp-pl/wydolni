@@ -72,6 +72,24 @@ describe("import and the plan", () => {
     expect((await repo.list())[0]!.plan_day_id).toBe(monday.id);
   });
 
+  it("a session marked as changed before the import keeps its mark", async () => {
+    const today = await session("2026-12-08");
+    await plan.setStatus(today.id, "changed");
+    const { press } = await importFiles("2026-12-08T08:00:00.000Z");
+    expect(await status(today.id)).toBe("changed");
+    await press("To nie ten trening");
+    expect(await status(today.id)).toBe("changed");
+  });
+
+  it("undoing a batch leaves a session ticked before the import ticked", async () => {
+    const [tue, thu] = [await session("2026-12-08"), await session("2026-12-10")];
+    await plan.setStatus(tue.id, "done");
+    const { press } = await importFiles("2026-12-08T08:00:00.000Z", "2026-12-10T08:00:00.000Z");
+    expect(await status(thu.id)).toBe("done");
+    await press("Cofnij import");
+    expect([await status(tue.id), await status(thu.id)]).toEqual(["done", "planned"]);
+  });
+
   it("links several files at once; undoing the import puts the plan back", async () => {
     const days = [await session("2026-12-08"), await session("2026-12-10")];
     const { text, press } = await importFiles("2026-12-08T08:00:00.000Z", "2026-12-10T08:00:00.000Z");

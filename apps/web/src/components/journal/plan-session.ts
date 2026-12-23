@@ -49,8 +49,9 @@ export interface PlanSession extends RunPlanView {
 
 function resolve(view: RunPlanView, activityId: string): PlanSession {
   const guess = view.linked || matchDismissed(activityId) ? null : view.guess;
-  const obvious = guess && guess.dayShift === 0 && guess.row.status === "done" ? guess.row : null;
-  return { ...view, session: view.linked ?? obvious, ask: guess && !obvious ? guess.row : null };
+  const session = view.linked ?? (guess && view.obvious ? guess.row : null);
+  // A session already ticked has its answer; only an open one is worth a question.
+  return { ...view, session, ask: !session && guess?.row.status === "planned" ? guess.row : null };
 }
 
 /** The planned session of a workout. A failed read hides the line — the workout itself must stay readable. */

@@ -106,7 +106,7 @@ const CASES: [string, ReactElement][] = [
     <PlanSessionLine
       key="psl"
       activity={{ id: "a", sport: "run", source: "manual", local_date: "2026-12-08" } as ActivityRow}
-      plan={{ linked: null, session: null, guess: { row: PLANNED, dayShift: -1 }, ask: PLANNED, choices: [PLANNED] }}
+      plan={{ linked: null, session: null, guess: { row: PLANNED, dayShift: -1 }, obvious: false, ask: PLANNED, choices: [PLANNED] }}
       onLink={async () => undefined}
       onDismiss={() => undefined}
     />,

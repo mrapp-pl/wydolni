@@ -21,6 +21,8 @@ export interface RunPlanView {
   linked: PlanDayRow | null;
   /** the best match when nothing is linked; negative day shift = planned earlier than done */
   guess: { row: PlanDayRow; dayShift: number } | null;
+  /** the guess can be shown without asking: a ticked session of the same day and no other run that fits it better */
+  obvious: boolean;
   /** sessions to choose from by hand, the closest days first (the linked one is always there) */
   choices: PlanDayRow[];
 }
@@ -57,9 +59,12 @@ export function createPlanLinks(store: KeyValueStore, options: CollectionOptions
     return hit && row ? { row, dayShift: hit.dayShift } : null;
   }
 
+  /** Marked by the runner: "done", or "changed" when the session was done in another form. A link never overwrites it. */
+  const ticked = (row: Pick<PlanDayRow, "status">) => row.status === "done" || row.status === "changed";
+
   async function link(activityId: string, row: Pick<PlanDayRow, "id" | "status">): Promise<ActivityRow> {
     const saved = await activities.update(activityId, { plan_day_id: row.id });
-    if (row.status !== "done") await plan.setStatus(row.id, "done");
+    if (!ticked(row)) await plan.setStatus(row.id, "done");
     return saved;
   }
 
@@ -80,11 +85,15 @@ export function createPlanLinks(store: KeyValueStore, options: CollectionOptions
       const rows = [...around, ...far].filter(isSession);
       const linked = rows.find((r) => r.id === run.plan_day_id) ?? null;
       const others = (await runs()).filter((a) => a.id !== run.id);
-      const taken = new Set(others.map((a) => a.plan_day_id));
+      const taken = new Set(others.flatMap((a) => (a.plan_day_id ? [a.plan_day_id] : [])));
+      const guess = linked || !canLinkToPlan(run) ? null : guessFor(run, around, others);
+      const sameDay = [run, ...others].filter((a) => a.local_date === run.local_date && !a.plan_day_id).map(toMatchRun);
+      const closest = guess?.dayShift === 0 && ticked(guess.row) ? matchRunsToPlan(sameDay, around.map(toMatchDay), taken).get(run.id) : undefined;
       const distance = (r: PlanDayRow) => Math.abs(daysBetween(run.local_date, r.day));
       return {
         linked,
-        guess: linked || !canLinkToPlan(run) ? null : guessFor(run, around, others),
+        guess,
+        obvious: closest !== undefined && closest.id === guess?.row.id,
         choices: rows.filter((r) => !taken.has(r.id)).sort((a, b) => distance(a) - distance(b) || a.day.localeCompare(b.day) || a.id.localeCompare(b.id)),
       };
     },
@@ -104,16 +113,24 @@ export function createPlanLinks(store: KeyValueStore, options: CollectionOptions
       return { ...guess, linked: true };
     },
 
-    /** Same-day links for a whole batch import; returns how many runs were linked. */
-    async afterBatch(ids: readonly string[]): Promise<number> {
+    /**
+     * Same-day links for a whole batch import: how many runs were linked, and which of them ticked their session (for the
+     * undo — a session the runner had ticked before stays ticked).
+     */
+    async afterBatch(ids: readonly string[]): Promise<{ linked: number; ticked: Pick<ActivityRow, "id" | "plan_day_id">[] }> {
       const added = new Set(ids);
       const [all, rows] = await Promise.all([runs(), plan.all()]);
       const fresh = all.filter((a) => added.has(a.id) && canLinkToPlan(a) && !a.plan_day_id);
       const taken = new Set(all.flatMap((a) => (a.plan_day_id ? [a.plan_day_id] : [])));
       const byId = new Map(rows.map((r) => [r.id, r]));
       const hits = matchRunsToPlan(fresh.map(toMatchRun), rows.map(toMatchDay), taken);
-      for (const [runId, session] of hits) await link(runId, byId.get(session.id)!);
-      return hits.size;
+      const out: Pick<ActivityRow, "id" | "plan_day_id">[] = [];
+      for (const [runId, session] of hits) {
+        const row = byId.get(session.id)!;
+        await link(runId, row);
+        if (!ticked(row)) out.push({ id: runId, plan_day_id: row.id });
+      }
+      return { linked: hits.size, ticked: out };
     },
 
     /**

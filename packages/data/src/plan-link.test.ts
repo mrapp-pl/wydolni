@@ -60,7 +60,7 @@ describe("createPlanLinks — batch, correction and undo", () => {
     const wed = await session(WED, 12);
     const a = await run(MON, 8.1);
     const b = await run(TUE, 12);
-    expect(await links.afterBatch([a.id, b.id])).toBe(1);
+    expect(await links.afterBatch([a.id, b.id])).toEqual({ linked: 1, ticked: [{ id: a.id, plan_day_id: mon.id }] });
     expect((await journal.get(a.id))?.plan_day_id).toBe(mon.id);
     expect(await status(wed.id)).toBe("planned");
     await links.release((await journal.get(a.id))!);
@@ -90,6 +90,44 @@ describe("createPlanLinks — batch, correction and undo", () => {
     await run(TUE, 7.9);
     await links.release({ id: a.id, plan_day_id: tue.id });
     expect(await status(tue.id)).toBe("done");
+  });
+
+  it("a batch reports only the sessions it ticked, not one the runner had ticked before", async () => {
+    const { links, journal, plan, session, run, status } = setup();
+    const mon = await session(MON, 8);
+    const tue = await session(TUE, 8);
+    await plan.setStatus(tue.id, "done");
+    const a = await run(MON, 8);
+    const b = await run(TUE, 8);
+    const result = await links.afterBatch([a.id, b.id]);
+    expect(result).toEqual({ linked: 2, ticked: [{ id: a.id, plan_day_id: mon.id }] });
+    await journal.remove(a.id);
+    await journal.remove(b.id);
+    for (const r of result.ticked) await links.release(r);
+    expect([await status(mon.id), await status(tue.id)]).toEqual(["planned", "done"]);
+  });
+
+  it("keeps the runner's own 'changed' when a run is linked and when the link is undone", async () => {
+    const { links, plan, session, run, status } = setup();
+    const tue = await session(TUE, 8);
+    await plan.setStatus(tue.id, "changed");
+    const a = await run(TUE, 8);
+    expect(await links.afterSave(a)).toMatchObject({ linked: true, row: { status: "changed" } });
+    expect(await status(tue.id)).toBe("changed");
+    await links.release({ id: a.id, plan_day_id: tue.id });
+    expect(await status(tue.id)).toBe("changed");
+    await links.change({ ...a, plan_day_id: tue.id }, null);
+    expect(await status(tue.id)).toBe("changed");
+  });
+
+  it("of two unlinked runs only the closer one is shown with the ticked session", async () => {
+    const { links, plan, session, run } = setup();
+    const tue = await session(TUE, 8);
+    await plan.setStatus(tue.id, "done");
+    const close = await run(TUE, 8.1);
+    const far = await run(TUE, 6);
+    expect((await links.view(close)).obvious).toBe(true);
+    expect((await links.view(far)).obvious).toBe(false);
   });
 
   it("a kept duplicate takes over the link of the deleted copy", async () => {

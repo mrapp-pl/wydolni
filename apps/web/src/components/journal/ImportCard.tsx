@@ -84,6 +84,8 @@ interface Batch {
   rated: number;
   /** runs linked to a planned session of their day */
   linked: number;
+  /** the runs that ticked their session; undoing the import puts only these sessions back */
+  ticked: Pick<ActivityRow, "id" | "plan_day_id">[];
   unreadable: ImportFailure[];
   stopped: boolean;
   undone: number | null;
@@ -167,8 +169,9 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
           onProgress: setProgress,
           shouldStop: () => stopRequested.current,
         });
-        const linked = done.added.length > 0 ? await links.afterBatch(done.added).catch(() => 0) : 0;
-        setBatch({ ...done, linked, undone: null });
+        const nothing = { linked: 0, ticked: [] };
+        const plan = done.added.length > 0 ? await links.afterBatch(done.added).catch(() => nothing) : nothing;
+        setBatch({ ...done, ...plan, undone: null });
         changed = done.added.length > 0;
       }
     } catch {
@@ -186,9 +189,8 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     if (!batch || batch.undone !== null || busy) return;
     setBusy(true);
     try {
-      const rows = batch.linked > 0 ? (await repo.list()).filter((r) => r.plan_day_id && batch.added.includes(r.id)) : [];
       for (const id of batch.added) await repo.remove(id);
-      for (const row of rows) await links.release(row).catch(() => undefined);
+      for (const row of batch.ticked) await links.release(row).catch(() => undefined);
       setBatch({ ...batch, undone: batch.added.length });
       onImported();
     } catch {
@@ -220,7 +222,7 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     if (!confirm) rememberMatchDismissed(current.id);
     if (!confirm && state !== "confirmed") return set("dismissed");
     try {
-      const saved = confirm ? await links.change(current.activity, row) : await links.change({ ...current.activity, plan_day_id: row.id }, null, row.status === "done");
+      const saved = confirm ? await links.change(current.activity, row) : await links.change({ ...current.activity, plan_day_id: row.id }, null, row.status === "done" || row.status === "changed");
       setFailed(false);
       set(confirm ? "confirmed" : "dismissed", saved);
       onImported();
