@@ -17,7 +17,7 @@ import {
   removeCoachPlanDay,
   updateCoachPlanDay,
 } from "@wydolni/data/coach-plan";
-import { catalogCodeFromId, createPlanRepo, planDayKm, planDayLine, PLAN_RUN_SPORTS, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, createPlanRepo, planDayKm, planDayLine, RUN_SPORTS, type ExecutedDay, type PlanDayRow } from "@wydolni/data/plan";
 import { createProfileRepo } from "@wydolni/data/profile";
 import type { WydolniClient } from "@wydolni/data/supabase";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -149,7 +149,7 @@ export function HubPlan({
     const from = startOfWeek(addDays(today, -DAYS_BACK));
     const [days, executed, athlete, done] = await Promise.all([plan.all(), plan.executed(from, today), loadAthlete(today, profile), activities.list()]);
     const runs = new Map<string, string>();
-    for (const a of done.filter((x) => x.local_date >= from && PLAN_RUN_SPORTS.has(x.sport)).sort((x, y) => (x.distance_m ?? 0) - (y.distance_m ?? 0))) runs.set(a.local_date, a.id);
+    for (const a of done.filter((x) => x.local_date >= from && RUN_SPORTS.has(x.sport)).sort((x, y) => (x.distance_m ?? 0) - (y.distance_m ?? 0))) runs.set(a.local_date, a.id);
     return { today, days, executed, athlete, runs };
   }, [plan, profile, activities]);
 

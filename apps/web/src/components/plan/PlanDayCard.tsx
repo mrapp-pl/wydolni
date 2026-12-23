@@ -7,7 +7,7 @@ import type { MoveOption } from "@wydolni/core/week-missed";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
 import { sameWorkout } from "@wydolni/core/workout-form";
 import { RowChangedError } from "@wydolni/data/collection";
-import { catalogCodeFromId, editedWorkoutFields, planDayHeadline, planDayLine, planDayOwnText, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
+import { catalogCodeFromId, editedWorkoutFields, isFromCoach, planDayHeadline, planDayLine, planDayOwnText, workoutFormOfRow, type PlanDayRow, type PlanDayStatus } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -208,19 +208,17 @@ export function PlanDayCard({
             </div>
             {!race && onMove && moveTargets && row.status === "planned" ? (
               moveTargets.length > 0 ? (
-                <select
-                  aria-label={t("plan.adapt.moveLabel")}
-                  value=""
-                  onChange={(e) => e.target.value && onMove(e.target.value)}
-                  className="min-h-9 w-fit rounded-control border border-line-strong bg-surface px-3 text-sm text-ink focus-visible:border-accent focus-visible:outline-offset-0 pointer-coarse:min-h-11"
-                >
-                  <option value="">{t("plan.adapt.moveLabel")}…</option>
-                  {moveTargets.map((o) => (
-                    <option key={o.date} value={o.date}>
-                      {o.flag === "adjacent-hard" ? t("plan.adapt.chooseDayCaution", { day: dayLabel(o.date) }) : dayLabel(o.date)}
-                    </option>
-                  ))}
-                </select>
+                <div role="group" aria-label={t("plan.adapt.moveLabel")} className="flex flex-col gap-1.5">
+                  <span className="text-sm text-muted">{t("plan.adapt.moveLabel")}</span>
+                  <span className="flex flex-wrap gap-1.5">
+                    {moveTargets.map((o) => (
+                      <Button key={o.date} variant="secondary" size="sm" onClick={() => onMove(o.date)}>
+                        {o.flag === "adjacent-hard" ? t("plan.adapt.chooseDayCaution", { day: dayLabel(o.date) }) : dayLabel(o.date)}
+                      </Button>
+                    ))}
+                  </span>
+                  <span className="text-sm text-muted">{t(isFromCoach(row) ? "plan.adapt.moveCoach" : "plan.adapt.moveDrag")}</span>
+                </div>
               ) : (
                 <p className="text-sm text-muted">{t("plan.adapt.moveNone")}</p>
               )

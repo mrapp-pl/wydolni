@@ -11,6 +11,8 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { InlineError } from "@/components/ui/FormErrors";
 import { Card } from "@/components/ui/Card";
+import { SaveError } from "@/components/ui/SaveError";
+import { attemptSave } from "@/components/ui/useSave";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { getStore } from "@/lib/data";
@@ -46,14 +48,17 @@ export function FuelCard({
   const [carbs, setCarbs] = useState(settings?.carbsPerHourG !== undefined ? String(settings.carbsPerHourG) : "");
   const [coffee, setCoffee] = useState(settings?.coffeeMg ? String(settings.coffeeMg) : "");
   const [aid, setAid] = useState(aidStationsKm.map((k) => formatKm(k)).join(", "));
+  const [failed, setFailed] = useState(false);
   const selected = new Set(settings?.productIds ?? []);
   const aidList = parseKmList(aid);
 
   async function save(patch: Partial<RaceFuelSettings>) {
     const next: RaceFuelSettings = { productIds: settings?.productIds ?? [], ...settings, ...patch };
     for (const key of Object.keys(patch) as (keyof RaceFuelSettings)[]) if (patch[key] === undefined) delete next[key];
-    await createRacesRepo(getStore()).setDetails(raceId, { fuel: next });
-    onChanged();
+    // No busy guard: these fields save while typing and the last value has to win.
+    const ok = await attemptSave(() => createRacesRepo(getStore()).setDetails(raceId, { fuel: next }));
+    setFailed(!ok);
+    if (ok) onChanged();
   }
 
   function toggleProduct(id: string, on: boolean) {
@@ -69,6 +74,7 @@ export function FuelCard({
     <Card className="flex flex-col gap-4">
       <SectionTitle>{t("races.fuel.title")}</SectionTitle>
       <p className="max-w-prose text-md text-muted">{t("races.fuel.lead")}</p>
+      <SaveError show={failed} />
 
       {target && target.cls === "none" ? <Notice tone="info">{t("races.fuel.none")}</Notice> : null}
 

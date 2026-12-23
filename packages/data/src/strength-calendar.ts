@@ -6,7 +6,7 @@ import type { ICalEvent } from "@wydolni/core/ical";
 import { strengthRangeEvents, type StrengthIcsLabels } from "@wydolni/core/strength-ics";
 import { sessionProgress } from "@wydolni/core/strength-session";
 import type { DatedSession } from "@wydolni/core/strength-weeks";
-import { createActivitiesRepo } from "./activities";
+import { createActivitiesRepo, type ActivityRow } from "./activities";
 import type { KeyValueStore } from "./store";
 import { createStrengthRepo } from "./strength";
 
@@ -57,7 +57,8 @@ export async function strengthMinutesReader(store: KeyValueStore, moduleOn: bool
   if (!moduleOn) return () => ({ minutes: 0, source: "none" });
   const [sessions, recorded] = await Promise.all([
     loadSessions(store).catch((): StrengthLoadSession[] => []),
-    createActivitiesRepo(store).list().then((rows) => rows.filter((a) => a.sport === "strength"), () => []),
+    // Only the strength rows are asked for: a calendar month must not download the whole journal.
+    createActivitiesRepo(store).activities.listIn("sport", ["strength"]).catch((): ActivityRow[] => []),
   ]);
   return (day, journal) => {
     const rows = [...(journal ?? []).filter((a) => a.local_date === day), ...recorded.filter((a) => a.local_date !== day)];

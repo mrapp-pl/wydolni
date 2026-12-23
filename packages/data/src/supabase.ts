@@ -8,7 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUnit } from "@wydolni/core/catalog";
 import type { Database } from "@wydolni/db";
-import { RowChangedError, textOf, type BaseRow, type Collection } from "./collection";
+import { RowChangedError, inDays, textOf, type BaseRow, type Collection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { catalogCodeFromId, catalogUnitId } from "./plan";
 import type { AccountConsents, CollectionBackend, RemoteSource } from "./remote";
@@ -125,6 +125,9 @@ const SERVER_FIELDS = ["id", "created_at", "updated_at"] as const;
 const FILTER_CHUNK = 100;
 /** Rows in one page of a single column (the server cuts an answer at 1000 rows). */
 const COLUMN_PAGE = 1000;
+/** The days a filter can name; anything outside is an open end (see `readDays`). */
+const FIRST_DAY = "0001-01-01";
+const LAST_DAY = "9999-12-31";
 /** Rows in one bulk insert. */
 const INSERT_CHUNK = 500;
 
@@ -174,6 +177,8 @@ export function supabaseCollection<T extends BaseRow>(
   // A panel screen has several cards that read the same table (or the same row) at once; they share one read.
   let reading: { userId: string; rows: Promise<T[]> } | null = null;
   const readingRows = new Map<string, Promise<T | null>>();
+  // Day ranges read lately or still on their way; a range inside one of them needs no request of its own.
+  let ranges: { userId: string; at: number; done: boolean; field: string; from: string | null; to: string | null; rows: Promise<T[]> }[] = [];
   let version = 0;
 
   const forget = () => {
@@ -181,6 +186,7 @@ export function supabaseCollection<T extends BaseRow>(
     cache = null;
     reading = null;
     readingRows.clear();
+    ranges = [];
   };
   /** A write. Reads started before or during it may hold the old rows, so they are forgotten on both sides. */
   async function writing<R>(run: () => Promise<R>): Promise<R> {
@@ -225,11 +231,18 @@ export function supabaseCollection<T extends BaseRow>(
   }
 
   /** Every matching row, page by page (PostgREST cuts one answer at 1000 rows without a word). */
-  async function readPages(userId: string, field?: string, values?: readonly string[]): Promise<T[]> {
+  async function readPages(userId: string, field?: string, values?: readonly string[] | { from: string | null; to: string | null }): Promise<T[]> {
     const rows: T[] = [];
     for (let from = 0; ; from += pageSize) {
       let query = db.from(table).select("*").eq(spec.owner, userId);
-      if (field !== undefined && values !== undefined) query = query.in(field, [...values]);
+      if (field !== undefined && values !== undefined) {
+        if ("from" in values) {
+          if (values.from !== null) query = query.gte(field, values.from);
+          if (values.to !== null) query = query.lte(field, values.to);
+        } else {
+          query = query.in(field, [...values]);
+        }
+      }
       const { data, error } = await query
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
@@ -258,6 +271,29 @@ export function supabaseCollection<T extends BaseRow>(
     }
   }
 
+  function readDays(userId: string, field: string, first: string, last: string): Promise<T[]> {
+    // Callers write "everything" as 0000-01-01 to 9999-12-31. PostgreSQL has no year 0 and refuses the whole query, so an
+    // end that limits nothing is left out; without both ends it is the shared read of the whole table.
+    const from = first < FIRST_DAY ? null : first;
+    const to = last >= LAST_DAY ? null : last;
+    if (from === null && to === null) return readAll();
+    ranges = ranges.filter((r) => !r.done || now() - r.at < (options.cacheMs ?? 0));
+    const known = ranges.find((r) => r.userId === userId && r.field === field && (r.from === null || (from !== null && r.from <= from)) && (r.to === null || (to !== null && r.to >= to)));
+    if (known) return known.rows;
+    const entry = { userId, at: now(), done: false, field, from, to, rows: readPages(userId, field, { from, to }) };
+    ranges.push(entry);
+    entry.rows.then(
+      () => {
+        entry.at = now();
+        entry.done = true;
+      },
+      () => {
+        ranges = ranges.filter((r) => r !== entry); // a failed read is not kept: the next caller asks again
+      },
+    );
+    return entry.rows;
+  }
+
   async function readRow(id: string, userId: string): Promise<T | null> {
     const row = await single(db.from(table).select("*").eq("id", id).eq(spec.owner, userId).maybeSingle());
     return row ? fromDb(row, userId) : null;
@@ -281,6 +317,13 @@ export function supabaseCollection<T extends BaseRow>(
       const rows: T[] = [];
       for (const part of chunks([...new Set(values)], FILTER_CHUNK)) rows.push(...(await readPages(userId, field, part)));
       return rows.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
+    },
+
+    async listBetween(field, from, to, where) {
+      const userId = await uid();
+      const whole = cache?.userId === userId && now() - cache.at < (options.cacheMs ?? 0) ? cache.rows : null;
+      const rows = whole ?? (await readDays(userId, field, from, to));
+      return rows.filter((r) => inDays(r, field, from, to) && (where?.(r) ?? true));
     },
 
     async column(field) {
