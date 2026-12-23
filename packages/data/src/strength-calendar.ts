@@ -1,8 +1,7 @@
 // Strength sessions that have a date (`planned_on`) as calendar facts. Local mode: read from the strength repo.
 // Marker only — whether a session is done comes from `sessionProgress` in core (no counting here).
 
-import { strengthLoadActivities, strengthMinutesOn, type StrengthDayMinutes, type StrengthLoadSession } from "@wydolni/core/strength-load";
-import type { LoadActivity } from "@wydolni/core/training-load";
+import { strengthLoadActivities, strengthMinutesOn, type StrengthDayMinutes, type StrengthLoadRow, type StrengthLoadSession } from "@wydolni/core/strength-load";
 import type { ICalEvent } from "@wydolni/core/ical";
 import { strengthRangeEvents, type StrengthIcsLabels } from "@wydolni/core/strength-ics";
 import { sessionProgress } from "@wydolni/core/strength-session";
@@ -40,7 +39,7 @@ export async function strengthCalendarDays(store: KeyValueStore, from: string, t
  * Module sessions trained within `from`…`to` as estimated `LoadActivity` rows (`strengthLoadActivities` in core).
  * No journal dedupe here: callers that also count journal strength activities use `withoutJournalDuplicates` (#2100).
  */
-export async function strengthLoadIn(store: KeyValueStore, from: string, to: string): Promise<LoadActivity[]> {
+export async function strengthLoadIn(store: KeyValueStore, from: string, to: string): Promise<StrengthLoadRow[]> {
   return strengthLoadActivities(await loadSessions(store)).filter((a) => a.date >= from && a.date <= to);
 }
 
