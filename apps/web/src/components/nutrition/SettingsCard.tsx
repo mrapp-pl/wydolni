@@ -10,6 +10,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { SaveError } from "@/components/ui/SaveError";
+import { useAccount } from "@/lib/account";
 import { useSave } from "@/components/ui/useSave";
 import { Field } from "@/components/ui/Field";
 import { checkNumber, editedValue, fmt, toField } from "./format";
@@ -65,6 +66,7 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
   const [water, setWater] = useState(toField(settings?.water_ml_per_kg ?? null, 0));
   const [submitted, setSubmitted] = useState(false);
   const save = useSave();
+  const onAccount = useAccount().status === "signedIn";
 
   const year = Number(day.slice(0, 4));
   // Pola z profilu nie są edytowane tutaj; wpis lokalny zostaje jako zapas (bez migracji).
@@ -181,7 +183,7 @@ export function SettingsCard({ settings, profile, day, repos, onSaved, goalDrive
             placeholder={String(WATER.defaultMlPerKg)}
             onChange={(e) => setWater(e.target.value)}
             error={err("water", WATER.settingMlPerKg.min, WATER.settingMlPerKg.max)}
-            hint={t("nutrition.water.settingHint")}
+            hint={onAccount ? `${t("nutrition.water.settingHint")} ${t("nutrition.water.settingDeviceOnly")}` : t("nutrition.water.settingHint")}
             className="max-w-xs"
           />
           {minor ? (

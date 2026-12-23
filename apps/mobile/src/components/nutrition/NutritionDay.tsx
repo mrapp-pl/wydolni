@@ -55,7 +55,7 @@ import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { gramsPerKg } from "@wydolni/core/nutrition-week";
 import { settingsDeficitToKeep, settingsFormDraft } from "@wydolni/core/nutrition-settings-form";
 import { TextLink } from "@/components/ui/TextLink";
-import { useStorageNote } from "@/lib/account";
+import { useAccount, useStorageNote } from "@/lib/account";
 import { store } from "@/lib/data";
 import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
 import { useStrengthOn } from "@/lib/coaching";
@@ -143,6 +143,7 @@ function SettingsForm({
 }) {
   const profileYear = profile?.birth_year ?? null;
   const profileHeight = profile?.height_cm ?? null;
+  const onAccount = useAccount().status === "signedIn";
   const draft = settingsFormDraft(existing);
   const [sex, setSex] = useState<"male" | "female" | null>(draft.sex);
   const [birth, setBirth] = useState(draft.birth);
@@ -206,7 +207,7 @@ function SettingsForm({
         value={water}
         placeholder={String(WATER.defaultMlPerKg)}
         onChangeText={setWater}
-        hint={t("nutrition.water.settingHint")}
+        hint={onAccount ? `${t("nutrition.water.settingHint")} ${t("nutrition.water.settingDeviceOnly")}` : t("nutrition.water.settingHint")}
         error={bad(wa, false)}
         {...chain(weightIdx + 1)}
       />

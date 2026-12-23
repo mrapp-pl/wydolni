@@ -11,6 +11,7 @@ import { ARTICLE9_PURPOSES, requiredConsent, type Article9Purpose, type GrantedC
 import { deviceCollection, type BaseRow } from "./collection";
 import { consentStatesFrom } from "./consents";
 import { LOCAL_USER_ID } from "./index";
+import { keepWaterOnDevice } from "./nutrition-settings";
 import { LOCAL_PREFIX } from "./optional";
 import type { CollectionBackend } from "./remote";
 import type { KeyValueStore } from "./store";
@@ -220,6 +221,7 @@ export async function migrateDeviceToAccount(
         const row = remapSpecial(step.name, remap(rest, step.refs, progress), progress);
         try {
           map[source.id] = (await target.insert(row)).id;
+          if (step.name === "nutrition_settings") await keepWaterOnDevice(store, backend, source);
           moved[step.name] = (moved[step.name] ?? 0) + 1;
         } catch (error) {
           if (!isUniqueViolation(error)) throw error;

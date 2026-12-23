@@ -6,6 +6,7 @@
 
 import { APP_TIME_ZONE, todayLocal } from "@wydolni/core/calendar";
 import { deviceCollection, localCollection, type BaseRow } from "./collection";
+import { clearDeviceWater } from "./nutrition-settings";
 import { LOCAL_PREFIX } from "./optional";
 import { activeBackend } from "./remote";
 import type { KeyValueStore } from "./store";
@@ -206,6 +207,7 @@ export async function deleteModuleData(
     const collection = localCollection<BaseRow>(store, name, { prefix });
     removed += (await collection.exportAll()).length;
     await collection.clear();
+    if (name === "nutrition_settings") await clearDeviceWater(store);
   }
   return removed;
 }

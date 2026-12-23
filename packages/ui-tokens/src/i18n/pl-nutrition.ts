@@ -778,6 +778,7 @@ export const plNutrition = {
     },
     setting: "Woda (ml na kg masy ciała)",
     settingHint: "Domyślnie 33 ml/kg. W upał i w dni długich biegów pij więcej.",
+    settingDeviceOnly: "Ta wartość zapisze się tylko na tym urządzeniu, nie na koncie.",
   },
   csvImport: {
     title: "Import dziennika jedzenia (CSV)",
