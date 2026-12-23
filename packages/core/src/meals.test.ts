@@ -312,6 +312,8 @@ describe("pozostałe", () => {
     expect(dayBalance(2500, 2550).status).toBe("onTarget");
     expect(dayBalance(2500, 2700).status).toBe("over");
     expect(dayBalance(0, 100).ratio).toBe(0);
+    // the screen shows 2634 and 2072, so what is left must be 562
+    expect(dayBalance(2634.4, 2071.6).remaining).toBe(562);
   });
 });
 

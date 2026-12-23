@@ -143,12 +143,11 @@ export function TrendsScreen() {
   const tdeePicture = energyPicture(days, data.body, today).tdee;
   const formula = tdeePicture.formula;
   const tdeeView = tdeeEstimateView(tdeePicture);
-  const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula });
+  const s = buildTrendSeries(days, { end: today, weeks, formulaTdee: formula, today });
   const weightCard = weightTrendCard({ days, today, formulaTdee: formula, targetKg: data.weightTargetKg });
   const runDays = data.runs.map((e) => ({ date: e.date, distanceKm: e.distanceKm, durationS: e.durationS }));
   const form = show("runnerForm") ? runnerForm(data.monthRuns, today, data.hrZones) : null;
   const consistency = weekConsistency(data.planRows.map(toAdaptDay), { weekOf: today, today, runDates: data.runs.map((r) => r.date), runs: data.runs });
-  const records = monthRecords(data.monthRuns, today);
   const effort = show("easyRunEffort")
     ? easyRunEffort(
         data.monthRuns.map((r) => ({ date: r.date, rpe: r.rpe, easy: getUnit((r.unitCode ?? "").toUpperCase())?.category === "E", distanceKm: r.distanceKm, durationS: r.durationS, source: r.source })),
@@ -172,6 +171,9 @@ export function TrendsScreen() {
   const deltas = deltasNotSaid(deltasForModules(trendsWeekDeltas({ days, runs: runDays, today }), modules), weekObs);
   const note = weekNoteKind(weekObs, trendsLoggedDays({ days, runs: runDays, today }));
   const months = deltasForModules(monthDeltas({ days, runs: runDays, today }), modules);
+  // Of the month records only the one thing the deltas do not say: this month's longest run is the longest ever logged.
+  const records = show("monthRecords") ? monthRecords(data.monthRuns, today) : null;
+  const best = records?.longestIsPersonalBest ? records.current : null;
   const patterns = patternsForModules(patternsCard(days, runDays), modules);
   const intakeWeight = intakeVsWeight(days, today, tdeePicture.tdee);
   const weekLoad = show("weekLoadIntake") ? weekLoadVsIntake(days, runDays, today) : [];
@@ -293,7 +295,7 @@ export function TrendsScreen() {
 
   // Porównanie ze średnią z poprzedniego okresu o tej samej długości (null = za mało pomiarów w którymś z nich).
   const comparisonLine = (metric: TrendMetric, digits: number, unitText: string) => {
-    const view = periodComparisonView(comparePeriods(days, metric, { end: today, weeks }), digits);
+    const view = periodComparisonView(comparePeriods(days, metric, { end: today, weeks, today }), digits);
     if (!view) return null;
     if (view.kind === "same") return t("goals.trends.vsPreviousSame", { count: weeks });
     return t("goals.trends.vsPrevious", { value: `${fmtSigned(view.delta, digits)} ${unitText}`, count: weeks });
@@ -429,7 +431,7 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
-      {months.length > 0 || data.monthLift ? (
+      {months.length > 0 || data.monthLift || best ? (
         <Card className="flex flex-col gap-2" data-testid="month-deltas">
           <SectionTitle>{t("goals.trends.month.title")}</SectionTitle>
           {months.length > 0 ? (
@@ -443,6 +445,7 @@ export function TrendsScreen() {
               ))}
             </ul>
           ) : null}
+          {best ? <p className="text-md text-ink">{t("goals.trends.month.best", { km: fmt(best.longestKm, 1), date: dayLabel(best.longestDate ?? today) })}</p> : null}
           {data.monthLift ? (
             <p className="text-md text-ink" data-testid="month-strength">
               {t("goals.trends.month.strength", {
@@ -453,27 +456,6 @@ export function TrendsScreen() {
             </p>
           ) : null}
           <p className="text-sm text-muted">{t("goals.trends.month.note")}</p>
-        </Card>
-      ) : null}
-
-      {show("monthRecords") ? (
-        <Card className="flex flex-col gap-2" data-testid="month-records">
-          <SectionTitle>{t("goals.trends.records.title")}</SectionTitle>
-          {records ? (
-            <>
-              <ul className="flex flex-col gap-1 text-md text-ink" aria-label={t("goals.trends.records.listLabel")}>
-                <li>{t("goals.trends.records.days", { current: records.current.trainingDays, previous: records.previous.trainingDays })}</li>
-                <li>{t("goals.trends.records.km", { current: fmt(records.current.distanceKm, 1), previous: fmt(records.previous.distanceKm, 1) })}</li>
-                <li>
-                  {t("goals.trends.records.longest", { km: fmt(records.current.longestKm, 1), date: records.current.longestDate ? dayLabel(records.current.longestDate) : "" })}
-                  {records.longestIsPersonalBest ? ` ${t("goals.trends.records.best")}` : ""}
-                </li>
-              </ul>
-              <p className="text-sm text-muted">{t("goals.trends.records.note")}</p>
-            </>
-          ) : (
-            <EmptyState icon="star" text={t("goals.trends.records.empty")} />
-          )}
         </Card>
       ) : null}
 
