@@ -1,12 +1,11 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
-import { type CalendarTextEnv, cellLabel as sharedCellLabel, dayLines as sharedDayLines } from "@wydolni/core/calendar-text";
+import { addMonths, formatDayLabel, formatMonthLabel, linkedDay, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
+import { type CalendarTextEnv, cellLabel as sharedCellLabel, raceLines, trainingParts } from "@wydolni/core/calendar-text";
 import { addDays } from "@wydolni/core/local-day";
-import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary, kcalBarFraction, statusMark } from "@wydolni/core/nutrition-calendar";
+import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary } from "@wydolni/core/nutrition-calendar";
 import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { ConsentsProvider, useConsents } from "@/components/legal/useConsents";
@@ -17,24 +16,19 @@ import { DaySheet } from "@/components/ui/DaySheet";
 import { StepButton } from "@/components/ui/StepButton";
 import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 import { Loading } from "@/components/plan/ui";
-import { StrengthDayLinks } from "@/components/strength/StrengthDayLinks";
+import { Icon } from "@/components/ui/Icon";
 import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
 import { useSwipeStep } from "@/lib/use-swipe-step";
 import { useToday } from "./ui";
 import { CatchUpStrip } from "./CatchUpStrip";
-import { DayStatusStrip } from "./DayStatusStrip";
+import { CalendarDay } from "./CalendarDay";
+import { BodyDots, FoodRingMark, SessionMark, SessionMarks } from "./DayMarks";
 import { CalendarEmptyAction } from "./CalendarEmptyAction";
 import { WeekRampTag } from "./WeekRampTag";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-
-const STATUS_STYLE = {
-  onTarget: "bg-ok-soft text-ink",
-  under: "bg-warn-soft text-ink",
-  over: "bg-bad-soft text-ink",
-} as const;
 
 function weekLabel(week: NutritionCalendarCell[] | null): string {
   const range = weekRangeLabels(week);
@@ -44,32 +38,35 @@ function weekLabel(week: NutritionCalendarCell[] | null): string {
 const textEnv: CalendarTextEnv = { t: (key, params) => t(key as MessageKey, params), fmt };
 /** One spoken label per cell (shared with the phone via core). */
 export const cellLabel = (c: NutritionCalendarCell, health: boolean): string => sharedCellLabel(textEnv, c, health);
-const dayLines = (c: NutritionCalendarCell, health: boolean): string[] => sharedDayLines(textEnv, c, health);
 
-/** Status mark: filled = logged, outline only = not logged (never a "0"). The words live in the cell label and the day sheet. */
-function Dot({ filled }: { filled: boolean }) {
-  return <span className={["inline-block size-1.5 rounded-pill border border-ink", filled ? "bg-ink" : "bg-transparent"].join(" ")} />;
+/** Planned session of the day: "Bieg progowy · 10 km"; empty when the plan names none. */
+function plannedText(c: NutritionCalendarCell): string {
+  return [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x) => x !== null).join(" · ");
 }
+
+/** Lines of a week row: the planned session, or the kinds of training when it has no title, and the races. */
+function rowLines(c: NutritionCalendarCell): string[] {
+  return [plannedText(c) || trainingParts(textEnv, c).join(", "), ...raceLines(textEnv, c)].filter(Boolean);
+}
+
+/** Spoken label of a week row: the cell label and the planned session, which the row shows as text. */
+function rowLabel(c: NutritionCalendarCell, health: boolean): string {
+  const plan = plannedText(c);
+  return [cellLabel(c, health), ...(plan ? [t("nutrition.calendar.plannedSession", { title: plan })] : [])].join(". ");
+}
+
 /** Today is marked with an inset ring so the keyboard focus outline (same accent colour) stays distinguishable. */
 const TODAY_MARK = "ring-2 ring-inset ring-accent";
-
-const TRAINING_MARK = { done: "●", planned: "○", missed: "✕" } as const;
 
 function dayTitle(date: string): string {
   return formatDayLabel(date, "weekdayDate");
 }
 
-/** "Sleep: 7,2 h, usually 6,8 h" for each wellness value of the day that has enough history; neutral wording only. */
-export function usualLines(c: NutritionCalendarCell): string[] {
-  return (c.usual ?? []).filter((u) => u.value !== undefined && u.usual !== undefined).map((u) => t(`nutrition.calendar.usual.${u.key}`, { value: fmt(u.value!, u.key === "sleep" || u.key === "weight" ? 1 : 0), usual: fmt(u.usual!, u.key === "sleep" || u.key === "weight" ? 1 : 0) }));
-}
-
-/** Month view of the nutrition log: eaten kcal vs the day target, training marker, tap a day to open its log. */
+/** Week and month of the user's days: food against the target, training, weight and sleep; a day opens in the day sheet. */
 export function NutritionCalendar() {
   const today = useToday();
   // Quick jump (PanelJump) opens a day through `?dzien=YYYY-MM-DD`; read once on arrival (the page wraps this in <Suspense>).
-  const jumpDay = useSearchParams().get("dzien");
-  const startDay = jumpDay && /^\d{4}-\d{2}-\d{2}$/.test(jumpDay) ? jumpDay : null;
+  const startDay = linkedDay(useSearchParams().get("dzien"));
   const [pickedDay, setPickedDay] = useState<string | null>(startDay);
   const [view, setView] = useState<"week" | "month">("week");
   const [sheetDay, setSheetDay] = useState<string | null>(startDay);
@@ -81,7 +78,7 @@ export function NutritionCalendar() {
   const consents = useConsents();
   const { states } = consents;
   const health = states?.health_data.granted === true;
-  const { data, error, retry } = useMonthData(repos, month, states ? states.health_data.granted : null, today);
+  const { data, error, retry, reload } = useMonthData(repos, month, states ? states.health_data.granted : null, today);
 
   const step = (dir: -1 | 1) => {
     if (!focus) return;
@@ -150,6 +147,11 @@ export function NutritionCalendar() {
     setSheetDay(null);
     if (date) requestAnimationFrame(() => gridRef.current?.querySelector<HTMLElement>(`[data-date="${date}"]`)?.focus());
   };
+  /** Also moves the calendar to the day, so a day from another week or month (catch-up strip) really opens. */
+  const openDay = (date: string) => {
+    setPickedDay(date);
+    setSheetDay(date);
+  };
   const sheetCell = data && sheetDay ? (data.weeks.flat().find((c) => c.date === sheetDay) ?? null) : null;
 
   return (
@@ -160,11 +162,11 @@ export function NutritionCalendar() {
           {!data ? (
             <Loading text={t("common.loading")} error={error} onRetry={retry} skeleton="calendar" />
           ) : (
-            <div className="flex flex-col gap-3" {...swipe}>
+            <div ref={gridRef} className="flex flex-col gap-3" {...swipe}>
               <p className="text-sm text-muted" role="status">
                 {statusLine}
               </p>
-              {today ? <CatchUpStrip repos={repos} today={today} health={health} onOpenDay={setSheetDay} /> : null}
+              {today ? <CatchUpStrip repos={repos} today={today} health={health} onOpenDay={openDay} /> : null}
               <CalendarEmptyAction empty={shown?.loggedDays === 0} />
               <SegmentedRadio
                 label={t("nutrition.calendar.view.label")}
@@ -183,26 +185,43 @@ export function NutritionCalendar() {
                     <li key={c.date}>
                       <button
                         type="button"
-                        onClick={() => setSheetDay(c.date)}
+                        data-date={c.date}
+                        onClick={() => openDay(c.date)}
+                        aria-label={rowLabel(c, health)}
                         aria-current={c.date === today ? "date" : undefined}
                         className={[
-                          "flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm",
-                          c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
+                          "flex min-h-14 w-full items-center gap-3 rounded-lg bg-lane px-3 py-2 text-left text-sm text-ink hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent",
                           c.date === today ? TODAY_MARK : "",
                         ].join(" ")}
                       >
-                        <span className="font-semibold first-letter:uppercase">{dayTitle(c.date)}</span>
-                        <span className="flex flex-col items-end text-xs">
-                          {dayLines(c, health).map((line) => (
-                            <span key={line}>{line}</span>
+                        <FoodRingMark cell={c} size={40}>
+                          <span className="font-numeric font-semibold">{Number(c.date.slice(8))}</span>
+                        </FoodRingMark>
+                        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <span className="font-semibold first-letter:uppercase">{formatDayLabel(c.date, { weekday: "long" })}</span>
+                          {rowLines(c).map((line, i) => (
+                            <span key={line} className="flex items-center gap-1.5 text-muted">
+                              {i === 0 ? <SessionMarks cell={c} /> : null}
+                              <span className="min-w-0">{line}</span>
+                            </span>
                           ))}
+                        </span>
+                        <span className="flex shrink-0 flex-col items-end font-numeric">
+                          {c.logged ? <span className="font-semibold">{t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) })}</span> : null}
+                          {c.logged && c.targetKcal !== null ? <span className="text-xs text-muted">{t("nutrition.calendar.ofDayTarget", { value: fmt(c.targetKcal, 0) })}</span> : null}
+                          {health && (c.weightKg !== null || c.sleepLogged) ? (
+                            <span className="flex items-center gap-1 text-xs text-muted">
+                              {c.weightKg !== null ? t("nutrition.calendar.kg", { value: fmt(c.weightKg, 1) }) : null}
+                              {c.sleepLogged ? <Icon name="moon" size={13} /> : null}
+                            </span>
+                          ) : null}
                         </span>
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <div ref={gridRef} role="grid" aria-label={formatMonthLabel(data.month)} className="flex flex-col gap-1">
+                <div role="grid" aria-label={formatMonthLabel(data.month)} className="flex flex-col gap-1">
                   <div role="row" className="grid grid-cols-7 gap-1">
                     {WEEKDAYS.map((d) => (
                       <div key={d} role="columnheader" className="text-center text-xs font-semibold text-muted">
@@ -220,38 +239,20 @@ export function NutritionCalendar() {
                           data-date={c.date}
                           tabIndex={c.date === focus ? 0 : -1}
                           onKeyDown={(e) => onGridKey(e, c.date)}
-                          onClick={() => {
-                            setPickedDay(c.date);
-                            setSheetDay(c.date);
-                          }}
+                          onClick={() => openDay(c.date)}
                           aria-label={cellLabel(c, health)}
                           aria-current={c.date === today ? "date" : undefined}
                           className={[
-                            "flex min-h-14 min-w-11 flex-col items-center justify-between rounded-lg p-1 text-xs hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent pointer-coarse:min-h-14",
-                            c.status ? STATUS_STYLE[c.status] : "bg-lane text-ink",
+                            "flex min-h-16 min-w-0 flex-col items-center justify-between gap-0.5 rounded-lg bg-lane px-0.5 py-1 text-xs text-ink hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent",
                             c.inMonth ? "" : "opacity-40",
                             c.date === today ? TODAY_MARK : "",
                           ].join(" ")}
                         >
-                          <span className="font-semibold">{Number(c.date.slice(8))}</span>
-                          <span aria-hidden="true" className="tabular-nums">
-                            {c.logged ? `${statusMark(c)}${c.completeness === "partial" ? "~" : ""}${fmt(c.eatenKcal, 0)}` : ""}
-                          </span>
-                          <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-pill bg-line">
-                            <span className="block h-full rounded-pill bg-ink" style={{ width: `${Math.round(kcalBarFraction(c) * 100)}%` }} />
-                          </span>
-                          <span aria-hidden="true" className="h-3 leading-none text-move">
-                            {c.training ? TRAINING_MARK[c.training] : ""}
-                            {c.races.length > 0 ? <span className={c.races.some((r) => r.status === "planned") ? "" : "opacity-50"}>⚑</span> : null}
-                            {c.keyDayCarbs ? <span className="ml-0.5 text-xs font-semibold">{t(`nutrition.calendar.keyDayMark.${c.keyDayCarbs}`)}</span> : null}
-                            {c.raceWeekCarbs ? <span className="ml-0.5 text-xs font-semibold">{t("nutrition.calendar.raceWeekCarbs.mark")}</span> : null}
-                          </span>
-                          {health ? (
-                            <span aria-hidden="true" className="flex h-2 items-center gap-1">
-                              <Dot filled={c.weightKg !== null} />
-                              <Dot filled={c.sleepLogged} />
-                            </span>
-                          ) : null}
+                          <FoodRingMark cell={c} size={32}>
+                            <span className="font-numeric font-semibold">{Number(c.date.slice(8))}</span>
+                          </FoodRingMark>
+                          <SessionMarks cell={c} />
+                          {health ? <BodyDots cell={c} /> : null}
                         </button>
                       ))}
                     </div>
@@ -259,36 +260,30 @@ export function NutritionCalendar() {
                 </div>
               )}
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-                <li>{t("nutrition.calendar.legend.onTarget")}</li>
-                <li>{t("nutrition.calendar.legend.under")}</li>
-                <li>{t("nutrition.calendar.legend.over")}</li>
-                <li>{t("nutrition.calendar.legend.open")}</li>
-                <li>{t("nutrition.calendar.legend.partial")}</li>
-                <li>{t("nutrition.calendar.legend.trained")}</li>
-                <li>{t("nutrition.calendar.legend.race")}</li>
-                {health ? <li>{t("nutrition.calendar.legend.marks")}</li> : null}
+                <li>{t("nutrition.calendar.marks.ring")}</li>
+                <li className="flex items-center gap-1.5">
+                  <SessionMark kind="run" done />
+                  <SessionMark kind="strength" done />
+                  {t("nutrition.calendar.marks.done")}
+                </li>
+                <li className="flex items-center gap-1.5">
+                  <SessionMark kind="run" done={false} />
+                  {t("nutrition.calendar.marks.planned")}
+                </li>
+                {view === "month" && health ? <li>{t("nutrition.calendar.marks.body")}</li> : null}
+                {data.weeks.flat().some((c) => c.races.length > 0) ? <li>⚑ {t("nutrition.calendar.marks.race")}</li> : null}
               </ul>
             </div>
           )}
         </Card>
       </ConsentGate>
+      {/* The same consent as the calendar behind it: a link with a day must not open the sheet over a closed gate. */}
+      <ConsentGate purpose="nutrition_data" fallback={null}>
+        <DaySheet open={sheetCell !== null} onClose={closeSheet} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
+          {sheetCell ? <CalendarDay key={sheetCell.date} cell={sheetCell} repos={repos} health={health} today={today} onChanged={reload} /> : null}
+        </DaySheet>
+      </ConsentGate>
       </ConsentsProvider>
-      <DaySheet open={sheetCell !== null} onClose={closeSheet} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
-        {sheetCell ? (
-          <div className="flex flex-col gap-3">
-            <DayStatusStrip cell={sheetCell} health={health} />
-            <ul className="flex flex-col gap-1 text-sm text-ink">
-              {[...dayLines(sheetCell, health), ...(health ? usualLines(sheetCell) : [])].map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-            <StrengthDayLinks day={sheetCell.date} />
-            <Link href={`/app/zywienie?day=${sheetCell.date}`} className="inline-flex min-h-11 items-center justify-center rounded-pill bg-ink px-4 text-sm font-semibold text-bg">
-              {t("nutrition.calendar.openDay")}
-            </Link>
-          </div>
-        ) : null}
-      </DaySheet>
     </PanelPage>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { memoryStore, webStorage, type KeyValueStore } from "@wydolni/data";
+import { memoryStore, webStorage, type KeyValueStore } from "@wydolni/data/store";
 import { withRemote } from "@wydolni/data/remote";
 import { supabaseRemote } from "@wydolni/data/supabase";
 import { browserClient } from "./supabase/client";

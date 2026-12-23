@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  dayButtonLabel,
+  dayButtonDetails,
   dayLabel,
   dayMonth,
   durationLabel,
@@ -109,24 +109,9 @@ describe("weekDayTone", () => {
   });
 });
 
-describe("dayButtonLabel (WCAG 2.5.3 Label in Name)", () => {
-  const norm = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-
-  it("starts with the text visible on a phone for a rest day", () => {
-    const label = dayButtonLabel({ date: "2026-12-07", rows: [], rest: "Wolne", extras: [] });
-    expect(label.startsWith("pon 7 Wolne")).toBe(true);
-    expect(label).toContain("poniedziałek 7 grudnia");
-  });
-
-  it("keeps the visible badge and amount in order, then the long details", () => {
-    const label = dayButtonLabel({
-      date: "2026-12-09",
-      rows: [{ code: "E", amount: "8", detail: "E 8 km, zaplanowane" }],
-      rest: "Wolne",
-      extras: ["wykonano 8 km"],
-    });
-    expect(norm(label).startsWith(norm("śr 9 E 8"))).toBe(true);
-    expect(label).toContain("E 8 km, zaplanowane");
-    expect(label.endsWith("wykonano 8 km")).toBe(true);
+describe("dayButtonDetails", () => {
+  it("gives the long date, then the sessions and the rest, set apart from the visible text before it", () => {
+    expect(dayButtonDetails({ date: "2026-12-07", rows: [], extras: [] })).toBe("; poniedziałek 7 grudnia");
+    expect(dayButtonDetails({ date: "2026-12-09", rows: ["E 8 km, zaplanowane"], extras: ["wykonano 8 km"] })).toBe("; środa 9 grudnia; E 8 km, zaplanowane; wykonano 8 km");
   });
 });

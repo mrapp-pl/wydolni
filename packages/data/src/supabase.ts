@@ -50,7 +50,8 @@ export const TABLE_SPECS = {
   wellness_days: { owner: "user_id" },
   meals: { owner: "user_id" },
   recipes: { owner: "user_id" },
-  nutrition_settings: { owner: "user_id" },
+  // No column for the water target: the API refuses a row with it. The forms offer it only without an account.
+  nutrition_settings: { owner: "user_id", toDb: ({ water_ml_per_kg: _water, ...row }) => row },
   nutrition_days: { owner: "user_id" },
   food_favorites: { owner: "user_id" },
   meal_templates: { owner: "user_id" },
@@ -122,7 +123,7 @@ const USER_FIELDS = ["user_id", "owner_id", "athlete_id", "author_id", "created_
 /** Pola nadawane przez serwer — nigdy nie wysyłamy ich w zapisie. */
 const SERVER_FIELDS = ["id", "created_at", "updated_at"] as const;
 /** Values in one `in (...)` filter: the list travels in the URL (100 ids ≈ 4 KB). */
-const FILTER_CHUNK = 100;
+export const FILTER_CHUNK = 100;
 /** Rows in one page of a single column (the server cuts an answer at 1000 rows). */
 const COLUMN_PAGE = 1000;
 /** The days a filter can name; anything outside is an open end (see `readDays`). */
@@ -131,7 +132,7 @@ const LAST_DAY = "9999-12-31";
 /** Rows in one bulk insert. */
 const INSERT_CHUNK = 500;
 
-function chunks<V>(values: readonly V[], size: number): V[][] {
+export function chunks<V>(values: readonly V[], size: number): V[][] {
   const out: V[][] = [];
   for (let i = 0; i < values.length; i += size) out.push(values.slice(i, i + size));
   return out;
@@ -159,6 +160,8 @@ export interface SupabaseCollectionOptions {
   cacheMs?: number;
   /** Rozmiar strony przy czytaniu całej tabeli (PostgREST oddaje domyślnie do 1000 wierszy). */
   pageSize?: number;
+  /** Columns to read, comma separated (default all). For a reader that needs only some fields of a row. */
+  columns?: string;
   now?: () => number;
 }
 
@@ -171,6 +174,7 @@ export function supabaseCollection<T extends BaseRow>(
   const spec: TableSpec = TABLE_SPECS[table];
   const db = client as unknown as UntypedClient;
   const pageSize = options.pageSize ?? spec.pageSize ?? 1000;
+  const columns = options.columns ?? "*";
   const now = options.now ?? Date.now;
   // All three belong to one account: after a change of user neither kept rows nor a read in progress may be handed over.
   let cache: { userId: string; at: number; rows: T[] } | null = null;
@@ -234,7 +238,7 @@ export function supabaseCollection<T extends BaseRow>(
   async function readPages(userId: string, field?: string, values?: readonly string[] | { from: string | null; to: string | null }): Promise<T[]> {
     const rows: T[] = [];
     for (let from = 0; ; from += pageSize) {
-      let query = db.from(table).select("*").eq(spec.owner, userId);
+      let query = db.from(table).select(columns).eq(spec.owner, userId);
       if (field !== undefined && values !== undefined) {
         if ("from" in values) {
           if (values.from !== null) query = query.gte(field, values.from);
@@ -248,7 +252,7 @@ export function supabaseCollection<T extends BaseRow>(
         .order("id", { ascending: true })
         .range(from, from + pageSize - 1);
       if (error) throw fail(error);
-      const page = (data ?? []) as Row[];
+      const page = (data ?? []) as unknown as Row[];
       for (const raw of page) rows.push(fromDb(raw, userId));
       if (page.length < pageSize) return rows;
     }
@@ -295,7 +299,7 @@ export function supabaseCollection<T extends BaseRow>(
   }
 
   async function readRow(id: string, userId: string): Promise<T | null> {
-    const row = await single(db.from(table).select("*").eq("id", id).eq(spec.owner, userId).maybeSingle());
+    const row = await single(db.from(table).select(columns).eq("id", id).eq(spec.owner, userId).maybeSingle());
     return row ? fromDb(row, userId) : null;
   }
 

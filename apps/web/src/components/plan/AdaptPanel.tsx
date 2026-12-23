@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { changeText, toAdaptDay } from "./adapt";
 import { useApplyChanges } from "./useApplyChanges";
 import { repos } from "./data";
+import { usePlanCoach } from "@/lib/coaching";
 import { SectionTitle, Segmented, Select } from "./ui";
 import { Notice } from "@/components/ui/Notice";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -243,10 +244,12 @@ const adherenceDismissed = (weekStart: string) => {
  * Propozycja na bieżący tydzień po przeglądzie poprzedniego (`weeklyAdherence`): po tygodniu z mniej niż połową treningów
  * — krótsze biegi; po częściowo zrobionym — tylko informacja, bez nadrabiania. Nic nie zmienia się samo: „Zastosuj zmiany”
  * zapisuje, „Zostaw plan bez zmian” chowa kartę do końca tygodnia (pamięć przeglądarki, bez bazy).
+ * Absent when a coach writes the plan: the size of the next week is then the coach's decision.
  * `onVisible` — czy karta proponuje krótsze biegi (pulpit nie mówi wtedy „trenuj, jak zaplanowano”).
  */
 export function AdherenceCard({ today, onApplied, onVisible }: { today: string; onApplied: () => void; onVisible?: (easierPlan: boolean) => void }) {
   const weekStart = startOfWeek(today);
+  const planCoach = usePlanCoach();
   const [data, setData] = useState<{ rows: PlanDayRow[]; runs: ExecutedDay[] } | null>(null);
   const [hidden, setHidden] = useState(true);
   const [version, setVersion] = useState(0);
@@ -271,9 +274,9 @@ export function AdherenceCard({ today, onApplied, onVisible }: { today: string; 
   const { next } = weeklyAdherence(days, { weekOf: addDays(weekStart, -7), runs: data?.runs ?? [] });
   const changes = data ? adaptNextWeek(days, { proposal: next, from: today }) : [];
   const info = next.code === "REPEAT_WEEK";
-  const easier = !hidden && !info && changes.length > 0;
+  const easier = !hidden && !planCoach && !info && changes.length > 0;
   useEffect(() => onVisible?.(easier), [easier, onVisible]);
-  if (!data || hidden || (changes.length === 0 && !info)) return null;
+  if (!data || hidden || planCoach || (changes.length === 0 && !info)) return null;
 
   function dismiss() {
     try {

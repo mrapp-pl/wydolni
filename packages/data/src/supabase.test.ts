@@ -251,8 +251,8 @@ describe("supabaseCollection", () => {
 
   it("a saved stream comes back whole although the database does not echo its samples", async () => {
     const fake = fakeSupabase({ userId: ME });
-    const streams = supabaseCollection<BaseRow & { user_id: string; activity_id: string; samples: number[] }>(fake.client, "activity_streams");
-    const saved = await streams.insert({ user_id: LOCAL_USER_ID, activity_id: "a1", samples: [1, 2, 3] });
+    const streams = supabaseCollection<BaseRow & { user_id: string; activity_id: string; storage_path: string; samples: number[] }>(fake.client, "activity_streams");
+    const saved = await streams.insert({ user_id: LOCAL_USER_ID, activity_id: "a1", storage_path: `${LOCAL_USER_ID}/a1/stream.json`, samples: [1, 2, 3] });
     expect(await streams.get(saved.id)).toEqual(saved);
     expect(saved).toMatchObject({ user_id: LOCAL_USER_ID, activity_id: "a1", samples: [1, 2, 3] });
   });

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { compareReps } from "@wydolni/core/rep-plan";
 import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
 import { activityToGpx, canExportGpx } from "@wydolni/core/activity-gpx-export";
+import { isRunLike } from "@wydolni/core/activity-model";
 import type { ActivityRow, ActivityStreamRow } from "@wydolni/data/activities";
 import type { KeyValueStore } from "@wydolni/data";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -29,6 +30,7 @@ import { rememberRemoved } from "./removed-activity";
 import { HrZonesCard } from "./HrZonesCard";
 import { StepTestCard } from "./StepTestCard";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
+import { useAccount } from "@/lib/account";
 import { getStore } from "@/lib/data";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { RaceReviewCard } from "./RaceReviewCard";
@@ -124,6 +126,9 @@ export interface CoachActivityView {
 export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivityView }) {
   const router = useRouter();
   const repo = useActivitiesRepo(coach?.store);
+  const account = useAccount().status;
+  // Until the session is read, the fuller warning is the safe one.
+  const onAccount = account === "signedIn" || account === "loading";
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -467,14 +472,17 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
         </Card>
       ) : (
       <Card className="flex flex-col gap-4">
-        <SelectField
-          label={t("journal.detail.unit")}
-          value={a.catalog_unit_code ?? ""}
-          onChange={(event) => void saveUnit(event.currentTarget.value)}
-        >
-          <CatalogUnitOptions />
-        </SelectField>
-        {shoes ? <ShoeSelect shoes={shoes} value={a.shoe_id} onChange={(id) => void saveShoe(id)} /> : null}
+        {/* Units and shoes are for training on foot; one already set on a ride stays visible so it can be removed. */}
+        {isRunLike(a.sport) || a.catalog_unit_code ? (
+          <SelectField
+            label={t("journal.detail.unit")}
+            value={a.catalog_unit_code ?? ""}
+            onChange={(event) => void saveUnit(event.currentTarget.value)}
+          >
+            <CatalogUnitOptions />
+          </SelectField>
+        ) : null}
+        {shoes && (isRunLike(a.sport) || a.shoe_id) ? <ShoeSelect shoes={shoes} value={a.shoe_id} onChange={(id) => void saveShoe(id)} /> : null}
         <RpePicker value={a.rpe} onChange={(v) => void saveRpe(v)} />
         <TextAreaField label={t("journal.detail.notes")} value={notes} onChange={(event) => setNotes(event.currentTarget.value)} maxLength={2000} />
         <div className="flex flex-wrap items-center gap-3">
@@ -521,7 +529,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
         {confirmDelete ? (
           <DangerPanel role="alertdialog" aria-labelledby="delete-q">
             <p id="delete-q" className="text-md text-ink">
-              {t("journal.detail.deleteConfirm")}
+              {t(onAccount ? "journal.detail.deleteConfirmAccount" : "journal.detail.deleteConfirm")}
             </p>
             <div className="flex flex-wrap gap-3">
               <Button variant="dangerSolid" onClick={() => void remove()}>

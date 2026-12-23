@@ -77,6 +77,31 @@ describe("nutrition day", () => {
     expect(mealChip()).toBe("/app/zywienie?focus=meal");
   });
 
+  it.each(["0000-03-15", "2026-02-30", "9999-12-31"])("the impossible day %s in the address opens today", async (day) => {
+    await open(`/app/zywienie?day=${day}`);
+    expect(shownDay()).toBe(today);
+    expect(mealChip()).toBe("/app/zywienie?focus=meal");
+  });
+
+  it("a year typed digit by digit stays in the date field and opens only the finished day", async () => {
+    await open("/app/zywienie");
+    const field = () => host.querySelector<HTMLInputElement>('input[type="date"]')!;
+    const type = (value: string) =>
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field(), value);
+        field().dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    for (const year of ["0002", "0020", "0202"]) {
+      type(`${year}-03-15`);
+      expect(field().value).toBe(`${year}-03-15`);
+      expect(window.location.search).toBe("");
+    }
+    type("2026-03-15");
+    await until(() => document.getElementById("waga"));
+    expect(shownDay()).toBe("2026-03-15");
+    expect(window.location.search).toBe("?day=2026-03-15");
+  });
+
   it("?focus=meal opens the form on the linked day", async () => {
     await open(`/app/zywienie?day=${yesterday}&focus=meal`);
     await until(() => host.querySelector("#meals form"));

@@ -65,10 +65,15 @@ export const plRaces = {
     edit: "Edytuj",
     remove: "Usuń",
     removeConfirm: "Usunąć start „{name}” razem z wynikiem?",
+    removeConfirmPlan: "Usunąć start „{name}” razem z wynikiem? Dzień {date} zostanie w planie — usuniesz go tam.",
     removeError: "Nie udało się usunąć startu. Spróbuj ponownie.",
     result: "Wpisz wynik",
     editResult: "Popraw wynik",
     planBlock: "Zaplanuj blok",
+    /** the race was moved and the plan still has it on the old day */
+    planOldDate: "W planie ten start jest nadal {date}.",
+    planAgain: "Ułóż plan od nowa",
+    planOpen: "Otwórz plan",
   },
   pacing: {
     marker: "Km",

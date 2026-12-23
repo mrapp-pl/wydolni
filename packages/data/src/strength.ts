@@ -18,8 +18,8 @@ import {
   type StrengthSide,
 } from "@wydolni/core/strength";
 import { isTrainable } from "@wydolni/core/strength-session";
-import { searchForm } from "@wydolni/core/strength-catalog";
-import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-csv";
+import { searchForm } from "@wydolni/core/search-text"; // not from strength-catalog: that brings the whole exercise list
+import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-rows";
 import type { LibraryEntry, LibraryEntryInput } from "@wydolni/core/strength-library";
 import { localCollection, type BaseRow, type CollectionOptions } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -140,7 +140,7 @@ export function toSession(r: StrengthSessionRow): StrengthSession {
 }
 export function toPrescription(r: StrengthPrescriptionRow): StrengthPrescription {
   return {
-    id: r.id, sessionId: r.session_id, position: r.position, exercise: r.exercise, catalogKey: r.catalog_key, repsText: r.reps_text,
+    id: r.id, sessionId: r.session_id, position: r.position, exercise: r.exercise.trim(), catalogKey: r.catalog_key, repsText: r.reps_text,
     sets: r.sets, rir: r.rir, tempo: r.tempo, restText: r.rest_text, loadText: r.load_text, coachComment: r.coach_comment,
     videoUrl: r.video_url, optional: r.optional,
   };

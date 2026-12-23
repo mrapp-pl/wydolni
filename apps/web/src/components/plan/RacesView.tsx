@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isIsoDate, todayLocal } from "@wydolni/core/calendar";
+import { addDays, isIsoDate, todayLocal } from "@wydolni/core/calendar";
 import { checkRaceSpacing } from "@wydolni/core/generator";
 import { raceGoalGap } from "@wydolni/core/goals";
 import { formatKm } from "@wydolni/core/plan-week";
@@ -10,6 +10,7 @@ import { pacingPlan, proposeZonesFromRace } from "@wydolni/core/race-plan";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
 import { createGoalsRepo, raceGoalS, raceTargetS, type GoalRow } from "@wydolni/data/goals";
+import { plannedRaceDay, type PlanDayRow } from "@wydolni/data/plan";
 import { readPaceZones } from "@wydolni/data/profile";
 import { raceKm, readPacing, type RacePriority, type RaceResultRow, type RaceRow } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -24,7 +25,7 @@ import { useSave } from "@/components/ui/useSave";
 import { CsvDownloadButton } from "@/components/ui/CsvDownloadButton";
 import { getStore } from "@/lib/data";
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
-import { dayLabel, parseDecimal, parseIntOrNull, parseTime } from "./format";
+import { dayLabel, dayMonth, parseDecimal, parseIntOrNull, parseTime } from "./format";
 import {
   DISTANCE_CHOICES,
   type DistanceChoice,
@@ -44,12 +45,20 @@ interface RacesData {
   results: RaceResultRow[];
   /** aktywne cele — czas na start mógł zostać wpisany w Celach */
   goals: GoalRow[];
+  /** plan days to come (a race moved in the calendar may still be on its old day there) */
+  days: PlanDayRow[];
 }
 
 async function loadRaces(today: string): Promise<RacesData> {
-  const r = repos().races;
-  const [athlete, races, results, goals] = await Promise.all([loadAthlete(today), r.list(), r.allResults(), createGoalsRepo(getStore()).active()]);
-  return { athlete, races, results, goals };
+  const { races: r, plan } = repos();
+  const [athlete, races, results, goals, days] = await Promise.all([
+    loadAthlete(today),
+    r.list(),
+    r.allResults(),
+    createGoalsRepo(getStore()).active(),
+    plan.listRange(today, addDays(today, 2 * 366)),
+  ]);
+  return { athlete, races, results, goals, days };
 }
 
 export function RacesView() {
@@ -141,6 +150,7 @@ export function RacesView() {
                 hrmax={data.athlete.zonesRow?.hr_max ?? null}
                 result={data.results.find((x) => x.race_id === race.id) ?? null}
                 athlete={data.athlete}
+                planDay={plannedRaceDay(data.days, race.id)}
                 onEdit={() => setEditing(race.id)}
                 onChanged={reload}
               />
@@ -337,6 +347,7 @@ export function RaceCard({
   hrmax,
   result,
   athlete,
+  planDay = null,
   onEdit,
   onChanged,
 }: {
@@ -347,6 +358,8 @@ export function RaceCard({
   hrmax: number | null;
   result: RaceResultRow | null;
   athlete: Athlete;
+  /** the day of this race in the plan (`plannedRaceDay`); null = not in the plan */
+  planDay?: string | null;
   onEdit: () => void;
   onChanged: () => void;
 }) {
@@ -374,6 +387,15 @@ export function RaceCard({
         </div>
         <Badge tone={priorityTone(race.priority)}>{t(`races.priority.${race.priority}`)}</Badge>
       </div>
+
+      {planDay !== null && planDay !== race.race_date ? (
+        <Notice>
+          <p>{t("races.card.planOldDate", { date: dayMonth(planDay) })}</p>
+          <ButtonLink href={days > 7 ? blockLink(race.priority === "A" ? race.id : undefined) : "/app/plan"} variant="secondary" size="sm" className="self-start">
+            {t(days > 7 ? "races.card.planAgain" : "races.card.planOpen")}
+          </ButtonLink>
+        </Notice>
+      ) : null}
 
       <div className="flex flex-wrap gap-x-8 gap-y-2">
         {targetS !== null ? (
@@ -414,7 +436,7 @@ export function RaceCard({
         </Button>
         <ConfirmDialog
           open={confirmingRemove}
-          message={t("races.card.removeConfirm", { name: race.name })}
+          message={planDay === null ? t("races.card.removeConfirm", { name: race.name }) : t("races.card.removeConfirmPlan", { name: race.name, date: dayMonth(planDay) })}
           onConfirm={remove}
           onCancel={() => setConfirmingRemove(false)}
         />
