@@ -119,6 +119,7 @@ function linkedProfile<T extends BaseRow>(client: WydolniClient, athleteId: stri
   };
   return {
     list: async (where) => (await read()).filter((row) => !where || where(row)),
+    listIn: async (field, values) => (await read()).filter((row) => values.some((v) => v === row[field])),
     get: async (id) => (await read()).find((row) => row.id === id) ?? null,
     exportAll: read,
     insert: () => readOnlyError("profiles"),
