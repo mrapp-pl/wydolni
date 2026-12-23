@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { DAY_KINDS, type DayKind, carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextButton } from "@/components/ui/StepButton";
 import { Icon } from "@/components/ui/Icon";
@@ -186,12 +187,17 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
           />
         </>
       ) : (
-        <Notice>{data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")}</Notice>
+        <>
+          <Notice>{data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")}</Notice>
+          <ButtonLink href={data.settings ? "#wellness" : "#dane-do-wyliczen"} variant="secondary" size="sm" className="self-start">
+            {data.settings ? t("nutrition.target.addWeight") : t("nutrition.target.addSettings")}
+          </ButtonLink>
+        </>
       )}
 
       <ExtrasLine extras={model.extras} />
 
-      <details className="group flex flex-col gap-3 border-t border-line pt-1">
+      <details className="group border-t border-line pt-1">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
           {t("nutrition.dayKind.summary", { kind: kindLabel(model.kind) })}
           <Icon name="chevronRight" size={18} className="text-muted transition-transform group-open:rotate-90" />
