@@ -17,6 +17,7 @@ import {
   type StrengthSetLog,
   type StrengthSide,
 } from "@wydolni/core/strength";
+import { isTrainable } from "@wydolni/core/strength-session";
 import { searchForm } from "@wydolni/core/strength-catalog";
 import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-csv";
 import type { LibraryEntry, LibraryEntryInput } from "@wydolni/core/strength-library";
@@ -118,6 +119,11 @@ export interface LoadedProgram {
   program: StrengthProgram;
   sessions: LoadedSession[];
   accessory: LoadedSession[];
+}
+
+/** The program as the athlete trains it: without rows the coach opened but has not named yet. The editor shows them. */
+export function programForAthlete(program: LoadedProgram): LoadedProgram {
+  return { ...program, sessions: program.sessions.map((s) => ({ ...s, items: s.items.filter(isTrainable) })) };
 }
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;

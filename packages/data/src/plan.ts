@@ -7,7 +7,8 @@ import type { PlanDayEntry } from "@wydolni/core/meals";
 import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm, isFittedDay, parseWorkKm } from "@wydolni/core/plan-week";
 import { easyPacesOnly, shortenWarmUp } from "@wydolni/core/plan-paces";
 import type { HrZone } from "@wydolni/core/zones";
-import { readWorkoutAmount, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
+import { resizeFittedSession, type ResizedSession } from "@wydolni/core/fitted-session";
+import { readWorkoutAmount, sameWorkout, workoutFormOf, type WorkoutForm } from "@wydolni/core/workout-form";
 import type { Tables } from "@wydolni/db";
 import { type CollectionOptions, type NewRow, RowChangedError, type RowPatch, type WriteGuard, localCollection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
@@ -168,6 +169,29 @@ export function workoutFormFields(form: WorkoutForm, athlete: WorkoutAthlete, ti
 }
 
 /**
+ * New km for a session of a level-based plan (same unit): the session with a longer or shorter easy part, or why it
+ * does not fit. null = nothing changed, another workout, or not such a day.
+ */
+export function resizedPlanDay(form: WorkoutForm, row: Pick<PlanDayRow, "catalog_unit_id" | "planned_distance_m" | "planned_duration_s" | "title" | "description" | "intensity">): ResizedSession | null {
+  const saved = workoutFormOfRow(row);
+  const amount = readWorkoutAmount(form);
+  if (!isFittedDay(row.intensity) || form.unit !== saved.unit || sameWorkout(form, saved) || !amount || !("km" in amount)) return null;
+  return resizeFittedSession({ title: row.title, description: row.description, km: planDayKm(row) }, amount.km);
+}
+
+/**
+ * Columns to save when the workout of an existing day was edited; null = the amount cannot be read. A session of a
+ * level-based plan stays that session, with its paces, as long as the new km hold it; any other change takes the
+ * catalog's workout (`workoutFormFields`).
+ */
+export function editedWorkoutFields(form: WorkoutForm, row: PlanDayRow, athlete: WorkoutAthlete, timeTitle: (seconds: number) => string): RowPatch<PlanDayRow> | null {
+  const resized = resizedPlanDay(form, row);
+  const fields = workoutFormFields(form, athlete, timeTitle);
+  if (!resized?.fits || !fields) return fields;
+  return { title: resized.title, description: resized.description, planned_distance_m: fields.planned_distance_m, planned_duration_s: null };
+}
+
+/**
  * Does the day carry a coach's work: added or last changed by someone else than the athlete, or with a coach note?
  * (`created_by` / `updated_by` are set by the database from the session.) A new block never deletes such a day.
  */
@@ -204,7 +228,8 @@ export interface ExecutedRun {
   avgCadence?: number | null;
 }
 
-const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
+/** Sports that count as the execution of a running plan. */
+export const PLAN_RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
 
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const days = localCollection<PlanDayRow>(store, "plan_days", options);
@@ -294,7 +319,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
     /** Biegi z dziennika w okresie, zsumowane po dniu (plan vs wykonanie). Brak dziennika = pusta lista. */
     async executed(from: string, to: string): Promise<ExecutedDay[]> {
       const rows = await activities.list(
-        (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && RUN_SPORTS.has(a.sport),
+        (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && PLAN_RUN_SPORTS.has(a.sport),
       );
       const map = new Map<string, ExecutedDay>();
       for (const a of rows) {
@@ -312,7 +337,7 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
     /** Biegi z dziennika jako osobne wpisy (bez sumowania po dniu). */
     async executedRuns(from: string, to: string): Promise<ExecutedRun[]> {
       const rows = await activities.list(
-        (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && RUN_SPORTS.has(a.sport),
+        (a) => a.user_id === LOCAL_USER_ID && a.local_date >= from && a.local_date <= to && PLAN_RUN_SPORTS.has(a.sport),
       );
       return rows
         .map((a) => ({ date: a.local_date, distanceKm: (a.distance_m ?? 0) / 1000, durationS: a.duration_s ?? 0, source: a.source ?? null, rpe: a.rpe ?? null, unitCode: a.catalog_unit_code ?? null, sport: a.sport, avgHr: a.avg_hr ?? null, avgCadence: a.avg_cadence ?? null }))

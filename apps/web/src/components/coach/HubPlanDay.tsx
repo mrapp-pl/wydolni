@@ -1,16 +1,17 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { dayHrLimit, formatKm } from "@wydolni/core/plan-week";
 import { coachEditLock, coachRemoveLock, type CoachPlanDay } from "@wydolni/core/workout-form";
 import { COACH_NOTE_MAX_LENGTH } from "@wydolni/data/coach-athletes";
 import { coachWorkoutOf } from "@wydolni/data/coach-plan";
-import { catalogCodeFromId, planDayHeadline, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, planDayHeadline, planDayOwnText, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { TextAreaField } from "@/components/journal/controls";
 import { CoachNote } from "@/components/plan/CoachNote";
-import type { Athlete } from "@/components/plan/data";
-import { DayForm, type DayFormOutcome, type DayFormValue } from "@/components/plan/DayForm";
+import { DayOwnText } from "@/components/plan/DayOwnText";
+import { DayForm, type CoachForm, type DayFormOutcome, type DayFormValue } from "@/components/plan/DayForm";
 import { dayLabel, dayPaceText } from "@/components/plan/format";
 import { DayStatusBadge } from "@/components/plan/PlanDayCard";
 import { Badge } from "@/components/ui/Badge";
@@ -24,14 +25,14 @@ export const lockInput = (row: PlanDayRow, ran = false): CoachPlanDay => ({ stat
 export function HubPlanDay({
   row,
   what,
-  today,
-  athlete,
-  zonesShared,
+  coach,
   executedKm,
+  runHref = null,
   canNote,
   canEdit,
   editing,
   onEdit,
+  onCopy,
   onSaveWorkout,
   onRemove,
   onSaveNote,
@@ -39,18 +40,21 @@ export function HubPlanDay({
   row: PlanDayRow;
   /** "wt. 22 grudnia, 10 km · Bieg spokojny" — names the day in button labels and the delete question. */
   what: string;
-  today: string;
-  athlete: Athlete;
-  zonesShared: boolean;
+  coach: CoachForm;
   executedKm: number | null;
+  /** The day's run from the journal, where the coach answers; null when there is none to open. */
+  runHref?: string | null;
   canNote: boolean;
   canEdit: boolean;
   editing: boolean;
   onEdit: (on: boolean) => void;
+  /** Opens the add form with this workout for another day. */
+  onCopy: () => void;
   onSaveWorkout: (value: DayFormValue) => Promise<DayFormOutcome>;
   onRemove: () => Promise<void>;
   onSaveNote: (note: string) => Promise<void>;
 }) {
+  const { today, athlete } = coach;
   const head = planDayHeadline(row);
   const code = catalogCodeFromId(row.catalog_unit_id);
   const race = row.race_id !== null;
@@ -81,86 +85,110 @@ export function HubPlanDay({
   }
 
   const showEdit = editable && !editing;
+  /** One state per day: a run on a planned or finished day says "Wykonano 10 km" instead of the plan's own status. */
+  const ran = executedKm !== null && (row.status === "planned" || row.status === "done");
+  const canCopy = canEdit && !race && !editing;
 
   return (
     <article ref={article} tabIndex={-1} aria-labelledby={headingId} className="flex flex-col gap-1.5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className={["text-sm", row.day === today ? "font-semibold text-accent" : "text-muted"].join(" ")}>{dayLabel(row.day)}</span>
-        {head.catalog ? <Badge size="xs" className="font-semibold">{head.catalog.code}</Badge> : null}
-        <h3 id={headingId} className="text-md font-semibold text-ink">
-          {head.text}
-          {head.km !== null ? ` · ${formatKm(head.km)} km` : ""}
-        </h3>
-        <DayStatusBadge status={row.status} />
-      </div>
-      {editing && editable ? (
-        <DayForm
-          initial={coachWorkoutOf(row)}
-          noUnit={code ? undefined : head.text}
-          coach={{ today, athlete, zonesShared }}
-          currentText={what}
-          onCancel={() => {
-            onEdit(false);
-            article.current?.focus(); // the form is gone: keyboard and screen reader stay at this day
-          }}
-          onSave={onSaveWorkout}
-        />
-      ) : (
-        <>
-          {head.catalog?.name ? <p className="text-sm text-muted">{head.catalog.name}</p> : null}
-          {paces || hr ? (
-            <p className="font-numeric text-sm text-ink">{[paces, hr ? t("plan.day.hrLimit", { bpm: hr }) : null].filter(Boolean).join(" · ")}</p>
-          ) : null}
-          {row.description ? (
-            <details className="text-sm text-muted">
-              <summary className="w-fit cursor-pointer py-1 font-medium pointer-coarse:py-3">{t("coachHub.plan.description")}</summary>
-              <p className="max-w-prose whitespace-pre-line pt-1">{row.description}</p>
-            </details>
-          ) : null}
-        </>
-      )}
-      {executedKm !== null ? <p className="text-sm text-ok">{t("coachHub.plan.executed", { km: formatKm(executedKm) })}</p> : null}
-      {row.athlete_note ? (
-        <p className="text-sm text-ink">
-          <span className="font-semibold">{t("coachHub.plan.athleteNote")}: </span>
-          {row.athlete_note}
-        </p>
-      ) : null}
-      {row.coach_note && !noteOpen ? <CoachNote text={row.coach_note} /> : null}
-      {showEdit || canNote ? (
-        <div className="flex flex-wrap items-center gap-2">
-          {showEdit ? (
-            <Button variant="secondary" size="sm" aria-label={t("coachHub.plan.editLabel", { what })} onClick={() => onEdit(true)}>
-              {t("coachHub.plan.edit")}
-            </Button>
-          ) : null}
-          {canNote ? (
-            <Button
-              ref={noteButton}
-              variant="secondary"
-              size="sm"
-              aria-label={t(savedNote ? "coachHub.plan.noteChangeLabel" : "coachHub.plan.noteAddLabel", { what })}
-              aria-expanded={noteOpen}
-              aria-controls={noteOpen ? noteId : undefined}
-              onClick={() => {
-                setNoteSaved(false);
-                setNoteOpen((open) => !open);
+      {/* From the `wide` breakpoint the actions stand beside the text, so a week of the plan fits on one screen. */}
+      <div className="flex flex-col gap-1.5 wide:flex-row wide:items-start wide:justify-between wide:gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={["text-sm", row.day === today ? "font-semibold text-accent" : "text-muted"].join(" ")}>{dayLabel(row.day)}</span>
+            {head.catalog ? <Badge size="xs" className="font-semibold">{head.catalog.code}</Badge> : null}
+            <h4 id={headingId} className="text-md font-semibold text-ink">
+              {head.text}
+              {head.km !== null ? ` · ${formatKm(head.km)} km` : ""}
+            </h4>
+            {ran ? <Badge tone="ok">{t("coachHub.plan.executed", { km: formatKm(executedKm) })}</Badge> : <DayStatusBadge status={row.status} />}
+          </div>
+          {editing && editable ? (
+            <DayForm
+              initial={coachWorkoutOf(row)}
+              noUnit={code ? undefined : head.text}
+              coach={coach}
+              row={row}
+              currentText={what}
+              onCancel={() => {
+                onEdit(false);
+                article.current?.focus(); // the form is gone: keyboard and screen reader stay at this day
               }}
-            >
-              {t(savedNote ? "coachHub.plan.noteChange" : "coachHub.plan.noteAdd")}
-            </Button>
+              onSave={onSaveWorkout}
+            />
+          ) : (
+            <>
+              {head.catalog?.name ? <p className="text-sm text-muted">{head.catalog.name}</p> : null}
+              {paces || hr ? (
+                <p className="font-numeric text-sm text-ink">{[paces, hr ? t("plan.day.hrLimit", { bpm: hr }) : null].filter(Boolean).join(" · ")}</p>
+              ) : null}
+              <DayOwnText row={row} />
+              {row.description && planDayOwnText(row) === null ? (
+                <details className="text-sm text-muted">
+                  <summary className="w-fit cursor-pointer py-1 font-medium pointer-coarse:py-3">{t("coachHub.plan.description")}</summary>
+                  <p className="max-w-prose whitespace-pre-line pt-1">{row.description}</p>
+                </details>
+              ) : null}
+            </>
+          )}
+          {(executedKm !== null && !ran) || runHref ? (
+            <p className="flex flex-wrap items-center gap-x-3 text-sm text-ok">
+              {executedKm !== null && !ran ? t("coachHub.plan.executed", { km: formatKm(executedKm) }) : null}
+              {runHref ? (
+                <Link href={runHref} aria-label={t("coachHub.plan.openRunLabel", { what })} className="inline-flex min-h-9 items-center font-semibold text-ink underline underline-offset-2 pointer-coarse:min-h-11">
+                  {t("coachHub.plan.openRun")}
+                </Link>
+              ) : null}
+            </p>
           ) : null}
-          {showEdit && removeLock === null ? (
-            <Button variant="danger" size="sm" aria-label={t("coachHub.plan.removeLabel", { what })} disabled={removing.busy} onClick={() => setConfirming(true)}>
-              {t("coachHub.plan.remove")}
-            </Button>
+          {row.athlete_note ? (
+            <p className="text-sm text-ink">
+              <span className="font-semibold">{t("coachHub.plan.athleteNote")}: </span>
+              {row.athlete_note}
+            </p>
           ) : null}
-          {canNote ? (
-            <span role="status" className="text-sm text-muted">
-              {noteSaved ? t("coachHub.plan.saved") : unsaved && !noteOpen ? t("coachHub.plan.noteDraft") : ""}
-            </span>
-          ) : null}
+          {row.coach_note && !noteOpen ? <CoachNote text={row.coach_note} /> : null}
         </div>
+        {showEdit || canNote || canCopy ? (
+          <div className="-mx-3 flex flex-wrap items-center wide:mx-0 wide:-mt-1 wide:shrink-0 wide:justify-end">
+            {showEdit ? (
+              <Button variant="ghost" size="sm" aria-label={t("coachHub.plan.editLabel", { what })} onClick={() => onEdit(true)}>
+                {t("coachHub.plan.edit")}
+              </Button>
+            ) : null}
+            {canNote ? (
+              <Button
+                ref={noteButton}
+                variant="ghost"
+                size="sm"
+                aria-label={t("coachHub.plan.noteOpenLabel", { what })}
+                aria-expanded={noteOpen}
+                aria-controls={noteOpen ? noteId : undefined}
+                onClick={() => {
+                  setNoteSaved(false);
+                  setNoteOpen((open) => !open);
+                }}
+              >
+                {t("coachHub.plan.noteOpen")}
+              </Button>
+            ) : null}
+            {canCopy ? (
+              <Button variant="ghost" size="sm" aria-label={t("coachHub.plan.copyDayLabel", { what })} onClick={onCopy}>
+                {t("coachHub.plan.copy")}
+              </Button>
+            ) : null}
+            {showEdit && removeLock === null ? (
+              <Button variant="danger" size="sm" aria-label={t("coachHub.plan.removeLabel", { what })} disabled={removing.busy} onClick={() => setConfirming(true)}>
+                {t("coachHub.plan.remove")}
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {canNote ? (
+        <p role="status" className="text-sm text-muted">
+          {noteSaved ? t("coachHub.plan.saved") : unsaved && !noteOpen ? t("coachHub.plan.noteDraft") : ""}
+        </p>
       ) : null}
       {canNote && noteOpen ? (
         <CoachNoteForm
