@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Ścieżki użytkownika na stronach, których nie dotykał żaden inny e2e: sztafeta, kalendarz do druku,
 // odznaka, „Pomóż”, „Dla klubów”, powrót po przerwie. Desktop i telefon; bez sieci, kont i sekretów.
