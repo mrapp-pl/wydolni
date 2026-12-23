@@ -52,8 +52,8 @@ export interface DashboardData {
   loadDays: { date: string; durationS: number }[];
   /** czy jest jakikolwiek plan od dziś na 4 tygodnie (bez niego pulpit proponuje pierwszy plan) */
   hasUpcomingPlan: boolean;
-  /** days with a logged meal in the last 30 days, today included (food habit, "is this a new account") */
-  mealDays: string[];
+  /** days with a logged meal in the last 30 days, today included (food habit, "is this a new account"); null = could not be read */
+  mealDays: string[] | null;
 }
 
 /** How far back a food diary counts as "in use" for the first steps. */
@@ -71,7 +71,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     r.plan.listRange(lastStart, addDays(lastStart, 6)),
     r.plan.executed(addDays(week[0]!, -26 * 7), addDays(lastStart, 6)),
     r.plan.listRange(today, addDays(today, 27)),
-    createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today),
+    createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today).catch(() => null),
   ]);
   const lastExecuted = history.filter((e) => e.date >= lastStart);
   const weekBeforeKm = history.filter((e) => e.date >= addDays(lastStart, -7) && e.date < lastStart).reduce((s, e) => s + e.distanceKm, 0);
@@ -88,7 +88,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: upcoming.length > 0,
     upcomingDays: upcoming,
-    mealDays: [...new Set(meals.map((m) => m.day))],
+    mealDays: meals && [...new Set(meals.map((m) => m.day))],
   };
 }
 

@@ -160,6 +160,7 @@ export function DashboardScreen() {
   const hiddenTiles = useHiddenTiles();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
   const [breakShown, setBreakShown] = useState(false);
+  const [missedShown, setMissedShown] = useState(false);
   const [easierWeek, setEasierWeek] = useState(false);
   // Schowanie pierwszych kroków pamiętamy w przeglądarce (nie w bazie).
   const [stepsDismissed, setStepsDismissed] = useState(readFirstStepsDismissed);
@@ -185,7 +186,7 @@ export function DashboardScreen() {
   const granted = grantedFrom(states);
   const goals = scopedGoals(data.goals, granted);
   const food = wantFood && dayState.data ? foodToday(dayState.data, computeDay(dayState.data)) : null;
-  const mealDays = granted.nutrition_data ? data.mealDays : [];
+  const mealDays = granted.nutrition_data ? (data.mealDays ?? []) : [];
 
   const header = (
     <header className="flex flex-col">
@@ -208,7 +209,7 @@ export function DashboardScreen() {
     modulesChosen: modules !== null,
     hasGoal: data.hasUpcomingPlan || goals.active.length > 0 || goals.races.length > 0 || data.days.some(isFromCoach),
   });
-  const firstRun = !stepsDismissed && !strength.failed && isFirstRun({ ...data, mealDays, hasStrengthPlan: strength.data !== null && !strength.data.empty }, 0);
+  const firstRun = !stepsDismissed && !strength.failed && data.mealDays !== null && isFirstRun({ ...data, mealDays, hasStrengthPlan: strength.data !== null && !strength.data.empty }, 0);
   if (firstRun && strength.pending) return <Loading text={t("common.loading")} onRetry={reload} skeleton="cards" />;
   if (firstRun)
     return (
@@ -238,6 +239,7 @@ export function DashboardScreen() {
     runLogged,
     longRun: longRunToday(todays),
     easierPlanProposed: breakShown || easierWeek,
+    missedAsked: missedShown,
     fromCoach: nextOpen !== null && isFromCoach(nextOpen),
   });
   // Without an entry for today the readiness line shows only to people who log these values.
@@ -369,8 +371,8 @@ export function DashboardScreen() {
           {showRun && data.hasUpcomingPlan && advice.planProposals ? (
             <>
               <BreakReturnCard today={today} onApplied={reload} onVisible={setBreakShown} />
-              {breakShown ? null : <MissedCard today={today} onApplied={reload} />}
-              {breakShown ? null : <AdherenceCard today={today} onApplied={reload} onVisible={setEasierWeek} />}
+              {breakShown || !advice.missedSession ? null : <MissedCard today={today} onApplied={reload} onVisible={setMissedShown} />}
+              {breakShown || (missedShown && advice.missedSession) ? null : <AdherenceCard today={today} onApplied={reload} onVisible={setEasierWeek} />}
             </>
           ) : null}
 

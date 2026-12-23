@@ -46,6 +46,8 @@ export interface TodayAdviceInput {
   longRun?: boolean;
   /** a card on this screen proposes an easier plan (return after a break, shorter week) */
   easierPlanProposed?: boolean;
+  /** a card on this screen asks about a missed session (it may offer today) */
+  missedAsked?: boolean;
   /** today's session or its note comes from a coach */
   fromCoach?: boolean;
 }
@@ -55,8 +57,10 @@ export interface TodayAdvice {
   sentence: { verdict: Readiness["verdict"]; context: AdviceContext } | null;
   /** the session is the coach's: changing it is worth a word to them */
   tellCoach: boolean;
-  /** proposals that change the plan or move a missed session may show */
+  /** proposals that ease the plan may show */
   planProposals: boolean;
+  /** the question about a missed session may show; it can offer today, so not on a free day with lower readiness */
+  missedSession: boolean;
   /** "10 minutes instead" and "Nie chce mi się" may be offered */
   shortRun: boolean;
   reluctance: boolean;
@@ -68,11 +72,12 @@ export interface TodayAdvice {
  * One order of priority: today's body signals, then a proposal that eases the plan, then the plan as written,
  * then look-backs. A lower voice never contradicts a higher one:
  * - rest: no proposals that move a session, no short run, no "Nie chce mi się" (its answer can be "do the full session"),
- * - easy: the short run stays, "Nie chce mi się" does not,
- * - normal: only states that signals are usual when a card proposes an easier plan (`changing`),
+ * - easy: a missed session is not offered on a free day; the short run stays, "Nie chce mi się" does not,
+ * - normal: only states that signals are usual when a card proposes an easier plan (`changing`), and does not call a
+ *   free day "as planned" when a missed session may move to it,
  * - any verdict silences last week's hint, which counts from older data.
  */
-export function todayAdvice({ readiness, session: planned, runLogged = false, longRun = false, easierPlanProposed = false, fromCoach = false }: TodayAdviceInput): TodayAdvice {
+export function todayAdvice({ readiness, session: planned, runLogged = false, longRun = false, easierPlanProposed = false, missedAsked = false, fromCoach = false }: TodayAdviceInput): TodayAdvice {
   const verdict = readiness?.verdict ?? null;
   const session = runLogged ? "done" : planned;
   const open = session === "planned";
@@ -81,10 +86,13 @@ export function todayAdvice({ readiness, session: planned, runLogged = false, lo
   // Moving or shortening a long run needs a baseline to stand on; the phone's `longRunDayHint` follows the same rule (tested together).
   if (open && lower && longRun && readiness?.confidence === "ok") context = "long";
   if (open && verdict === "normal" && easierPlanProposed) context = "changing";
+  if (session === "rest" && verdict === "normal" && missedAsked) context = "none";
+  const free = session === "rest" || session === "none";
   return {
     sentence: verdict === null ? null : { verdict, context },
     tellCoach: open && lower && fromCoach,
     planProposals: verdict !== "rest",
+    missedSession: verdict !== "rest" && !(verdict === "easy" && free),
     shortRun: open && verdict !== "rest",
     reluctance: open && !lower,
     lookBackHint: verdict === null,
