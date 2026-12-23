@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AppModule } from "./app-modules";
 import { OBSERVATION_PRIORITY, trendsObservations, type ObservationRule } from "./week-observations";
-import { deltasForModules, OBSERVATION_MODULE, observationAllowed, patternsForModules, TRENDS_CARD_MODULES, trendsCardVisible, weekLoadColumns, type TrendsCard } from "./trends-modules";
+import { deltasForModules, OBSERVATION_MODULE, observationAllowed, patternsForModules, TRENDS_CARD_MODULES, trendsCardVisible, weekLoadColumns, weekTimeForModules, type TrendsCard } from "./trends-modules";
 
 const cards = Object.keys(TRENDS_CARD_MODULES) as TrendsCard[];
 const allowed = (rules: readonly ObservationRule[], modules: AppModule[] | null) => rules.filter((r) => observationAllowed(r, modules));
@@ -63,6 +63,21 @@ describe("patternsForModules", () => {
     expect(patternsForModules(all, null)).toHaveLength(3);
     expect(patternsForModules(all, strengthOnly).map((p) => p.kind)).toEqual(["sleepEnergy"]);
     expect(patternsForModules(all, runner).map((p) => p.kind)).toEqual(["sleepPace", "sleepEnergy"]);
+  });
+});
+
+describe("weekTimeForModules", () => {
+  const run = { kind: "run" as const, minutes: 150 };
+  const gym = { kind: "strength" as const, minutes: 80 };
+  const other = { kind: "other" as const, minutes: 45 };
+  it("running time is not shown with running off", () => {
+    expect(weekTimeForModules([run, gym, other], null)).toEqual([run, gym, other]);
+    expect(weekTimeForModules([run, gym], runner)).toEqual([run, gym]);
+    expect(weekTimeForModules([run, gym, other], strengthOnly)).toEqual([gym, other]);
+  });
+  it("one kind left is no comparison: no line", () => {
+    expect(weekTimeForModules([run, gym], strengthOnly)).toBeNull();
+    expect(weekTimeForModules(null, null)).toBeNull();
   });
 });
 

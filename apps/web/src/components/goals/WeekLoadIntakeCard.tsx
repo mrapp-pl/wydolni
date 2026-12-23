@@ -84,7 +84,7 @@ export function WeekLoadIntakeCard({
           variant="secondary"
           size="sm"
           className="self-start print:hidden"
-          onClick={() => downloadBlob(new Blob([weekTableCsv(exportRows, strength)], { type: "text/csv;charset=utf-8" }), weekTableCsvName(todayLocal()))}
+          onClick={() => downloadBlob(new Blob([weekTableCsv(exportRows, strength, columns)], { type: "text/csv;charset=utf-8" }), weekTableCsvName(todayLocal()))}
         >
           {t("goals.trends.weekLoad.download")}
         </Button>

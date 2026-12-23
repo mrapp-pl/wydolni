@@ -64,7 +64,7 @@ export function WeekLoadIntakeCard({
   const drop = shares ? easyShareDrop(shares) : null;
   if (rows.length < 2) return null;
   async function share() {
-    const result = await shareCsvText(weekTableCsvName(todayLocal()), weekTableCsv(exportRows, strength));
+    const result = await shareCsvText(weekTableCsvName(todayLocal()), weekTableCsv(exportRows, strength, columns));
     setShareFailed(result.kind !== "shared");
   }
   const dash = t("goals.trends.weekLoad.none");

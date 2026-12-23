@@ -26,7 +26,7 @@ import { easyRunEffort } from "@wydolni/core/easy-run-effort";
 import { getUnit } from "@wydolni/core/catalog";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { runnerForm } from "@wydolni/core/runner-form";
-import { deltasForModules, observationAllowed, patternsForModules, trendsCardVisible, weekLoadColumns, type TrendsCard } from "@wydolni/core/trends-modules";
+import { deltasForModules, observationAllowed, patternsForModules, trendsCardVisible, weekLoadColumns, weekTimeForModules, type TrendsCard } from "@wydolni/core/trends-modules";
 import { TRENDS_SECTIONS } from "@wydolni/core/trends-sections";
 import { strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
 import { type TrainingKind, weekTimeByKind } from "@wydolni/core/week-time";
@@ -168,7 +168,7 @@ export function TrendsScreen() {
       ? { strengthDays: data.strengthDays, keyRuns: data.monthRuns.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm, rpe: r.rpe })) }
       : {}),
   });
-  const { weekTime } = data;
+  const weekTime = weekTimeForModules(data.weekTime, modules);
   const gymWeek = data.strength && data.journal ? strengthWeekLine(data.strength, data.journal, startOfWeek(today)) : null;
   const missed = show("weekMissed") ? weekMissed(data.planRows.map(toAdaptDay), { today, doneDates: loggedRunDates(data.runs) }) : [];
   const deltas = deltasForModules(trendsWeekDeltas({ days, runs: runDays, today }), modules);

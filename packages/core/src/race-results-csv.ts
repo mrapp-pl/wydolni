@@ -46,7 +46,7 @@ const SEPARATOR = ";";
 /** Kilometres with up to 3 decimals, trailing zeros trimmed, decimal comma: 42195 → "42,195", 10000 → "10". */
 const km = (m: number) => (Number.isFinite(m) && m > 0 ? String(Math.round(m) / 1000).replace(".", ",") : "");
 /** Status in Polish (the file is for people, not for re-import). */
-const STATUS: Record<string, string> = { planned: "zaplanowany", finished: "ukończony", dns: "nie wystartowałem", dnf: "nie ukończyłem" };
+const STATUS: Record<string, string> = { planned: "zaplanowany", finished: "ukończony", dns: "bez startu", dnf: "nieukończony" };
 const time = (s: number | null) => (s !== null && Number.isFinite(s) && s > 0 ? formatDuration(s) : "");
 const int = (v: number | null) => (v !== null && Number.isFinite(v) ? String(Math.round(v)) : "");
 

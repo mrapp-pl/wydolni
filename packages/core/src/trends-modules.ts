@@ -6,6 +6,7 @@ import type { MonthDeltaKey } from "./month-deltas";
 import type { PatternKind } from "./patterns-card";
 import type { WeekDeltaKey } from "./week-deltas";
 import type { ObservationRule } from "./week-observations";
+import type { TrainingKind } from "./week-time";
 
 /** Trends cards tied to a module. A card listed with several modules shows when any of them is on. */
 export type TrendsCard =
@@ -73,6 +74,12 @@ export function observationAllowed(rule: ObservationRule, modules: readonly AppM
 /** Which columns of the 8-week table to show; weight and the week always, strength when its data is passed. */
 export function weekLoadColumns(modules: readonly AppModule[] | null): { running: boolean; nutrition: boolean } {
   return { running: on(modules, "running"), nutrition: on(modules, "nutrition") };
+}
+
+/** Training time by kind (`weekTimeByKind`) without running when it is off; null with fewer than two kinds left, as there. */
+export function weekTimeForModules<T extends { kind: TrainingKind }>(time: readonly T[] | null, modules: readonly AppModule[] | null): T[] | null {
+  const kinds = (time ?? []).filter((k) => k.kind !== "run" || on(modules, "running"));
+  return kinds.length >= 2 ? kinds : null;
 }
 
 /** "Sleep and next-day pace" needs running, "intake and weight change" needs nutrition; sleep and energy always apply. */
