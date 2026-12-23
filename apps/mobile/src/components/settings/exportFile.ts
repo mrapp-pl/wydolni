@@ -7,7 +7,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { store } from "@/lib/data";
 
 // Eksport wszystkich danych (JSON) i arkusz miesięczny żywienia (XLSX, `nutrition/exportXlsx.ts`).
-const EXPORT_FILE = /^wydolni-(dane-\d{4}-\d{2}-\d{2}\.json|\d{4}-\d{2}\.xlsx|(treningi|dane-ciala|silownia)-\d{4}-\d{2}-\d{2}\.csv|\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.gpx)$/;
+const EXPORT_FILE = /^wydolni-(dane-\d{4}-\d{2}-\d{2}\.json|\d{4}-\d{2}\.xlsx|(treningi|dane-ciala|silownia|starty|8-tygodni)-\d{4}-\d{2}-\d{2}\.csv|\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.gpx)$/;
 
 export type ExportResult = { kind: "shared"; file: string } | { kind: "unavailable" } | { kind: "error" };
 
@@ -35,21 +35,29 @@ export async function shareExport(source: "device" | "active" = "device"): Promi
   }
 }
 
-/** CSV treningów, danych ciała albo dziennika siłowego (te same pliki co w wersji web); `empty` gdy nie ma czego eksportować. */
-export async function shareCsv(kind: CsvExportKind): Promise<ExportResult | { kind: "empty" }> {
+/** Gotowy tekst CSV jako plik w cache i systemowy arkusz udostępniania. */
+export async function shareCsvText(name: string, text: string): Promise<ExportResult> {
   if (!(await Sharing.isAvailableAsync())) return { kind: "unavailable" };
   try {
-    const out = await loadCsvExport(store, kind, todayLocal());
-    if (!out) return { kind: "empty" };
-    const file = new File(Paths.cache, out.name);
+    const file = new File(Paths.cache, name);
     file.create({ overwrite: true });
-    await file.write(out.text);
+    await file.write(text);
     await Sharing.shareAsync(file.uri, {
       mimeType: "text/csv",
       UTI: "public.comma-separated-values-text",
       dialogTitle: t("settings.data.export.shareTitle"),
     });
-    return { kind: "shared", file: out.name };
+    return { kind: "shared", file: name };
+  } catch {
+    return { kind: "error" };
+  }
+}
+
+/** CSV treningów, danych ciała, dziennika siłowego albo startów (te same pliki co w wersji web); `empty` gdy nie ma czego eksportować. */
+export async function shareCsv(kind: CsvExportKind): Promise<ExportResult | { kind: "empty" }> {
+  try {
+    const out = await loadCsvExport(store, kind, todayLocal());
+    return out ? await shareCsvText(out.name, out.text) : { kind: "empty" };
   } catch {
     return { kind: "error" };
   }

@@ -2,7 +2,7 @@
 
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useMemo, useRef, useState } from "react";
-import { groupGarminFiles, previewGarminWellness, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
+import { groupGarminFiles, previewedFields, previewGarminWellness, wellnessValuesFromRow, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { t, tp, type MessageKey, type PluralKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -56,16 +56,8 @@ export function GarminImportCard() {
   async function confirm(preview: HealthImportPreview) {
     setState({ kind: "saving" });
     try {
-      for (const row of preview.rows) {
-        const values: Parameters<typeof repo.saveDay>[1] = {};
-        if (row.sleep_minutes != null) values.sleep_minutes = row.sleep_minutes;
-        if (row.resting_hr != null) values.resting_hr = row.resting_hr;
-        if (row.hrv_ms != null) values.hrv_ms = row.hrv_ms;
-        if (row.weight_kg != null) values.weight_kg = row.weight_kg;
-        if (row.steps != null) values.steps = row.steps;
-        // 'garmin' is the existing data_source value for Garmin-origin data (no schema change).
-        await repo.saveDay(row.day, values, "garmin");
-      }
+      // Everything the preview shows is saved (#2248). 'garmin' is the existing data_source value for Garmin-origin data (no schema change).
+      for (const row of preview.rows) await repo.saveDay(row.day, wellnessValuesFromRow(row), "garmin");
       setState({ kind: "saved", days: preview.days });
     } catch {
       setState({ kind: "error", message: t("settings.connections.garminImport.saveError") });
@@ -101,8 +93,7 @@ export function GarminImportCard() {
         <div aria-live="polite" className="flex flex-col gap-3">
           {state.kind === "error" ? <Notice tone="bad">{state.message}</Notice> : null}
           {state.kind === "saved" ? <Notice tone="ok">{t("settings.connections.garminImport.saved", { days: state.days })}</Notice> : null}
-          {state.kind === "preview" ? <ImportPreview preview={state.preview} unrecognized={state.unrecognized}
-              fieldsLine={t("settings.connections.garminImport.fields", { sleep: state.preview.fieldCounts.sleep_minutes, rhr: state.preview.fieldCounts.resting_hr, hrv: state.preview.fieldCounts.hrv_ms })} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} /> : null}
+          {state.kind === "preview" ? <ImportPreview preview={state.preview} unrecognized={state.unrecognized} onConfirm={() => void confirm(state.preview)} onCancel={() => setState({ kind: "idle" })} /> : null}
         </div>
       </div>
     </Card>
@@ -110,7 +101,7 @@ export function GarminImportCard() {
 }
 
 /** Preview-and-confirm block shared by the Garmin and Apple Health import cards. */
-export function ImportPreview({ preview, unrecognized, fieldsLine, onConfirm, onCancel }: { preview: HealthImportPreview; unrecognized: string[]; fieldsLine: string; onConfirm: () => void; onCancel: () => void }) {
+export function ImportPreview({ preview, unrecognized, onConfirm, onCancel }: { preview: HealthImportPreview; unrecognized: string[]; onConfirm: () => void; onCancel: () => void }) {
   const p = "settings.connections.garminImport";
   const skippedLines = Object.entries(preview.skipped).map(([reason, count]) => `${t(`${p}.reason.${reason}` as MessageKey)}: ${count}`);
   const implausibleLines = (Object.entries(preview.implausible) as [PreviewField, number][]).map(([f, count]) => t(`${p}.implausible` as MessageKey, { field: fieldName(f), count }));
@@ -123,7 +114,7 @@ export function ImportPreview({ preview, unrecognized, fieldsLine, onConfirm, on
       ) : (
         <>
           <p className="text-sm text-ink">{t(`${p}.summary` as MessageKey, { days: preview.days, from: preview.from ?? "", to: preview.to ?? "", newDays: preview.newDays })}</p>
-          <p className="text-sm text-muted">{fieldsLine}</p>
+          <p className="text-sm text-muted">{t(`${p}.fields` as MessageKey, { list: previewedFields(preview).map((f) => `${fieldName(f.field)}: ${f.days}`).join(" · ") })}</p>
         </>
       )}
       {preview.overwrites.length > 0 ? (
