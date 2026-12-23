@@ -48,6 +48,12 @@ export function LevelPlanPreview({ plan }: { plan: LevelPlan }) {
                 <span className="col-span-2 text-md text-ink sm:col-span-1">
                   <span className="text-muted">{weekdayShort(w.key.date)}</span> {w.key.title}
                   {w.key.pace ? <span className="text-muted"> {t("plan.generator.pace", { pace: w.key.pace })}</span> : null}
+                  {w.otherRaces.map((r) => (
+                    <span key={r.date}>
+                      {" · "}
+                      <span className="text-muted">{weekdayShort(r.date)}</span> {r.title}
+                    </span>
+                  ))}
                 </span>
               ) : null}
             </li>

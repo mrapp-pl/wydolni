@@ -158,4 +158,24 @@ describe("GeneratorPanel — plan by level (5 km to half marathon)", () => {
     expect(host.textContent).toContain("Do startu jest mało czasu: 5 tyg.");
     expect(host.textContent).toContain("daleko od Twojej obecnej objętości");
   });
+
+  it("every other race is in the preview or named with the reason", async () => {
+    const extra = (id: string, name: string, race_date: string) => ({ ...half, id, name, race_date, priority: "C", distance_m: 5000, goal_time_s: null }) as unknown as RaceRow;
+    await open([half, extra("a", "Parkowa piątka", "2027-02-06"), extra("b", "Bieg zimowy", "2027-02-07"), extra("c", "Bieg nocny", "2027-02-07"), extra("d", "Środowy test", "2027-03-03")]);
+    await type("Kilometry tygodniowo teraz", "50");
+    expect(weeks()[9]).toContain("Parkowa piątka");
+    expect(weeks()[9]).toContain("Bieg zimowy");
+    expect(weeks()[13]).toContain("Półmaraton");
+    expect(weeks()[13]).toContain("Środowy test");
+    expect(host.textContent).toContain("Bieg nocny (7 lutego) nie wejdzie do planu, bo tego dnia jest już inny start.");
+    await click("Zapisz plan");
+    expect(db.days.flatMap((d) => (d.raceId ? [d.raceId] : []))).toEqual(["a", "b", "d", "h1"]);
+  });
+
+  it("the marathon block names the race it cannot take", async () => {
+    const extra = (id: string, name: string, race_date: string) => ({ ...race, id, name, race_date, priority: "C", distance_m: 5000 }) as unknown as RaceRow;
+    await open([race, extra("a", "Pierwszy", "2027-02-06"), extra("b", "Drugi", "2027-02-07")]);
+    await type("Kilometry tygodniowo teraz", "50");
+    expect(host.textContent).toMatch(/(Pierwszy|Drugi) \(\d lutego\) nie wejdzie do planu, bo w tym tygodniu jest już inny start/);
+  });
 });
