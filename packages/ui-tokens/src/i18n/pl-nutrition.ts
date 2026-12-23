@@ -426,6 +426,13 @@ export const plNutrition = {
     },
     usualChip: "{grams} g",
     usualChipsLabel: "Twoje zwykłe porcje",
+    helpersLabel: "Miary domowe (orientacyjnie)",
+    helper: {
+      teaspoon: "Łyżeczka ok. {grams} g",
+      tablespoon: "Łyżka ok. {grams} g",
+      handful: "Garść ok. {grams} g",
+      glass: "Szklanka ok. {grams} g",
+    },
     usualPortion: "Twoja zwykła porcja: ok. {low}–{high} g (z Twoich zapisanych posiłków).",
     searchHint: "Twoje produkty i produkty podstawowe (owoce, warzywa, kasze, mięso…) od razu; produkty w opakowaniach znajdziesz w Open Food Facts (nazwa albo kod kreskowy).",
     genericResults: "Produkty podstawowe i dania",
