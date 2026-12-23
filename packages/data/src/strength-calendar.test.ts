@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { createActivitiesRepo } from "./activities";
 import { calendarTrainingFacts } from "./calendar-training";
 import { memoryStore } from "./store";
 import { createStrengthRepo } from "./strength";
 import { planRangeToIcs } from "./plan-ics";
 import type { PlanDayRow } from "./plan";
 import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
-import { strengthCalendarDays, strengthDatedSessions, strengthDayMinutes, strengthIcsEvents, strengthLoadIn } from "./strength-calendar";
+import { strengthCalendarDays, strengthDatedSessions, strengthDayMinutes, strengthIcsEvents, strengthLoadIn, strengthMinutesReader } from "./strength-calendar";
 import { resolveNutritionDay } from "./nutrition-day";
 import { defaultModules, isStrengthOn } from "@wydolni/core/app-modules";
 
@@ -132,6 +133,30 @@ describe("strengthDayMinutes (#2103)", () => {
     const broken = { ...memoryStore(), getItem: () => Promise.reject(new Error("storage unavailable")) };
     expect(await strengthDayMinutes(broken, "2026-12-10", [], true)).toEqual({ minutes: 0, source: "none" });
     expect(await strengthDayMinutes(broken, "2026-12-10", [{ local_date: "2026-12-10", sport: "strength", duration_s: 1800 }], true)).toEqual({ minutes: 30, source: "logged" });
+  });
+
+  it.each([
+    ["Tuesday, recorded on Wednesday", "2026-12-01", "2026-12-02", ["2026-11-30", "2026-12-06"]],
+    ["Sunday, recorded on Monday", "2026-12-06", "2026-12-07", ["2026-11-30", "2026-12-06"]],
+  ])("a session planned on %s counts once, the same for one day and for a week", async (_name, planned, trained, [from, to]) => {
+    const store = memoryStore();
+    const repo = createStrengthRepo(store, { now: () => new Date(`${trained}T18:00:00Z`) });
+    const program = await repo.createProgram({ title: "Siła", weeks: 1 });
+    const session = await repo.addSession(program.id, 1, "A");
+    const hip = await repo.addPrescription(session.id, { exercise: "hip thrust", reps_text: "8", sets: 2 });
+    await repo.updateSession(session.id, { planned_on: planned });
+    await repo.logSet(hip.id, { set_no: 1 });
+    await repo.logSet(hip.id, { set_no: 2 });
+    const journal = createActivitiesRepo(store);
+    await journal.addManual({ started_at: `${trained}T17:00:00Z`, local_date: trained, sport: "strength", duration_s: 3000 });
+    const all = await journal.list();
+    const week = all.filter((a) => a.local_date >= from! && a.local_date <= to!);
+    const inWeek = await strengthMinutesReader(store, true);
+    for (const [day, expected] of [[planned, { minutes: 0, source: "none" }], [trained, { minutes: 50, source: "logged" }]] as const) {
+      const own = all.filter((a) => a.local_date === day);
+      expect(await strengthDayMinutes(store, day, own, true)).toEqual(expected);
+      expect(inWeek(day, day <= to! ? week : own)).toEqual(expected);
+    }
   });
 
   it("raises the kcal target only when minutes are passed in (module off = unchanged target)", async () => {

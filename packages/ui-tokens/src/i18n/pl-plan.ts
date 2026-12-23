@@ -161,6 +161,11 @@ export const plPlan = {
     tooClose: "Start jest za blisko, żeby zbudować blok. Zaplanuj kilka spokojnych tygodni ręcznie.",
     noViolations: "Plan bez naruszeń zasad.",
     otherRaces: "Starty B i C w tym okresie zastąpią akcent tygodnia.",
+    lessForRaces: "Mniej km niż zwykle, bo starty zajmują dni biegowe.",
+    missingRace: {
+      sameDay: "{name} ({date}) nie wejdzie do planu, bo tego dnia jest już inny start.",
+      oneAWeek: "{name} ({date}) nie wejdzie do planu, bo w tym tygodniu jest już inny start, a ten plan przyjmuje jeden na tydzień.",
+    },
     otherRace: "Inny start (dodam go do Startów)",
     distance: "Dystans",
     date: "Data startu",
