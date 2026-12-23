@@ -30,6 +30,7 @@ import { rememberRemoved } from "./removed-activity";
 import { HrZonesCard } from "./HrZonesCard";
 import { StepTestCard } from "./StepTestCard";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
+import { useAccount } from "@/lib/account";
 import { getStore } from "@/lib/data";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { RaceReviewCard } from "./RaceReviewCard";
@@ -125,6 +126,9 @@ export interface CoachActivityView {
 export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivityView }) {
   const router = useRouter();
   const repo = useActivitiesRepo(coach?.store);
+  const account = useAccount().status;
+  // Until the session is read, the fuller warning is the safe one.
+  const onAccount = account === "signedIn" || account === "loading";
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -525,7 +529,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
         {confirmDelete ? (
           <DangerPanel role="alertdialog" aria-labelledby="delete-q">
             <p id="delete-q" className="text-md text-ink">
-              {t("journal.detail.deleteConfirm")}
+              {t(onAccount ? "journal.detail.deleteConfirmAccount" : "journal.detail.deleteConfirm")}
             </p>
             <div className="flex flex-wrap gap-3">
               <Button variant="dangerSolid" onClick={() => void remove()}>
