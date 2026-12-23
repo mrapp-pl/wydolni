@@ -115,6 +115,20 @@ export function isRunLike(sport: ActivitySport): boolean {
   return RUN_SPORTS.has(sport);
 }
 
+/** Sports counted as running km everywhere (plan, trends, year): a walk, a hike or a ride is not a run. */
+const RUNNING: ReadonlySet<string> = new Set(["run", "trail_run", "treadmill"]);
+
+/**
+ * Km for the header of a journal week. A week that mixes runs with other sports shows the running km only
+ * (`runsOnly`), so the number agrees with the plan and the trends; any other week shows everything it has.
+ */
+export function weekDistance(items: readonly { sport: string; distance_m: number | null }[]): { distanceM: number; runsOnly: boolean } {
+  const sum = (rows: typeof items) => rows.reduce((s, a) => s + (a.distance_m ?? 0), 0);
+  const runs = sum(items.filter((a) => RUNNING.has(a.sport)));
+  const all = sum(items);
+  return runs > 0 && all > runs ? { distanceM: runs, runsOnly: true } : { distanceM: all, runsOnly: false };
+}
+
 const EARTH_RADIUS_M = 6371008.8;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
