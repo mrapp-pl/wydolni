@@ -35,6 +35,7 @@ import { useSave } from "@/components/ui/useSave";
 import { useHiddenTiles } from "@/lib/hidden-tiles";
 import { useCoachesAnyoneOrPending, usePlanCoach } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
+import { CoachNewsCards } from "./CoachNewsCards";
 import { FirstStepsCard, readFirstStepsDismissed } from "./FirstStepsCard";
 import { GoalTiles } from "./GoalTiles";
 import { LastWeekCard } from "./LastWeekCard";
@@ -246,6 +247,7 @@ export function DashboardScreen() {
     easierPlanProposed: breakShown || easierWeek,
     missedAsked: missedShown,
     strengthPlanned: strength.state === "planned",
+    trainingDone: data.trainedDates.includes(today),
     fromCoach: nextOpen !== null && isFromCoach(nextOpen),
   });
   // Without an entry for today the readiness line shows only to people who log these values.
@@ -347,6 +349,9 @@ export function DashboardScreen() {
       {moodInUse ? moodCard : null}
     </>
   );
+  // Someone waits for an answer: right under today's session, first for a coach who has no plan of their own.
+  const coachFirst = coaches === true && !data.hasUpcomingPlan;
+  const newsCards = <CoachNewsCards first={coachFirst} />;
   const hasSide = showRun || goals.habits.length > 0 || (moodInUse && canLogMood);
 
   return (
@@ -355,6 +360,7 @@ export function DashboardScreen() {
 
       <div className={hasSide ? "grid items-start gap-4 wide:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]" : "grid gap-4"}>
         <div className="flex min-w-0 flex-col gap-4">
+          {coachFirst ? newsCards : null}
           {/* 1. Today's session with the coach's note and the one primary action. */}
           {showRun ? (
             <TodayCard
@@ -363,13 +369,13 @@ export function DashboardScreen() {
               executedKm={executedToday}
               raceName={raceName}
               weekHasPlan={data.days.length > 0}
+              trained={data.trainedDates.includes(today)}
               tomorrow={loadedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(loadedAt))) : null}
               actions={rowIn === "run" ? actionRow : null}
             />
           ) : null}
           {strengthFirst || strengthToday ? strengthCard : null}
-          {/* Place for coaching news (one small card): an athlete's new comment from the coach, a coach's news of the
-              athletes. For a coach without a plan of their own (`coaches && !data.hasUpcomingPlan`) it goes above TodayCard. */}
+          {coachFirst ? null : newsCards}
           {strengthFirst && strength.failed ? <Loading text={t("common.loading")} error onRetry={strength.reload} skeleton="cards" /> : null}
           {rowIn === "food" ? foodCard : null}
           {rowIn === "none" ? actionRow : null}

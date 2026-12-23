@@ -86,10 +86,14 @@ describe("Today screen", () => {
     expect(primaries(host)).toEqual([t("dashboard.focus.adjust")]);
   }, 15_000);
 
-  it("a free running day with a finished strength session is not called free in the week card", async () => {
+  it("a free running day with a finished strength session is not called free: week card, today's card and advice", async () => {
     const host = await open("run-strength", "evening");
     const today = host.querySelector<HTMLElement>('button[aria-label^="śr. 23 grudnia"]');
     expect(today?.getAttribute("aria-label")).toBe("śr. 23 grudnia: trening zrobiony");
+    const headings = [...host.querySelectorAll("h3")].map((h) => h.textContent);
+    expect(headings).toContain("Dziś bez biegu");
+    expect(headings).not.toContain("Wolne");
+    expect(host.querySelector("[data-testid=readiness-advice]")?.textContent).not.toContain("dzień wolny");
     expect(host.querySelector('button[aria-label^="czw. 24 grudnia"]')?.getAttribute("aria-label")).toBe("czw. 24 grudnia: wolne");
   }, 15_000);
 

@@ -52,6 +52,9 @@ describe("todayAdvice: one voice on the screen", () => {
     for (const verdict of ["normal", "easy", "rest"] as const) {
       expect(todayAdvice({ readiness: ok(verdict), session: "rest", strengthPlanned: true }).sentence?.context).toBe("none");
       expect(todayAdvice({ readiness: ok(verdict), session: "planned", strengthPlanned: true }).sentence?.context).toBe("planned");
+      // the strength session is behind the user: not "a free day, as planned"; an open run still decides
+      expect(todayAdvice({ readiness: ok(verdict), session: "rest", trainingDone: true }).sentence?.context).toBe("done");
+      expect(todayAdvice({ readiness: ok(verdict), session: "planned", trainingDone: true }).sentence?.context).toBe("planned");
     }
   });
 

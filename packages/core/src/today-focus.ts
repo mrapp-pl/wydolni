@@ -73,6 +73,8 @@ export interface TodayAdviceInput {
   missedAsked?: boolean;
   /** a strength session is planned today and not done, so a day without a run is not a free day */
   strengthPlanned?: boolean;
+  /** another training was finished today (strength, a ride): a day without a run is then behind the user, not free */
+  trainingDone?: boolean;
   /** today's session or its note comes from a coach */
   fromCoach?: boolean;
 }
@@ -102,7 +104,7 @@ export interface TodayAdvice {
  *   free day "as planned" when a missed session may move to it,
  * - any verdict silences last week's hint, which counts from older data.
  */
-export function todayAdvice({ readiness, session: planned, runLogged = false, longRun = false, easierPlanProposed = false, missedAsked = false, strengthPlanned = false, fromCoach = false }: TodayAdviceInput): TodayAdvice {
+export function todayAdvice({ readiness, session: planned, runLogged = false, longRun = false, easierPlanProposed = false, missedAsked = false, strengthPlanned = false, trainingDone = false, fromCoach = false }: TodayAdviceInput): TodayAdvice {
   const verdict = readiness?.verdict ?? null;
   const session = runLogged ? "done" : planned;
   const open = session === "planned";
@@ -111,7 +113,8 @@ export function todayAdvice({ readiness, session: planned, runLogged = false, lo
   // Moving or shortening a long run needs a baseline to stand on; the phone's `longRunDayHint` follows the same rule (tested together).
   if (open && lower && longRun && readiness?.confidence === "ok") context = "long";
   if (open && verdict === "normal" && easierPlanProposed) context = "changing";
-  if (session === "rest" && (strengthPlanned || (verdict === "normal" && missedAsked))) context = "none";
+  if (session === "rest" && trainingDone) context = "done";
+  else if (session === "rest" && (strengthPlanned || (verdict === "normal" && missedAsked))) context = "none";
   return {
     sentence: verdict === null ? null : { verdict, context },
     tellCoach: open && lower && fromCoach,

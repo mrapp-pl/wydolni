@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coachPlanWeeks, copyWeekForward, nextFreeDay, sessionCopyDay, type CoachWeekDay } from "./coach-plan-week";
+import { coachPlanWeeks, copyWeekForward, nextFreeDay, runsOfSessions, sessionCopyDay, type CoachWeekDay, type SessionRun } from "./coach-plan-week";
 
 const day = (date: string, over: Partial<CoachWeekDay> = {}): CoachWeekDay => ({ id: date, day: date, km: 10, race: false, athleteNote: null, ...over });
 const TODAY = "2026-12-23"; // a Wednesday
@@ -63,5 +63,28 @@ describe("copyWeekForward", () => {
 
   it("two sessions of one day are copied together", () => {
     expect(copyWeekForward([day("2026-12-24", { id: "am" }), day("2026-12-24", { id: "pm" })], "2026-12-24", TODAY).copies.map((c) => c.source.id)).toEqual(["am", "pm"]);
+  });
+});
+
+describe("runsOfSessions", () => {
+  const run = (id: string, date: string, km: number, sessionId: string | null = null): SessionRun => ({ id, day: date, km, sessionId });
+  const sessions = [{ id: "tue", day: "2026-12-22" }, { id: "wed", day: "2026-12-23" }];
+
+  it("runs of the day count together; the longest one is where the coach goes", () => {
+    expect([...runsOfSessions(sessions, [run("a", "2026-12-22", 2), run("b", "2026-12-22", 8)])]).toEqual([["tue", { km: 10, runId: "b" }]]);
+  });
+
+  it("a session done a day later belongs to its own session, not to the one of that day", () => {
+    expect([...runsOfSessions(sessions, [run("a", "2026-12-23", 8, "tue")])]).toEqual([["tue", { km: 8, runId: "a" }]]);
+  });
+
+  it("two sessions on one day: the linked run counts for its own session only", () => {
+    const twice = [{ id: "am", day: "2026-12-22" }, { id: "pm", day: "2026-12-22" }];
+    const out = runsOfSessions(twice, [run("a", "2026-12-22", 10, "am"), run("b", "2026-12-22", 5)]);
+    expect([...out]).toEqual([["am", { km: 10, runId: "a" }], ["pm", { km: 5, runId: "b" }]]);
+  });
+
+  it("a link to a session that is no longer in the plan does not hide the run", () => {
+    expect(runsOfSessions(sessions, [run("a", "2026-12-23", 8, "gone")]).get("wed")).toEqual({ km: 8, runId: "a" });
   });
 });

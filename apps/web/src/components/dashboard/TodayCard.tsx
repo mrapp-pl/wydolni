@@ -296,6 +296,7 @@ export function TodayCard({
   executedKm,
   raceName,
   weekHasPlan,
+  trained = false,
   tomorrow = null,
   actions,
 }: {
@@ -304,6 +305,8 @@ export function TodayCard({
   executedKm: number | null;
   raceName: (id: string | null) => string | undefined;
   weekHasPlan: boolean;
+  /** a finished training today, also without running: a day without a planned run is then not called free */
+  trained?: boolean;
   /** wieczorna linijka „Jutro: …” (core `tomorrowPreview`); null = nie pokazuj */
   tomorrow?: TomorrowPreview<PlanDayRow> | null;
   actions?: ReactNode;
@@ -327,8 +330,10 @@ export function TodayCard({
         <div className="flex items-center gap-3">
           <DomainIcon domain="rest" icon="moon" />
           <div className="flex flex-col">
-            <h3 className="text-lg font-semibold text-ink">{t("dashboard.today.rest")}</h3>
-            <p className="text-sm text-muted">{executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.restSub")}</p>
+            <h3 className="text-lg font-semibold text-ink">{t(executedKm !== null ? "dashboard.today.trained" : trained ? "dashboard.today.noRun" : "dashboard.today.rest")}</h3>
+            {executedKm !== null || !trained ? (
+              <p className="text-sm text-muted">{executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.restSub")}</p>
+            ) : null}
           </div>
         </div>
       ) : (

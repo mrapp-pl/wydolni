@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { addDays, daysBetween, startOfWeek, todayLocal } from "@wydolni/core/calendar";
-import { coachPlanWeeks, copyWeekForward, nextFreeDay, sessionCopyDay, type CoachPlanWeek } from "@wydolni/core/coach-plan-week";
+import { coachPlanWeeks, copyWeekForward, nextFreeDay, runsOfSessions, sessionCopyDay, type CoachPlanWeek } from "@wydolni/core/coach-plan-week";
 import { formatKm } from "@wydolni/core/plan-week";
 import { coachEditLock } from "@wydolni/core/workout-form";
 import { createActivitiesRepo } from "@wydolni/data/activities";
@@ -45,8 +45,8 @@ interface Loaded {
   today: string;
   days: PlanDayRow[];
   executed: ExecutedDay[];
-  /** The longest run of each day: where the coach reads how it went and answers. */
-  runs: Map<string, string>;
+  /** What was run for each session, by its id, and the run where the coach reads how it went and answers. */
+  runs: ReturnType<typeof runsOfSessions>;
   /** The ATHLETE's level, result and zones: paces and limits are never counted from the coach's own profile. */
   athlete: Athlete;
 }
@@ -148,8 +148,10 @@ export function HubPlan({
     const today = todayLocal();
     const from = startOfWeek(addDays(today, -DAYS_BACK));
     const [days, executed, athlete, done] = await Promise.all([plan.all(), plan.executed(from, today), loadAthlete(today, profile), activities.list()]);
-    const runs = new Map<string, string>();
-    for (const a of done.filter((x) => x.local_date >= from && RUN_SPORTS.has(x.sport)).sort((x, y) => (x.distance_m ?? 0) - (y.distance_m ?? 0))) runs.set(a.local_date, a.id);
+    const runs = runsOfSessions(
+      days.filter((d) => d.day >= from),
+      done.filter((a) => a.local_date >= from && RUN_SPORTS.has(a.sport)).map((a) => ({ id: a.id, day: a.local_date, km: (a.distance_m ?? 0) / 1000, sessionId: a.plan_day_id })),
+    );
     return { today, days, executed, athlete, runs };
   }, [plan, profile, activities]);
 
@@ -190,7 +192,6 @@ export function HubPlan({
   const to = addDays(startOfWeek(addDays(today, ahead)), 6);
   const days = data.days.map(weekDay);
   const weeks = coachPlanWeeks(days, { from, to, today });
-  const done = new Map(data.executed.map((e) => [e.date, e.distanceKm]));
   const freeDays = (date: string) => coachPlanWeeks(days, { from: date, to: date, today })[0]?.freeDays ?? [];
   const coach = { today, athlete, zonesShared, freeDays };
 
@@ -306,7 +307,7 @@ export function HubPlan({
   ) : null;
 
   function dayItem({ row }: WeekDay): ReactNode {
-    const run = data!.runs.get(row.day);
+    const run = data!.runs.get(row.id);
     return (
       <li key={row.id} className="flex flex-col gap-2 py-3 first:pt-0 last:pb-0">
         {message && message.at === row.id ? <ActionMessage message={message} /> : null}
@@ -314,8 +315,8 @@ export function HubPlan({
           row={row}
           what={what(row)}
           coach={coach}
-          executedKm={done.get(row.day) ?? null}
-          runHref={run ? coachActivityHref(athleteId, run) : null}
+          executedKm={run?.km ?? null}
+          runHref={run ? coachActivityHref(athleteId, run.runId) : null}
           canNote={canNote}
           canEdit={canEdit}
           editing={editing === row.id}

@@ -1,14 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { createActivitiesRepo } from "./activities";
 import { calendarTrainingFacts, trainedDates } from "./calendar-training";
-import { memoryStore } from "./store";
-import { createStrengthRepo } from "./strength";
+import { createActivitiesRepo } from "./activities";
+import { activeGoalEnergy, goalChangeOn, type GoalWeek, loadGoalWeek } from "./goal-energy";
+import { createGoalsRepo } from "./goals";
+import { createModulesRepo } from "./modules";
+import { buildMonthlyExport, type ExportLabels } from "./monthly-export";
+import { createNutritionRepo } from "./nutrition";
+import { loadMonth } from "./nutrition-calendar-load";
+import { createWellnessRepo } from "./wellness";
+import { todayLocal } from "@wydolni/core/calendar";
+import { type KeyValueStore, memoryStore } from "./store";
+import { type AppModule, defaultModules, isStrengthOn } from "@wydolni/core/app-modules";
+import { localCollection } from "./collection";
+import { createStrengthRepo, type StrengthProgramRow } from "./strength";
 import { planRangeToIcs } from "./plan-ics";
 import type { PlanDayRow } from "./plan";
 import { strengthWeeksTable } from "@wydolni/core/strength-weeks";
 import { strengthCalendarDays, strengthDatedSessions, strengthDayMinutes, strengthIcsEvents, strengthLoadIn, strengthMinutesReader } from "./strength-calendar";
-import { resolveNutritionDay } from "./nutrition-day";
-import { defaultModules, isStrengthOn } from "@wydolni/core/app-modules";
+import { type NutritionDayInput, resolveNutritionDay } from "./nutrition-day";
 
 async function seeded() {
   const store = memoryStore();
@@ -196,5 +205,89 @@ describe("strengthDayMinutes (#2103)", () => {
     const [web, phone] = [await target(null, true), await target(defaultModules("both"), true)];
     expect(web).toBe(phone);
     expect(web!).toBeGreaterThan((await target(null, false))!);
+  });
+});
+
+describe("strength in the goal week and the monthly sheet", () => {
+  async function withStrength(modules: AppModule[]) {
+    const { store } = await seeded();
+    await createModulesRepo(store).save(modules);
+    const nutrition = createNutritionRepo(store);
+    await nutrition.saveSettings({ sex: "male", birth_year: 1990, height_cm: 180, weight_kg: 74, deficit_per_day: 0 });
+    await nutrition.addMeal({ day: "2026-12-10", meal_type: "lunch", name: "Obiad", kcal: 2000 });
+    const journal = await nutrition.activitiesFor("2026-12-10");
+    const day = resolveNutritionDay({
+      day: "2026-12-10",
+      settings: await nutrition.getSettings(),
+      profile: await nutrition.profileBody(),
+      nutritionDay: null,
+      planDays: await nutrition.planDaysFor("2026-12-10"),
+      activities: journal,
+      wellness: [],
+      week: await nutrition.weekFor("2026-12-10"),
+      strength: await strengthDayMinutes(store, "2026-12-10", journal, modules.includes("strength")),
+    });
+    return { store, dayCard: day };
+  }
+
+  const labels = new Proxy({}, { get: (_, group) => (group === "offSource" || group === "ownSource" ? "" : (key: string) => key) }) as ExportLabels;
+  const sheetTarget = async (store: KeyValueStore) => {
+    const [, body] = (await buildMonthlyExport(store, "2026-12", labels)).sheets;
+    const column = body!.columns.findIndex((c) => c.header === "targetKcal");
+    const row = body!.rows.find((r) => (r[0] as { date: string }).date === "2026-12-10")!;
+    return row[column];
+  };
+
+  it("uses the target of the day card, with the strength session counted", async () => {
+    const on = await withStrength(["running", "strength"]);
+    const off = await withStrength(["running"]);
+    expect(on.dayCard.target!.kcal).toBeGreaterThan(off.dayCard.target!.kcal);
+    expect(await sheetTarget(on.store)).toBe(Math.round(on.dayCard.target!.kcal));
+    expect(await sheetTarget(off.store)).toBe(Math.round(off.dayCard.target!.kcal));
+
+    const target = (week: GoalWeek) => resolveNutritionDay({ ...week.days.find((d) => d.day === "2026-12-10")!, steps: null }).target!.kcal;
+    expect(target(await loadGoalWeek(on.store, "2026-12-10"))).toBe(on.dayCard.target!.kcal);
+    expect(target(await loadGoalWeek(off.store, "2026-12-10"))).toBe(off.dayCard.target!.kcal);
+  });
+
+  it("counts a plan written by a coach when the athlete did not choose the module, as the day card does", async () => {
+    const { store, dayCard } = await withStrength(["running"]);
+    const programs = localCollection<StrengthProgramRow>(store, "strength_programs");
+    for (const p of await programs.list()) await programs.update(p.id, { author_id: "coach-1" });
+    const on = resolveNutritionDay({
+      day: "2026-12-10", settings: await createNutritionRepo(store).getSettings(), profile: null, nutritionDay: null, planDays: null, activities: null, wellness: [],
+      strength: await strengthDayMinutes(store, "2026-12-10", [], isStrengthOn(["running"], true)),
+    }).target!.kcal;
+    expect(on).toBeGreaterThan(dayCard.target!.kcal);
+    expect(await sheetTarget(store)).toBe(Math.round(on));
+    expect(resolveNutritionDay((await loadGoalWeek(store, "2026-12-10")).days.find((d) => d.day === "2026-12-10")!).target!.kcal).toBe(on);
+  });
+
+  it("the sheet and the calendar spread the goal deficit like the day card when a long run has no plan", async () => {
+    const { store } = await withStrength(["running"]);
+    const nutrition = createNutritionRepo(store);
+    const wellness = createWellnessRepo(store);
+    for (let i = 1; i <= 10; i++) await wellness.saveDay(`2026-12-${String(i).padStart(2, "0")}`, { weight_kg: 74 });
+    await createGoalsRepo(store).saveWeight({ direction: "lose", startKg: 74, targetKg: 73, ratePctPerWeek: 0.25, heightCm: 180, ageYears: 36, startDate: "2026-11-30" });
+    await createActivitiesRepo(store).addManual({ started_at: "2026-12-12T08:00:00Z", local_date: "2026-12-12", sport: "run", duration_s: 7200, distance_m: 22_000 });
+    const goal = await activeGoalEnergy(store, todayLocal());
+    const input: NutritionDayInput = {
+      day: "2026-12-10",
+      settings: await nutrition.getSettings(),
+      profile: null,
+      nutritionDay: null,
+      planDays: null,
+      activities: await nutrition.activitiesFor("2026-12-10"),
+      wellness: await wellness.range("2026-11-01", "2026-12-10"),
+      goalKcalChange: goalChangeOn(goal, "2026-12-10"),
+      goalFrom: goal!.from,
+      week: await nutrition.weekFor("2026-12-10"),
+    };
+    const card = resolveNutritionDay(input);
+    // the longer deficit is not hidden by the calorie floor
+    expect(card.target!.kcal).toBeLessThan(resolveNutritionDay({ ...input, week: undefined }).target!.kcal);
+    expect(await sheetTarget(store)).toBe(Math.round(card.target!.kcal));
+    const month = await loadMonth({ store, nutrition, wellness }, "2026-12-10", true, "2026-12-23");
+    expect(month.weeks.flat().find((d) => d.date === "2026-12-10")!.targetKcal).toBe(Math.round(card.target!.kcal));
   });
 });
