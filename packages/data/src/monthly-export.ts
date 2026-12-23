@@ -19,6 +19,7 @@ import { RUN_SPORTS, resolveNutritionDay, scoreMeals } from "./nutrition-day";
 import { optionalCollection } from "./optional";
 import { catalogCodeFromId } from "./plan";
 import type { KeyValueStore } from "./store";
+import { ownStrengthMinutesReader } from "./strength-calendar";
 import { buildXlsx, type Cell, type Sheet } from "./xlsx";
 
 export const EXPORT_SHEETS = ["calories", "body", "training", "planVsDone", "races", "shoes", "foods"] as const;
@@ -184,18 +185,19 @@ export async function monthlyExportSheets(
   const shoeName = (s: Shoe) => s.nickname || `${s.brand} ${s.model}`.trim();
 
   // Cel dnia jak na ekranie Żywienie: od startu aktywnego celu wagowego deficyt bierzemy z celu.
-  const goalEnergy = await activeGoalEnergy(store, todayLocal(), options);
+  const [goalEnergy, strengthMinutes] = await Promise.all([activeGoalEnergy(store, todayLocal(), options), ownStrengthMinutesReader(store, options)]);
   const resolve = (day: string) =>
     resolveNutritionDay({
       day,
       goalKcalChange: goalChangeOn(goalEnergy, day),
       goalFrom: goalEnergy?.from ?? null,
-      week: { nutritionDays, planDays: hasPlan ? planDays : null },
+      week: { nutritionDays, planDays: hasPlan ? planDays : null, activities: hasActivities ? activities : null },
       settings,
       profile: profile ? { birth_year: profile.birth_year, height_cm: profile.height_cm } : null,
       nutritionDay: nutritionDays.find((d) => d.day === day) ?? null,
       planDays: hasPlan ? planDays.filter((p) => p.day === day) : null,
       activities: hasActivities ? activities.filter((a) => a.local_date === day) : null,
+      strength: strengthMinutes(day, activities),
       wellness,
     });
 

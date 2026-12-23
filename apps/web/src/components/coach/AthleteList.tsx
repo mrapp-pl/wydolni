@@ -10,7 +10,9 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Notice";
 import { NewNotesBadge } from "@/components/strength/CoachAthletes";
+import { useAthletesNews } from "@/lib/coach-news";
 import { useAthletes } from "./access";
+import { newsParts } from "./news";
 import { SECTION_ICON, SECTION_TONE, athleteHref } from "./sections";
 
 /**
@@ -27,7 +29,20 @@ export function CoachAthleteList({ invite }: { invite?: ReactNode }) {
   );
 }
 
+/** What is new comes before what is shared; `empty:hidden` keeps the row away when there is nothing. */
+function NewsBadges({ parts, children }: { parts: readonly string[]; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 empty:hidden">
+      {parts.map((text) => (
+        <Badge key={text} tone="accent">{text}</Badge>
+      ))}
+      {children}
+    </div>
+  );
+}
+
 function AthletesBody({ state, reload }: ReturnType<typeof useAthletes>) {
+  const news = useAthletesNews(state?.kind === "ok" ? state : null);
   if (state === null) return <p className="text-md text-muted">{t("coachHub.list.loading")}</p>;
   if (state.kind === "signed-out") return <Notice>{t("coachHub.list.signedOut")}</Notice>;
   if (state.kind === "error") {
@@ -51,6 +66,9 @@ function AthletesBody({ state, reload }: ReturnType<typeof useAthletes>) {
             <Card className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-2">
                 <p className="text-lg font-semibold text-ink">{name}</p>
+                <NewsBadges parts={newsParts(news?.get(a.athleteId))}>
+                  {areas.includes("strength") ? <NewNotesBadge athleteId={a.athleteId} /> : null}
+                </NewsBadges>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="sr-only">{t("coachHub.list.shared")}:</span>
                   {areas.length === 0 ? <Badge tone="muted">{t("coachHub.list.nothingShared")}</Badge> : null}
@@ -59,7 +77,6 @@ function AthletesBody({ state, reload }: ReturnType<typeof useAthletes>) {
                       {t(`coachHub.section.${area}`)}
                     </Badge>
                   ))}
-                  {areas.includes("strength") ? <NewNotesBadge athleteId={a.athleteId} /> : null}
                 </div>
               </div>
               <ButtonLink href={athleteHref(a.athleteId)} aria-label={t("coachHub.list.openLabel", { name })}>

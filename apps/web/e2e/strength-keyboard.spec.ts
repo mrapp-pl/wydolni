@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // #2005: the athlete strength screen works from the keyboard alone — focus is never dropped to the page when a
 // set is ticked or undone, and every set button says which set it is for. Local mode, no login.

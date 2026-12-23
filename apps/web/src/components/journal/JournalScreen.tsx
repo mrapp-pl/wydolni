@@ -24,12 +24,14 @@ import { showHeaderManualButton, wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
 import { LoadCard } from "./LoadCard";
 import { WeekEffortCard } from "./WeekEffortCard";
+import { createPlanLinks } from "@wydolni/data/plan-link";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { getStore } from "@/lib/data";
 import { ManualForm } from "./ManualForm";
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ConsistencyCard } from "./ConsistencyCard";
 import { RemovedBanner } from "./RemovedBanner";
+import { useCoachMessages } from "@/lib/coach-news";
 import { useActivities } from "./useJournal";
 import { WeekClimb } from "./WeekClimb";
 import { Loading } from "@/components/plan/ui";
@@ -80,6 +82,9 @@ export function JournalScreen() {
   const router = useRouter();
   const { repo, rows, loadedAt, error, reload } = useActivities();
   const profileRepo = useMemo(() => createProfileRepo(getStore()), []);
+  const fromCoach = useCoachMessages();
+  const unread = new Map(fromCoach?.threads.map((thread) => [thread.activityId, thread.unread]));
+  const links = useMemo(() => createPlanLinks(getStore()), []);
   // Skrót z pulpitu (`/app/dziennik#dodaj`) otwiera formularz; hash znamy dopiero w przeglądarce (prerender: zamknięty).
   const linked = useSyncExternalStore(noSubscription, () => wantsManualForm(window.location.hash), () => false);
   const [manualChoice, setManual] = useState<boolean | null>(null);
@@ -150,10 +155,11 @@ export function JournalScreen() {
           </div>
         }
     >
-      <RemovedBanner repo={repo} onRestored={reload} />
+      <RemovedBanner repo={repo} links={links} onRestored={reload} />
       {manual ? (
         <ManualForm
           repo={repo}
+          links={links}
           onCancel={() => setManual(false)}
           onSaved={(id) => {
             setManual(false);
@@ -190,7 +196,7 @@ export function JournalScreen() {
       ) : (
         <>
         <ImportCard key="import" repo={repo} onImported={reload} />
-        <DuplicatesCard repo={repo} rows={rows} onChanged={reload} />
+        <DuplicatesCard repo={repo} links={links} rows={rows} onChanged={reload} />
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
         <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
@@ -236,7 +242,11 @@ export function JournalScreen() {
             </header>
             <ul className="flex flex-col divide-y divide-line">
               {week.items.map((a) => (
-                <ActivityItem key={a.id} a={a} />
+                <ActivityItem
+                  key={a.id}
+                  a={a}
+                  badge={unread.has(a.id) ? <Badge size="xs" tone="accent" className="self-start">{tp("coachHub.activities.newComments", unread.get(a.id)!)}</Badge> : undefined}
+                />
               ))}
             </ul>
           </Card>

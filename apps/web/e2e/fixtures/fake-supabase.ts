@@ -1,4 +1,5 @@
 import type { BrowserContext, Route } from "@playwright/test";
+import { isIsoDate } from "@wydolni/core/calendar";
 
 // In-memory stand-in for the PostgREST calls of the coach screens (Playwright routes on a dummy project URL) and a
 // fake session cookie. Used by e2e specs that run only when the web app was built with
@@ -15,13 +16,21 @@ export type Write = { method: string; table: string; body: unknown };
 export const stamp = "2026-12-14T10:00:00.000Z";
 export const base = (id: string) => ({ id, created_at: stamp, updated_at: stamp });
 
+/** A day PostgreSQL refuses (no year 0, no 30 February): the real API answers the whole request with 400 and code 22008. */
+const refusedDay = (arg: string) => /^\d{4}-\d{2}-\d{2}$/.test(arg) && (arg < "0001-01-01" || !isIsoDate(arg));
+
 export function matches(row: Row, key: string, expr: string): boolean {
   const [op, ...rest] = expr.split(".");
   const arg = rest.join(".");
   const value = row[key];
   if (op === "eq") return String(value) === arg;
+  if (op === "gte") return String(value) >= arg;
+  if (op === "lte") return String(value) <= arg;
   if (op === "neq") return value !== null && value !== undefined && String(value) !== arg;
   if (op === "is") return arg === "null" ? value === null || value === undefined : String(value) === arg;
+  if (op === "not") return !matches(row, key, arg);
+  if (op === "gt") return value !== null && value !== undefined && String(value) > arg;
+  if (op === "gte") return value !== null && value !== undefined && String(value) >= arg;
   if (op === "in") return arg.replace(/^\(|\)$/g, "").split(",").map((s) => s.replace(/^"|"$/g, "")).includes(String(value));
   if (op === "cs") {
     const wanted = arg.replace(/^\{|\}$/g, "").split(",");
@@ -53,6 +62,8 @@ export async function installFakeSupabase(context: BrowserContext, db: Db, write
     if (!table) return json(200, {});
     const rows = (db[table === "linked_profiles" ? "profiles" : table] ??= []);
     const filters = [...url.searchParams.entries()].filter(([k]) => !["select", "order", "limit", "offset", "columns"].includes(k));
+    const badDay = filters.map(([, v]) => v.slice(v.indexOf(".") + 1)).find(refusedDay);
+    if (badDay !== undefined) return json(400, { code: "22008", message: `date/time field value out of range: "${badDay}"` });
     const selected = () => rows.filter((r) => filters.every(([k, v]) => matches(r, k, v)));
     const wantsObject = (req.headers()["accept"] ?? "").includes("vnd.pgrst.object");
     const respond = (list: Row[]) => (wantsObject ? (list.length === 1 ? json(200, list[0]) : json(406, { code: "PGRST116", message: "JSON object requested, multiple (or no) rows returned" })) : json(200, list));

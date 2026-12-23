@@ -115,18 +115,18 @@ function fittedSteps(title: string, input: PlanDayWorkoutInput): Workout["steps"
   const reps = repeated ? Number(repeated[1]) : 0;
   const rep = repeated ? number(repeated[2]!) / (repeated[3] === "m" ? 1000 : 1) : 0;
 
-  const strides = /^\d+ km spokojnie \+ /.test(title);
+  const strides = /^\d+(?:,\d+)? km spokojnie \+ /.test(title);
   if (strides && repeated) {
     return [easy(Math.max(1, total - reps * 0.2)), { kind: "repeat", count: reps, steps: [step("active", km(rep), { type: "open" }, "100 m"), step("recovery", km(0.1))] }];
   }
-  if (/^\d+ km spokojnie$/.test(title)) return [step("active", km(total), targetFor(zones.L ? "L" : "E", input, false), title)];
+  if (/^\d+(?:,\d+)? km spokojnie$/.test(title)) return [step("active", km(total), targetFor(zones.L ? "L" : "E", input, false), title)];
 
   const finish = /, ostatnie (\d+(?:,\d+)?) km/.exec(title);
   if (finish) {
     const work = number(finish[1]!);
     return [easy(total - work), step("active", km(work), targetFor(zone, input, true), `${finish[1]} km`)];
   }
-  if (/^\d+ km, w tym /.test(title) && repeated) {
+  if (/^\d+(?:,\d+)? km, w tym /.test(title) && repeated) {
     // 1 km easy after every part; the last of them belongs to the end of the run
     const before = total - reps * (rep + 1);
     const work = step("active", km(rep), targetFor(zone, input, true), `${repeated[2]} ${repeated[3]}`);

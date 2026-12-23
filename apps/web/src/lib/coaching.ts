@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { isStrengthOn } from "@wydolni/core/app-modules";
 import { accountFact } from "@wydolni/data/account-fact";
 import { hasActiveAthletes } from "@wydolni/data/coach-athletes";
-import { hasPlanCoach, hasProgramFromCoach } from "@wydolni/data/coach-program";
+import { hasCoach, hasPlanCoach, hasProgramFromCoach } from "@wydolni/data/coach-program";
 import { useModules } from "./modules";
 import { browserClient } from "./supabase/client";
 
@@ -15,22 +15,33 @@ import { browserClient } from "./supabase/client";
 const coachesAnyone = accountFact(browserClient, hasActiveAthletes);
 const programFromCoach = accountFact(browserClient, hasProgramFromCoach);
 const planCoach = accountFact(browserClient, hasPlanCoach);
+const anyCoach = accountFact(browserClient, hasCoach);
 
-function useFact(check: () => Promise<boolean>): boolean {
-  const [on, setOn] = useState(false);
+/** null = not answered yet. */
+function useFactOrPending(check: () => Promise<boolean>): boolean | null {
+  const [on, setOn] = useState<boolean | null>(null);
   useEffect(() => {
     let alive = true;
     void check().then(
       (result) => {
         if (alive) setOn(result);
       },
-      () => undefined,
+      () => {
+        if (alive) setOn(false);
+      },
     );
     return () => {
       alive = false;
     };
   }, [check]);
   return on;
+}
+
+const useFact = (check: () => Promise<boolean>): boolean => useFactOrPending(check) === true;
+
+/** Like `useCoachesAnyone`, but null until the answer is known: for a screen that must not swap its content under the user. */
+export function useCoachesAnyoneOrPending(): boolean | null {
+  return useFactOrPending(coachesAnyone);
 }
 
 /** True when the signed-in account has at least one active link as coach (false without an account). */
@@ -46,6 +57,11 @@ export function useProgramFromCoach(): boolean {
 /** True when an active coach may write this account's running plan (false without an account). */
 export function usePlanCoach(): boolean {
   return useFact(planCoach);
+}
+
+/** True when someone coaches this account (at least one active link as athlete; false without an account). */
+export function useHasCoach(): boolean {
+  return useFact(anyCoach);
 }
 
 /** Is strength training part of this user's app: the module they chose, or a plan their coach wrote for them? */

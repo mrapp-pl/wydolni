@@ -34,7 +34,7 @@ describe("recoveryWindows: overlapping sessions are one block", () => {
 
   it("overlap: a manual entry and the watch file of the same run", () => {
     for (const w of both(manual, { startMin: 485, durationMin: 88 })) {
-      expect(w).toEqual([{ session: manual, startMin: 480, sessionEndMin: 573, windowEndMin: 813, shownEndMin: 813 }]);
+      expect(w).toEqual([{ session: manual, parts: [{ session: manual, startMin: 480, endMin: 573 }], startMin: 480, sessionEndMin: 573, windowEndMin: 813, shownEndMin: 813 }]);
     }
   });
   it("identical start: one window after the later end, so starts stay unique", () => {
@@ -42,7 +42,7 @@ describe("recoveryWindows: overlapping sessions are one block", () => {
   });
   it("one session inside another, long or easy", () => {
     for (const inner of [{ startMin: 500, durationMin: 30, rpe: 2 }, { startMin: 500, durationMin: 40, rpe: 9 }]) {
-      for (const w of both(manual, inner)) expect(w).toEqual([{ session: manual, startMin: 480, sessionEndMin: 570, windowEndMin: 810, shownEndMin: 810 }]);
+      for (const w of both(manual, inner)) expect(w).toEqual([{ session: manual, parts: [{ session: manual, startMin: 480, endMin: 570 }], startMin: 480, sessionEndMin: 570, windowEndMin: 810, shownEndMin: 810 }]);
     }
   });
   it("an easy session that outlasts the long one moves the window after its end", () => {
@@ -51,6 +51,20 @@ describe("recoveryWindows: overlapping sessions are one block", () => {
   it("sessions back to back are one block, with a break they are two", () => {
     expect(recoveryWindows([manual, { startMin: 570, durationMin: 80 }])).toMatchObject([{ startMin: 480, sessionEndMin: 650 }]);
     expect(recoveryWindows([manual, { startMin: 571, durationMin: 80 }])).toMatchObject([{ sessionEndMin: 570, windowEndMin: 571 }, { startMin: 571, sessionEndMin: 651 }]);
+  });
+  it("a run and the weights right after it are two parts of one block, each with its own time", () => {
+    const run = { sport: "run", startMin: 480, durationMin: 90 };
+    const weights = { sport: "strength", startMin: 570, durationMin: 45 };
+    for (const [w] of both(run, weights)) {
+      expect(w).toMatchObject({ session: run, startMin: 480, sessionEndMin: 615 });
+      expect(w!.parts).toEqual([{ session: run, startMin: 480, endMin: 570 }, { session: weights, startMin: 570, endMin: 615 }]);
+    }
+    // whole-minute starts: weights saved at 9:30 while the run ended at 9:30:40
+    expect(recoveryWindows([{ ...run, durationMin: 90.7 }, weights])[0]!.parts.map((p) => [p.startMin, p.endMin])).toEqual([[480, 570.7], [570.7, 615]]);
+  });
+  it("one training saved under two sports, or a run split in two, stays one part", () => {
+    expect(recoveryWindows([{ sport: "run", startMin: 480, durationMin: 90 }, { sport: "trail_run", startMin: 483, durationMin: 88 }])[0]!.parts).toHaveLength(1);
+    expect(recoveryWindows([{ sport: "run", startMin: 480, durationMin: 15 }, { sport: "run", startMin: 495, durationMin: 80 }])[0]!.parts).toMatchObject([{ startMin: 480, endMin: 575 }]);
   });
   it("is empty when no session of the block is long or hard", () => {
     expect(recoveryWindows([{ startMin: 480, durationMin: 40, rpe: 3 }, { startMin: 500, durationMin: 60, rpe: 3 }])).toEqual([]);
