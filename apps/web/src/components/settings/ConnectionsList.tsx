@@ -14,10 +14,10 @@ type Row = { id: "files" | "garmin" | "health" | "strava" | "races" | "backup" |
  */
 export const CONNECTION_ROWS: Row[] = [
   { id: "files", status: "available", href: "/app/dziennik" },
-  { id: "garmin", status: "available", href: "/app/dziennik" },
   { id: "races", status: "available", href: "/starty" },
   { id: "backup", status: "available", href: "/app/ustawienia" },
   { id: "nutrition", status: "available", href: "/app/zywienie" },
+  { id: "garmin", status: "soon" },
   { id: "health", status: "soon" },
   { id: "strava", status: "off" },
 ];
