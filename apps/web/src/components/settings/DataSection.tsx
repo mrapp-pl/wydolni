@@ -7,9 +7,8 @@ import {
   deleteAllData,
   exportAllData,
   exportFileName,
-  LOCAL_COLLECTIONS,
+  moduleCounts,
   serializeExport,
-  type DataModule,
   type LocalCollectionName,
 } from "@wydolni/data/account";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -24,16 +23,6 @@ import { Notice } from "@/components/ui/Notice";
 import { MoreExports } from "./MoreExports";
 
 type Counts = Record<LocalCollectionName, number>;
-
-const MODULE_ORDER: DataModule[] = ["journal", "plan", "races", "profile", "nutrition", "shoes", "wellness", "goals", "assistant"];
-
-/** Liczba wpisów na moduł (tylko moduły, w których coś jest). */
-function byModule(counts: Counts): { module: DataModule; count: number }[] {
-  return MODULE_ORDER.map((module) => ({
-    module,
-    count: LOCAL_COLLECTIONS.filter((c) => c.module === module).reduce((sum, c) => sum + counts[c.name], 0),
-  })).filter((m) => m.count > 0);
-}
 
 /** Słowo potwierdzenia: bez względu na wielkość liter i spacje na brzegach. */
 const confirmed = (value: string) => value.trim().toLocaleUpperCase("pl") === t("settings.data.delete.confirmWord");
@@ -108,7 +97,7 @@ export function DataSection({ onDeleted }: { onDeleted: () => void }) {
       </div>
     ) : null;
 
-  const modules = counts ? byModule(counts) : [];
+  const modules = counts ? moduleCounts(counts) : [];
 
   return (
     <Card aria-labelledby={titleId} className="flex flex-col gap-4">

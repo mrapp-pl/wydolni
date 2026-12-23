@@ -108,6 +108,7 @@ export type ObservationRule =
   | "PROTEIN_SPREAD"
   | "LOAD_STEADY"
   | "CONSISTENT"
+  | "CONSISTENT_7D"
   | "NUTRITION_ON_TARGET";
 
 /** Ranking: earlier = more important (things to look at first, then neutral changes, then positives). */
@@ -142,6 +143,7 @@ export const OBSERVATION_PRIORITY: readonly ObservationRule[] = [
   "HARD_DAYS_LESS",
   "LOAD_STEADY",
   "CONSISTENT",
+  "CONSISTENT_7D",
   "NUTRITION_ON_TARGET",
 ];
 
@@ -164,6 +166,8 @@ export interface WeekObservationsInput {
   /** weekly training load, oldest first, the last entry is the current week; `null` = no data for that week */
   weeklyLoads?: readonly (number | null)[];
   runDays?: number;
+  /** the numbers cover the last 7 days instead of the calendar week, so no text may say "this week" */
+  rollingWeek?: boolean;
   nutrition?: { loggedDays: number; avgKcal: number; targetKcal: number } | null;
   /** from `weightTrend()` */
   weight?: WeightTrend | null;
@@ -474,7 +478,7 @@ export function weekObservations(input: WeekObservationsInput): Observation[] {
   const rise = loadRampPct(input.weeklyLoads);
   if (rise !== null) found.push(obs("LOAD_RAMP", { weeks: 3, pct: rise }));
 
-  if ((input.runDays ?? 0) >= R.consistentRuns) found.push(obs("CONSISTENT", { runs: input.runDays as number }));
+  if ((input.runDays ?? 0) >= R.consistentRuns) found.push(obs(input.rollingWeek ? "CONSISTENT_7D" : "CONSISTENT", { runs: input.runDays as number }));
 
   const n = input.nutrition;
   if (n && n.loggedDays >= R.minNutritionDays && n.targetKcal > 0 && n.avgKcal > 0) {
@@ -653,6 +657,7 @@ export function trendsObservations(input: TrendsObservationsInput): Observation[
     sleepChange: sleepChangeVsPrev(input.days, input.today),
     acuteChronic: loadStatus(series).acuteChronic,
     runDays: runDays.size,
+    rollingWeek: true,
     hardDayPairs: hardDayPairs(
       input.runs.map((r) => ({ date: r.date, durationMin: r.durationS / 60, distanceKm: r.distanceKm })),
       input.today,

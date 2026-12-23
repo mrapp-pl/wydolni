@@ -4,6 +4,7 @@
 
 import { type EnergyDay, type TrendPoint, adaptiveTdee, forecastDate, weightTrendSeries } from "./adaptive-tdee";
 import { addDays } from "./calendar";
+import { withoutOpenDay } from "./local-day";
 
 export const WEIGHT_TREND_WEEKS = 8;
 /** Poniżej tej zmiany tygodniowej (kg) trend uznajemy za płaski. */
@@ -42,7 +43,7 @@ export interface WeightTrendCardInput {
 export function weightTrendCard(input: WeightTrendCardInput): WeightTrendCard {
   const { today } = input;
   const from = addDays(today, -(WEIGHT_TREND_WEEKS * 7 - 1));
-  const tdee = adaptiveTdee(input.days, { end: today, formulaTdee: input.formulaTdee ?? null });
+  const tdee = adaptiveTdee(withoutOpenDay(input.days, today), { end: today, formulaTdee: input.formulaTdee ?? null });
   const series = weightTrendSeries(input.days.filter((d) => d.day <= today)).filter((p) => p.day >= from);
   const weighIns = series.filter((p) => p.weightKg !== null).length;
   const enough = tdee.missing.weighIns === 0 && tdee.missing.spanDays === 0 && tdee.trendKgPerWeek !== null && weighIns > 0;

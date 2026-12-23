@@ -4,6 +4,7 @@
 
 import { addDays, startOfWeek } from "./calendar";
 import { weightTrendSeries, type EnergyDay } from "./adaptive-tdee";
+import { isOpenDay } from "./local-day";
 import { round1 } from "./round";
 import type { StrengthWeekCount } from "./strength-weeks";
 
@@ -27,7 +28,7 @@ export interface WeekLoadRow {
   weekStart: string;
   runKm: number;
   runMinutes: number;
-  /** average logged intake in kcal; null with fewer than `minKcalDays` logged days */
+  /** average logged intake in kcal without today (still being logged); null with fewer than `minKcalDays` logged days */
   avgKcal: number | null;
   kcalDays: number;
   /** weight trend at week end minus at previous week end, kg (1 decimal); null without trend points on both sides */
@@ -59,7 +60,7 @@ export function weekLoadVsIntake(days: readonly EnergyDay[], runs: readonly RunT
     const weekStart = addDays(first, 7 * i);
     const weekEnd = addDays(weekStart, 6);
     const current = weekStart === thisWeek;
-    const kcal = days.filter((d) => d.day >= weekStart && d.day <= weekEnd && num(d.intakeKcal) && d.intakeKcal > 0).map((d) => d.intakeKcal as number);
+    const kcal = days.filter((d) => d.day >= weekStart && d.day <= weekEnd && !isOpenDay(d.day, today) && num(d.intakeKcal) && d.intakeKcal > 0).map((d) => d.intakeKcal as number);
     const inWeek = runs.filter((r) => r.date >= weekStart && r.date <= weekEnd && num(r.distanceKm) && r.distanceKm >= 0);
     const seconds = inWeek.reduce((s, r) => s + (num(r.durationS) ? r.durationS : 0), 0);
     const end = trendAt(weekEnd > today ? today : weekEnd);
