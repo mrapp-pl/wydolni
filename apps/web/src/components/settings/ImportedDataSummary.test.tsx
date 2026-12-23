@@ -39,9 +39,11 @@ describe("ImportedDataSummary", () => {
     const text = await render();
     expect(text).toContain("Garmin (eksport)");
     expect(text).toContain("Ostatni import: 2026-12-03");
-    expect(text).toContain("noce snu: 1");
+    expect(text).toContain("Noce snu: 1");
     expect(text).toContain("Pliki FIT");
     expect(text).toContain("Treningi: 1");
+    // Zero says nothing about a file with workouts only; it looked like a failed sleep import.
+    expect(text).not.toContain(": 0");
   });
   it("shows a dismissible hint for a source imported more than 14 days ago", async () => {
     state.wellness = [{ source: "garmin", created_at: "2020-01-01T10:00:00Z", sleep_minutes: 400 }];
