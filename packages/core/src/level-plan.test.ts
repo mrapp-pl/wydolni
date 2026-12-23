@@ -187,7 +187,10 @@ describe("raceTimeFor", () => {
   it("a slow mountain race is a real time when any race may be entered", () => {
     expect(raceTimeFor(20, 5 * 3600)).toBeNull();
     expect(raceTimeFor(20, 5 * 3600, ANY_RACE_SLOWEST_PACE)).toBe(5 * 3600);
+    expect(raceTimeFor(3, 6000, ANY_RACE_SLOWEST_PACE)).toBe(6000); // a vertical kilometre, 3 km in 1:40:00
     expect(raceTimeFor(42.195, 2700, ANY_RACE_SLOWEST_PACE)).toBeNull(); // "45:00" for a marathon
+    expect(raceTimeFor(42.195, 390, ANY_RACE_SLOWEST_PACE)).toBe(23_400); // "6:30" for a marathon
+    expect(raceTimeFor(10, 300, ANY_RACE_SLOWEST_PACE)).toBeNull(); // "5:00" is a pace, not five hours
   });
 });
 

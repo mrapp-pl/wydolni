@@ -187,7 +187,7 @@ export function RacesView() {
 
 // --- formularz startu ----------------------------------------------------------------------
 
-function RaceForm({
+export function RaceForm({
   race,
   targetS = null,
   goalsTargetS = null,
@@ -210,7 +210,12 @@ function RaceForm({
   const [otherKm, setOtherKm] = useState(initialKm && distanceChoice(initialKm) === "other" ? formatKm(initialKm, 3) : "");
   const [priority, setPriority] = useState<RacePriority>(race?.priority ?? "A");
   const initialGoal = targetS ? formatDuration(targetS) : "";
-  const [goal, setGoal] = useState(initialGoal);
+  const [goal, setGoalText] = useState(initialGoal);
+  const [goalTouched, setGoalTouched] = useState(false);
+  const setGoal = (text: string) => {
+    setGoalText(text);
+    setGoalTouched(true);
+  };
   const [elevation, setElevation] = useState(pacing.elevationGainM ? String(pacing.elevationGainM) : "");
   const [location, setLocation] = useState(race?.location ?? "");
   const [notes, setNotes] = useState(race?.notes ?? "");
@@ -218,7 +223,7 @@ function RaceForm({
 
   const km = choice === "other" ? parseDecimal(otherKm) : DISTANCE_CHOICES[choice];
   // A stored target that was not touched stays as it is, also when only the distance changes.
-  const goalS = goal.trim() === "" ? null : goal === initialGoal ? parseTime(goal) : parseRaceTime(goal, km !== null && km >= 1 && km <= 100 ? km : null);
+  const goalS = goal.trim() === "" ? null : !goalTouched ? parseTime(goal) : parseRaceTime(goal, km !== null && km >= 1 && km <= 100 ? km : null);
   const elev = elevation.trim() === "" ? null : parseIntOrNull(elevation);
   const errors = {
     name: submitted && name.trim() === "" ? t("races.form.nameError") : undefined,
@@ -249,7 +254,7 @@ function RaceForm({
           distance_m: distanceM,
           priority,
           // cel wpisany w Celach zostaje tam, dopóki biegacz nie zmieni go tutaj
-          ...(goal !== initialGoal ? { goal_time_s: goalS } : {}),
+          ...(goalTouched ? { goal_time_s: goalS } : {}),
           location: location.trim() || null,
           notes: notes.trim() || null,
         });
