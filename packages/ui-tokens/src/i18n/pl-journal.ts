@@ -496,6 +496,7 @@ export const plJournal = {
   raceReview: {
     title: "Po starcie",
     note: "Porównanie przebiegu z planem tempa startu {race}.",
+    noteNoTarget: "Przebieg startu {race}.",
     colKm: "km",
     colActual: "Czas",
     colPlan: "Plan",
