@@ -63,7 +63,8 @@ export const plNutrition = {
     emptyAction: "Dodaj posiłek na dziś",
     weekSummary: "Zapisane dni w tygodniu: {logged}, w celu: {onTarget}, średnio {average} kcal na zapisany dzień.",
     /** Only today is logged so far: no closed day to average or to compare with the target. */
-    summaryToday: "Na razie zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
+    summaryToday: "W tym miesiącu zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
+    weekSummaryToday: "W tym tygodniu zapisany jest tylko dzisiejszy dzień. Średnia pojawi się jutro.",
     weekSessions: "Zaplanowane treningi: {count}.",
     keyDay: { met: "dzień kluczowy: węglowodany w zalecanym zakresie", low: "dzień kluczowy: węglowodany poniżej zalecanego zakresu" },
     keyDayMark: { met: "W✓", low: "W↓" },
