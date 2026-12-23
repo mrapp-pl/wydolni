@@ -196,6 +196,8 @@ export const plNutrition = {
     runPlanHint: "W planie: {value} km.",
     needsSettings: "Uzupełnij dane do wyliczeń, żeby zobaczyć cel dnia.",
     needsWeight: "Dodaj wagę w „Waga i regeneracja” albo w danych do wyliczeń.",
+    addSettings: "Uzupełnij dane",
+    addWeight: "Wpisz wagę",
   },
   macros: {
     protein: "Białko",
@@ -599,6 +601,7 @@ export const plNutrition = {
   },
   quality: {
     title: "Jakość dnia",
+    noScoreShort: "Brak oceny",
     dayScore: "Średnia ocena posiłków",
     dayScoreValue: "{value}/10",
     noteTitle: "Jak liczymy ocenę",
@@ -947,6 +950,7 @@ export const plNutrition = {
   },
   settings: {
     title: "Dane do wyliczeń",
+    missing: "Do uzupełnienia",
     lead: "Potrzebne do zapotrzebowania (wzór Mifflina–St Jeora).",
     sex: "Płeć (do wzoru)",
     male: "Mężczyzna",
@@ -990,6 +994,9 @@ export const plNutrition = {
     readinessLow: "Gotowość {value}/10 — poniżej {min}/10.",
     suggestEasy: "Propozycja: zamień najbliższy akcent na easy albo odpoczynek.",
     noEntry: "Zapisz pomiary z tego dnia, żeby ocenić regenerację.",
+    summaryNone: "Brak wpisu",
+    summarySleep: "sen {h} h",
+    summarySignals: "sygnały: {count}",
     baseline: "Twoja bazowa linia: {value}.",
     baselineRhr: "tętno spoczynkowe {value}",
     baselineHrv: "HRV {value} ms",
