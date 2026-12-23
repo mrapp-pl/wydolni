@@ -120,7 +120,8 @@ export const plRaces = {
   hub: {
     open: "Mój start",
     back: "Wszystkie starty",
-    notFound: "Nie znalazłem tego startu na tym urządzeniu.",
+    notFound: "Nie ma takiego startu",
+    notFoundHint: "Mógł zostać usunięty. Pozostałe znajdziesz na liście startów.",
     startTime: "Godzina startu",
     startTimePlaceholder: "9:00",
     startTimeHint: "np. 9:00 — z niej liczę plan dnia",

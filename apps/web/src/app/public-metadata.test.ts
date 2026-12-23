@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import sitemap from "./sitemap";
 
 // Some pages use "use cache"; outside the Next runtime cacheLife() throws, so it is a no-op here (as in the page tests).
@@ -38,6 +38,12 @@ function match(pathname: string): { file: string; params: Record<string, string>
 const LONG_TITLE_ALLOWED = new Set<string>([]);
 const entries = sitemap().map((e) => new URL(e.url));
 const titleText = (t: unknown): string => (typeof t === "string" ? t : t && typeof t === "object" ? String((t as { absolute?: string; default?: string }).absolute ?? (t as { default?: string }).default ?? "") : "");
+
+// Compiling a page for the first time takes seconds on a busy machine. It happens here, so that time does not count
+// against the limit of whichever test happens to open the page first.
+beforeAll(async () => {
+  await Promise.all(Object.values(pages).map((load) => load()));
+}, 120_000);
 
 describe("metadane stron publicznych z sitemap", () => {
   it("sitemap jest na www.wydolni.pl", () => {

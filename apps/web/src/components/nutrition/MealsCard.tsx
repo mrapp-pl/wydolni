@@ -14,6 +14,7 @@ import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { dayLabel, durationLabel } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
+import { SaveError } from "@/components/ui/SaveError";
 import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Notice } from "@/components/ui/Notice";
@@ -43,9 +44,9 @@ type Props = {
 
 function amount(meal: Meal): string | null {
   const grams = meal.grams !== null ? t("nutrition.grams", { value: fmt(meal.grams, 0) }) : null;
-  if (meal.amount_unit === "piece" && meal.servings !== null) return [t("nutrition.meals.pieces", { value: fmt(meal.servings) }), grams].filter(Boolean).join(" · ");
+  if (meal.amount_unit === "piece" && meal.servings !== null) return [t("nutrition.meals.pieces", { value: fmt(meal.servings, 2) }), grams].filter(Boolean).join(" · ");
   if (meal.servings !== null && (meal.amount_unit === "serving" || meal.recipe_id)) {
-    return [t("nutrition.meals.servings", { value: fmt(meal.servings) }), meal.recipe_id ? null : grams].filter(Boolean).join(" · ");
+    return [t("nutrition.meals.servings", { value: fmt(meal.servings, 2) }), meal.recipe_id ? null : grams].filter(Boolean).join(" · ");
   }
   return grams;
 }
@@ -325,13 +326,14 @@ function RangeCopyForm({ day, log, repos, onDone, directionSelect }: { day: stri
 function TemplateForm({ group, repos, onDone }: { group: MealGroup; repos: Repos; onDone: (message: string | null) => void }) {
   const [name, setName] = useState(t(`nutrition.meals.types.${group.type}`));
   const [submitted, setSubmitted] = useState(false);
+  const save = useSave();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setSubmitted(true);
     focusInvalidSoon(e.currentTarget as HTMLFormElement);
     if (!name.trim()) return;
-    await repos.nutrition.saveTemplate(name, group.type, group.meals.map(mealToItem));
+    if (!(await save.run(() => repos.nutrition.saveTemplate(name, group.type, group.meals.map(mealToItem))))) return;
     onDone(t("nutrition.meals.templateSaved", { name: name.trim() }));
   }
 
@@ -344,12 +346,13 @@ function TemplateForm({ group, repos, onDone }: { group: MealGroup; repos: Repos
         error={submitted && !name.trim() ? t("nutrition.errors.required") : undefined}
         className="min-w-0 flex-1 basis-56"
       />
-      <Button type="submit" variant="secondary">
+      <Button type="submit" variant="secondary" disabled={save.busy}>
         {t("nutrition.meals.saveTemplate")}
       </Button>
       <Button variant="ghost" onClick={() => onDone(null)}>
         {t("nutrition.cancel")}
       </Button>
+      <SaveError show={save.error} />
     </form>
   );
 }

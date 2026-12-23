@@ -10,10 +10,12 @@ import { MEAL_TYPES, mealToItem, type Meal, type MealType } from "@wydolni/data/
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { SaveError } from "@/components/ui/SaveError";
+import { useSave } from "@/components/ui/useSave";
 import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { AmountFields, entryNutrients, errorText, Preview, useAmount } from "./entry";
-import { checkNumber, toField } from "./format";
+import { checkNumber, editedValue, servingsField, toField } from "./format";
 import { type DayData, type Repos, recipeServing } from "./model";
 import { Select } from "./ui";
 
@@ -22,7 +24,7 @@ type Props = { meal: Meal; data: DayData; repos: Repos; onDone: () => void };
 const UNITS: readonly string[] = ["g", "serving", "piece"];
 
 /**
- * Edycja wpisu. Z produktu: nowa ilość (g / porcje / sztuki) przelicza wartości z aktualnego produktu.
+ * Edycja wpisu. Zmiana samej pory albo dnia nie rusza ilości ani wartości wpisu. Z produktu: nowa ilość (g / porcje / sztuki) przelicza wartości z aktualnego produktu.
  * Z przepisu: nowa liczba porcji. Wpis ręczny albo z usuniętego produktu: nazwa, kcal i makro wprost.
  */
 export function MealEditForm({ meal, data, repos, onDone }: Props) {
@@ -32,7 +34,7 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
   const initialAmount = unit === "g" ? meal.grams : meal.servings;
   const amount = useAmount(food, initialAmount ? { amount: initialAmount, unit } : undefined);
   const [mealType, setMealType] = useState<MealType>(meal.meal_type);
-  const [servingsText, setServingsText] = useState(toField(meal.servings ?? 1));
+  const [servingsText, setServingsText] = useState(servingsField(meal.servings ?? 1));
   const [manual, setManual] = useState({
     name: meal.name,
     kcal: toField(meal.kcal, 0),
@@ -48,7 +50,7 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
   // Niezapisane zmiany: Anuluj i zamknięcie karty pytają o potwierdzenie; nietknięty formularz zamyka się bez pytania.
   const [initial] = useState({
     mealType: meal.meal_type,
-    servings: toField(meal.servings ?? 1),
+    servings: servingsField(meal.servings ?? 1),
     name: meal.name,
     kcal: toField(meal.kcal, 0),
     protein: toField(meal.protein_g),
@@ -56,7 +58,7 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
     fat: toField(meal.fat_g),
     day: meal.day,
     time: initialTime,
-    amount: toField(initialAmount ?? 0),
+    amount: unit === "g" ? toField(initialAmount ?? 0) : servingsField(initialAmount ?? 0),
     unit,
   });
   const dirty = isFormDirty(initial, {
@@ -79,12 +81,18 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
 
   const servings = checkNumber(servingsText, 0.1, 50, true);
   const recipePreview = recipe && servings.value !== null ? scaleNutrients(recipeServing(recipe, data.foods).perServing, servings.value) : null;
+  // The entry keeps the amount and values it was saved with until the user changes the amount: the fields show rounded
+  // numbers, and the product may have been edited since.
+  const sameAmount = food ? amount.unit === unit && amount.amountText === initial.amount : servingsText === initial.servings;
+  const storedValues = sameAmount ? entryNutrients(mealToItem(meal)) : null;
   const checks = {
     kcal: checkNumber(manual.kcal, 0, 10000, true),
     protein: checkNumber(manual.protein, 0, 1000),
     carbs: checkNumber(manual.carbs, 0, 1000),
     fat: checkNumber(manual.fat, 0, 1000),
   };
+
+  const save = useSave();
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -94,24 +102,25 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
     // Untouched time on the same day: keep the stored value as it is (it may be after midnight, which the field cannot show).
     const eaten_at = timeText === initialTime && day === meal.day ? undefined : mealTimeToIso(day, timeText);
     const base = { ...mealToItem(meal), day, meal_type: mealType, eaten_at };
+    let patch: Parameters<Repos["nutrition"]["updateMeal"]>[1];
     if (food) {
       if (!amount.entry) return;
-      await repos.nutrition.updateMeal(meal.id, { ...base, name: food.name, ...amount.entry });
+      patch = sameAmount ? base : { ...base, name: food.name, ...amount.entry };
     } else if (recipe) {
       if (!recipePreview || servings.value === null) return;
-      await repos.nutrition.updateMeal(meal.id, { ...base, servings: servings.value, amount_unit: "serving", ...toMealValues(recipePreview), kcal: recipePreview.kcal });
+      patch = sameAmount ? base : { ...base, servings: servings.value, amount_unit: "serving", ...toMealValues(recipePreview), kcal: recipePreview.kcal };
     } else {
       if (!manual.name.trim() || Object.values(checks).some((c) => c.error)) return;
-      await repos.nutrition.updateMeal(meal.id, {
+      patch = {
         ...base,
         name: manual.name,
-        kcal: checks.kcal.value ?? 0,
-        protein_g: checks.protein.value,
-        carbs_g: checks.carbs.value,
-        fat_g: checks.fat.value,
-      });
+        kcal: editedValue(manual.kcal, checks.kcal.value, meal.kcal, 0) ?? 0,
+        protein_g: editedValue(manual.protein, checks.protein.value, meal.protein_g),
+        carbs_g: editedValue(manual.carbs, checks.carbs.value, meal.carbs_g),
+        fat_g: editedValue(manual.fat, checks.fat.value, meal.fat_g),
+      };
     }
-    onDone();
+    if (await save.run(() => repos.nutrition.updateMeal(meal.id, patch))) onDone();
   }
 
   return (
@@ -156,7 +165,7 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
       {food ? (
         <>
           <AmountFields food={food} amount={amount} showErrors={submitted} />
-          {amount.entry ? <Preview n={entryNutrients(amount.entry)} grams={amount.unit === "g" ? null : amount.entry.grams} /> : null}
+          {amount.entry ? <Preview n={storedValues ?? entryNutrients(amount.entry)} grams={amount.unit === "g" ? null : sameAmount ? meal.grams : amount.entry.grams} /> : null}
         </>
       ) : recipe ? (
         <>
@@ -169,7 +178,7 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
             error={submitted ? errorText(servings, 0.1, 50) : undefined}
             className="max-w-xs"
           />
-          {recipePreview ? <Preview n={recipePreview} /> : null}
+          {recipePreview ? <Preview n={storedValues ?? recipePreview} /> : null}
         </>
       ) : (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -187,8 +196,9 @@ export function MealEditForm({ meal, data, repos, onDone }: Props) {
         </div>
       )}
 
+      <SaveError show={save.error} />
       <div className="flex flex-wrap gap-3">
-        <Button type="submit">{t("nutrition.meals.save")}</Button>
+        <Button type="submit" disabled={save.busy}>{t("nutrition.meals.save")}</Button>
         <Button variant="secondary" onClick={cancel}>
           {t("nutrition.cancel")}
         </Button>

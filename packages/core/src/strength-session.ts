@@ -64,6 +64,11 @@ export interface SessionItem {
   log: StrengthExerciseLog | null;
 }
 
+/** Is this row something to train? A row the coach opened but has not named yet is not, unless the athlete already logged it. */
+export function isTrainable({ prescription, log }: SessionItem): boolean {
+  return log !== null || prescription.exercise.trim() !== "";
+}
+
 export interface SessionProgress {
   /** Exercises with any record: done, partial, skipped or substituted. */
   touched: number;

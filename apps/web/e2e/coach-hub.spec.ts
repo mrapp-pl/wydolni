@@ -1,7 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { addDays, formatDayLabel, todayLocal } from "@wydolni/core/calendar";
+import { addDays, formatDayLabel, startOfWeek, todayLocal } from "@wydolni/core/calendar";
 import { ACCEPTANCE_DOCUMENTS, RECORDED_DOCUMENTS } from "@wydolni/core/legal-documents";
+import { catalogUnitId } from "@wydolni/data/plan";
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { buildAthleteRows } from "./fixtures/coach-seed";
 import { base, CONFIGURED, installFakeSupabase, signIn, stamp, type Db, type Write } from "./fixtures/fake-supabase";
@@ -141,8 +142,10 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   await page.goto(`/app/trener/podopieczni/${ANNA}?sekcja=plan`);
   await expect(page.getByText("Nogi ciężkie po pracy, skróciłam o 2 km.")).toBeVisible();
   const todayRow = db.plan_days!.find((d) => d.day === today) ?? db.plan_days!.find((d) => String(d.day) > today)!;
-  const dayIndex = db.plan_days!.filter((d) => String(d.day) >= addDays(today, -7) && String(d.day) < String(todayRow.day)).length;
-  const noteButtons = page.getByRole("button", { name: /^(Dodaj|Zmień) notatkę:/ });
+  const noteButtons = page.getByRole("button", { name: /^Notatka do dnia:/ });
+  // The week before is folded unless the athlete wrote something there, so the day is found by its date, not by its place.
+  const label = ` ${formatDayLabel(String(todayRow.day), { day: "numeric", month: "long" })},`;
+  const dayIndex = (await noteButtons.evaluateAll((all) => all.map((b) => b.getAttribute("aria-label") ?? ""))).findIndex((l) => l.includes(label));
   const noteButton = noteButtons.nth(dayIndex);
   const noteField = page.getByLabel("Twoja notatka do dnia");
   // Closed by default: no field and no hint until the coach asks for one.
@@ -172,7 +175,7 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   await expect(page.getByText("Notatka zapisana.")).toBeVisible();
   await expect(noteField).toHaveCount(0);
   await expect(noteButton).toBeFocused();
-  await expect(noteButton).toHaveText("Zmień notatkę");
+  await expect(noteButton).toHaveText("Notatka");
   await expect(page.getByText("Od trenera:")).toHaveCount(1);
   const planWrite = writes.find((w) => w.table === "plan_days");
   expect(Object.keys(planWrite?.body as object)).toEqual(["coach_note"]);
@@ -248,21 +251,21 @@ test("coach builds the athlete's plan: add, edit, move, delete, conflict; the at
 
   // Add: a free day, the athlete's paces for the unit, own description.
   const free = Array.from({ length: 14 }, (_, i) => addDays(today, i + 1)).find((d) => !annaDays().some((p) => p.day === d))!;
-  await page.getByRole("button", { name: "Dodaj trening" }).click();
+  await page.getByRole("button", { name: /^Dodaj trening:/ }).first().click();
   const form = page.getByRole("form", { name: "Dodaj trening" });
   await form.getByLabel("Jednostka z katalogu").selectOption("P4");
   await expect(form.getByText("Tempa sportowca:")).toBeVisible();
   const paces = await form.getByText("Tempa sportowca:").locator("..").innerText();
   await noHorizontalScroll(page);
   await form.getByLabel("Dzień").fill(addDays(today, -1));
-  await form.getByRole("button", { name: "Zapisz" }).click();
+  await form.getByRole("button", { name: "Zapisz i dodaj kolejny" }).click();
   await expect(form.getByText("Wybierz dzisiejszy albo późniejszy dzień.")).toBeVisible();
   expect(planWrites()).toHaveLength(0);
   await form.getByLabel("Dzień").fill(free);
   await form.getByLabel("Kilometry").fill("12");
   await form.getByLabel("Opis treningu (opcjonalnie)").fill("Rozgrzewka 3 km, potem 4×2 km, przerwa 2 min trucht.");
   await shot(page, "20-coach-plan-add");
-  await form.getByRole("button", { name: "Zapisz" }).click();
+  await form.getByRole("button", { name: "Zapisz i zamknij" }).click();
   await expect(page.getByText(/^Dodano do planu:/)).toBeVisible();
   const added = annaDays().find((d) => !before.includes(d.id))!;
   expect(added).toMatchObject({ day: free, planned_distance_m: 12_000, status: "planned", athlete_note: null, created_by: COACH });
@@ -361,4 +364,110 @@ test("coach builds the athlete's plan: add, edit, move, delete, conflict; the at
   await noHorizontalScroll(athlete.page);
   await shot(athlete.page, "26-athlete-plan");
   await athlete.close();
+});
+
+test("coach types a week without the mouse, copies it to the next one and takes it back", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  const today = todayLocal();
+  const db = await seed(today);
+  const writes: Write[] = [];
+  // An empty plan from today on: the whole next week is free.
+  const monday = addDays(startOfWeek(today), 7);
+  db.plan_days = db.plan_days!.filter((d) => String(d.day) < today);
+  const before = db.plan_days.length;
+  await installFakeSupabase(context, db, writes, COACH);
+  await signIn(context, COACH, ["running"]);
+  await page.goto(`/app/trener/podopieczni/${ANNA}?sekcja=plan`);
+  await page.getByRole("button", { name: /^Dodaj trening:/ }).nth(1).click();
+
+  // Unit, distance, Enter; the form moves to the next free day by itself.
+  const form = page.getByRole("form", { name: "Dodaj trening" });
+  const unit = form.getByLabel("Jednostka z katalogu");
+  const date = form.getByLabel("Dzień");
+  await shot(page, "30-coach-plan-new-session");
+  const week: [string, string][] = [["E1", "8"], ["P4", "12"], ["E1", "10"]];
+  for (const [i, [code, km]] of week.entries()) {
+    await expect(date).toHaveValue(addDays(monday, i));
+    await expect(unit).toBeFocused();
+    await page.keyboard.type(code);
+    await page.keyboard.press("Tab");
+    await page.keyboard.type(km);
+    if (code === "P4") await form.getByLabel("Opis treningu (opcjonalnie)").fill("6×1 km po 4:05, przerwa 2 min trucht.\nFilm: https://example.com/przebiezki");
+    await (code === "P4" ? form.getByRole("button", { name: "Zapisz i dodaj kolejny" }).click() : page.keyboard.press("Enter"));
+    await expect(page.getByText(/^Dodano do planu:/).last()).toBeVisible();
+  }
+  await expect(date).toHaveValue(addDays(monday, 3));
+  await shot(page, "31-coach-plan-next-session");
+  await form.getByRole("button", { name: "Zamknij", exact: true }).click();
+  const planned = () => db.plan_days!.slice(before).map((d) => [d.day, d.catalog_unit_id, d.planned_distance_m]);
+  expect(planned()).toEqual(week.map(([code, km], i) => [addDays(monday, i), catalogUnitId(code), Number(km) * 1000]));
+  // The coach's own words are open on the day, with a link that works.
+  await expect(page.getByRole("link", { name: /example\.com\/przebiezki/ })).toHaveAttribute("rel", "noopener noreferrer nofollow");
+
+  // The whole week again, one tap; and back.
+  await page.getByRole("button", { name: /^Skopiuj na następny tydzień/ }).first().click();
+  await expect(page.getByText(/^Skopiowano 3 treningi na tydzień/)).toBeVisible();
+  expect(planned().slice(3)).toEqual(week.map(([code, km], i) => [addDays(monday, i + 7), catalogUnitId(code), Number(km) * 1000]));
+  await noHorizontalScroll(page);
+  await shot(page, "32-coach-plan-week-copied");
+  await page.getByRole("button", { name: "Cofnij" }).click();
+  await expect(page.getByText("Cofnięto kopiowanie tygodnia.")).toBeVisible();
+  expect(planned()).toHaveLength(3);
+
+  // Something typed and not saved: another form opens only after a question, copying a week leaves it alone.
+  await page.getByRole("button", { name: /^Dodaj trening:/ }).nth(1).click();
+  await form.getByLabel("Kilometry").fill("7");
+  await page.getByRole("button", { name: /^Edytuj lub przenieś:.*12 km/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Anuluj" }).click();
+  await expect(form.getByLabel("Kilometry")).toHaveValue("7");
+  await page.getByRole("button", { name: /^Skopiuj na następny tydzień/ }).first().click();
+  await expect(page.getByText(/^Skopiowano 3 treningi na tydzień/)).toBeVisible();
+  await expect(form.getByLabel("Kilometry")).toHaveValue("7");
+  await page.getByRole("button", { name: "Cofnij" }).click();
+  await expect(page.getByText("Cofnięto kopiowanie tygodnia.")).toBeVisible();
+  await page.getByRole("button", { name: /^Edytuj lub przenieś:.*12 km/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Odrzuć" }).click();
+  await expect(form).toHaveCount(0);
+  await page.getByRole("form", { name: "Edytuj" }).getByRole("button", { name: "Anuluj" }).click();
+
+  // One session on another day: everything but the date is already filled in.
+  await page.getByRole("button", { name: /^Kopiuj na inny dzień:.*12 km/ }).click();
+  await expect(form.getByLabel("Kilometry")).toHaveValue("12");
+  await expect(form.getByLabel("Opis treningu (opcjonalnie)")).toHaveValue(/^6×1 km po 4:05/);
+  await form.getByRole("button", { name: "Zapisz i zamknij" }).click();
+  await expect(form).toHaveCount(0);
+  expect(planned()).toHaveLength(4);
+});
+
+test("coach changes the km of a hard session from a level-based plan: the session and its paces stay", async ({ page, context }) => {
+  const today = todayLocal();
+  const db = await seed(today);
+  const writes: Write[] = [];
+  const date = addDays(startOfWeek(today), 8);
+  const session = {
+    ...db.plan_days![0]!, id: "level-1", user_id: ANNA, day: date, status: "planned", race_id: null, athlete_note: null, coach_note: null, catalog_unit_id: catalogUnitId("P3"), title: "5×1 km",
+    description: "Rozgrzewka ok. 2 km (5:41–6:11/km). 5×1 km w tempie progowym (4:31/km), przerwa 1:00 truchtu. Schłodzenie ok. 2 km.",
+    intensity: "Q 5 km @4:31 · E @5:41–6:11", planned_distance_m: 10_000, planned_duration_s: null, hr_limit: null,
+  };
+  db.plan_days = [session];
+  await installFakeSupabase(context, db, writes, COACH);
+  await signIn(context, COACH, ["running"]);
+  await page.goto(`/app/trener/podopieczni/${ANNA}?sekcja=plan`);
+  const row = page.getByRole("article").filter({ hasText: "5×1 km" });
+  await expect(row).toContainText("Q 4:31");
+  await shot(page, "33-coach-level-day");
+  await row.getByRole("button", { name: /^Edytuj lub przenieś/ }).click();
+  const edit = page.getByRole("form", { name: "Edytuj" });
+  await expect(edit).toContainText("Q 4:31");
+  await edit.getByLabel("Kilometry").fill("6");
+  await expect(edit.getByText(/potrzebuje co najmniej 8 km/)).toBeVisible();
+  await noHorizontalScroll(page);
+  await shot(page, "34-coach-level-day-too-short");
+  await edit.getByLabel("Kilometry").fill("12");
+  await expect(edit.getByText(/potrzebuje co najmniej/)).toHaveCount(0);
+  await edit.getByRole("button", { name: "Zapisz" }).click();
+  await expect(page.getByText(/^Zapisano zmiany:/)).toBeVisible();
+  expect(db.plan_days![0]).toMatchObject({ title: "5×1 km", planned_distance_m: 12_000, intensity: session.intensity, catalog_unit_id: session.catalog_unit_id });
+  expect(db.plan_days![0]!.description).toBe(session.description.replaceAll("ok. 2 km", "ok. 3 km"));
+  await expect(row).toContainText("Q 4:31");
 });

@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { ActivitiesRepo } from "@wydolni/data/activities";
+import type { PlanLinks } from "@wydolni/data/plan-link";
 import { activeBackend } from "@wydolni/data/remote";
 import { AccountDataError } from "@wydolni/data/supabase";
 import { getStore } from "@/lib/data";
@@ -16,16 +17,21 @@ const PROGRESS_EVERY_MS = 150;
 
 const MIN_FILES_FOR_ESTIMATE = 30;
 
+/** The finished import together with what it did in the plan (runs linked to a planned session of their day). */
+export type PlannedBatch = BatchResult & Awaited<ReturnType<PlanLinks["afterBatch"]>>;
+
 export interface ImportSession {
   running: boolean;
   stopping: boolean;
   /** null = still reading the archive */
   progress: (BatchProgress & { minutesLeft: number | null }) | null;
   /** the finished import, until the user leaves the journal */
-  result: BatchResult | null;
+  result: PlannedBatch | null;
 }
 
 const IDLE: ImportSession = { running: false, stopping: false, progress: null, result: null };
+
+const NOT_LINKED = { linked: 0, ticked: [] };
 
 let session: ImportSession = IDLE;
 const listeners = new Set<() => void>();
@@ -79,7 +85,7 @@ export async function startImport(repo: ActivitiesRepo, files: readonly File[]):
   set({ ...IDLE, running: true });
   window.addEventListener("beforeunload", warnBeforeClose);
   try {
-    const [{ pickedFromFile, runBatchImport }, { parseFile }] = await Promise.all([import("./batch-import"), import("./parse-file")]);
+    const [{ pickedFromFile, runBatchImport }, { parseFile }, { createPlanLinks }] = await Promise.all([import("./batch-import"), import("./parse-file"), import("@wydolni/data/plan-link")]);
     const target = await guardedRepo(repo, async () => (await activeBackend(getStore()))?.userId ?? null);
     const startedAt = Date.now();
     let shownAt = 0;
@@ -95,7 +101,9 @@ export async function startImport(repo: ActivitiesRepo, files: readonly File[]):
         set({ progress: { ...progress, minutesLeft: minutesLeft(progress, now - startedAt) } });
       },
     });
-    set({ ...IDLE, result });
+    // Rows are linked by their id, so after a change of account nothing is found and nothing is written.
+    const plan = result.added.length > 0 && result.stopped !== "session" ? await createPlanLinks(getStore()).afterBatch(result.added).catch(() => NOT_LINKED) : NOT_LINKED;
+    set({ ...IDLE, result: { ...result, ...plan } });
   } catch (error) {
     set(IDLE);
     throw error;
