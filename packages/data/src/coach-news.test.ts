@@ -3,8 +3,13 @@ import { athletesActivity, commentThreads, planChanges, strengthReplies } from "
 import type { WydolniClient } from "./supabase";
 
 type Row = Record<string, unknown>;
+/** How many values each `in` filter carried. */
+const inSizes: number[] = [];
 
-/** Applies the filters these reads use; a table named in `refused` answers with an error. */
+/** Like the server, returns at most 1000 rows. */
+const MAX_ROWS = 1000;
+
+/** Applies the filters and the newest-first order these reads use; a table named in `refused` answers with an error. */
 function client(tables: Record<string, Row[]>, refused: string[] = []): WydolniClient {
   return {
     from(table: string) {
@@ -12,15 +17,15 @@ function client(tables: Record<string, Row[]>, refused: string[] = []): WydolniC
       const keep = (test: (r: Row) => boolean) => ((rows = rows.filter(test)), q);
       const q = {
         select: () => q,
-        order: () => q,
+        order: (k: string) => ((rows = [...rows].sort((a, b) => String(b[k]).localeCompare(String(a[k])))), q),
         limit: () => q,
         eq: (k: string, v: unknown) => keep((r) => r[k] === v),
         neq: (k: string, v: unknown) => keep((r) => r[k] !== null && r[k] !== v),
         not: (k: string) => keep((r) => r[k] !== null && r[k] !== undefined),
         gt: (k: string, v: string) => keep((r) => String(r[k]) > v),
         gte: (k: string, v: string) => keep((r) => String(r[k]) >= v),
-        in: (k: string, v: unknown[]) => keep((r) => v.includes(r[k])),
-        then: (done: (x: unknown) => unknown) => Promise.resolve(refused.includes(table) ? { data: null, error: { message: "no" } } : { data: rows, error: null }).then(done),
+        in: (k: string, v: unknown[]) => (inSizes.push(v.length), keep((r) => v.includes(r[k]))),
+        then: (done: (x: unknown) => unknown) => Promise.resolve(refused.includes(table) ? { data: null, error: { message: "no" } } : { data: rows.slice(0, MAX_ROWS), error: null }).then(done),
       };
       return q;
     },
@@ -49,6 +54,14 @@ describe("commentThreads", () => {
     expect(threads.map((t) => [t.activityId, t.ownerId, t.comments.map((c) => c.id)])).toEqual([["a1", "me", ["1"]], ["a2", "ola", ["2"]]]);
   });
 
+  it("asks about many workouts in parts, so the address stays short", async () => {
+    const many = Array.from({ length: 150 }, (_, i) => `a${i}`);
+    inSizes.length = 0;
+    const threads = await commentThreads(client({ comments: many.map((id) => comment(id, { activity_id: id })), activities: many.map((id) => ({ ...activities[0], id })) }), "me", today);
+    expect(threads).toHaveLength(150);
+    expect(inSizes).toEqual([100, 50]);
+  });
+
   it("a refusal is an error, not silence", async () => {
     await expect(commentThreads(client({}, ["comments"]), "me", today)).rejects.toThrow();
   });
@@ -74,4 +87,11 @@ it("athletesActivity: workouts and the athlete's own notes per athlete, not the 
   expect(news.get("ola")).toEqual({ workoutsAddedAt: ["2026-12-22T08:00:00Z"], planNotesAt: ["2026-12-22T09:00:00Z"] });
   expect(news.get("jan")).toEqual({ workoutsAddedAt: [], planNotesAt: [] });
   expect(await athletesActivity(client({}), [], today)).toEqual(new Map());
+});
+
+it("athletesActivity: when the answer is cut, the newest workouts are still there", async () => {
+  const old = Array.from({ length: MAX_ROWS }, () => ({ user_id: "ola", created_at: "2026-12-01T08:00:00Z", local_date: "2026-12-01" }));
+  const activities = [...old, { user_id: "jan", created_at: "2026-12-22T08:00:00Z", local_date: "2026-12-22" }];
+  const news = await athletesActivity(client({ activities }), ["ola", "jan"], today);
+  expect(news.get("jan")?.workoutsAddedAt).toEqual(["2026-12-22T08:00:00Z"]);
 });

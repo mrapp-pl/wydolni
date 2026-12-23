@@ -5,7 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ThreadComment } from "@wydolni/core/activity-comments";
 import { newsSince, type CommentThread, type PlanNewsDay } from "@wydolni/core/coach-news";
-import type { WydolniClient } from "./supabase";
+import { chunks, FILTER_CHUNK, type WydolniClient } from "./supabase";
 
 export interface NewsThread extends CommentThread {
   /** Whose workout it is. */
@@ -40,9 +40,10 @@ export async function commentThreads(client: WydolniClient, me: string, today: s
   if (comments.length === 0) return [];
   const byActivity = new Map<string, ThreadComment[]>();
   for (const c of comments) byActivity.set(c.activity_id, [...(byActivity.get(c.activity_id) ?? []), { id: c.id, authorId: c.author_id, createdAt: c.created_at }]);
-  const activities = rowsOf<{ id: string; user_id: string; title: string | null; sport: string; local_date: string }>(
-    await db.from("activities").select("id, user_id, title, sport, local_date").in("id", [...byActivity.keys()]),
+  const parts = await Promise.all(
+    chunks([...byActivity.keys()], FILTER_CHUNK).map((ids) => db.from("activities").select("id, user_id, title, sport, local_date").in("id", ids)),
   );
+  const activities = parts.flatMap((part) => rowsOf<{ id: string; user_id: string; title: string | null; sport: string; local_date: string }>(part));
   return activities.map((a) => ({ activityId: a.id, ownerId: a.user_id, title: a.title, sport: a.sport, day: a.local_date, comments: byActivity.get(a.id) ?? [] }));
 }
 
@@ -69,15 +70,18 @@ export interface AthleteActivityNews {
   planNotesAt: string[];
 }
 
-/** When each athlete added workouts and last touched a plan day that carries their note. */
+/**
+ * When each athlete added workouts and last touched a plan day that carries their note. Newest first: the server cuts an
+ * answer at 1000 rows, so with many athletes only the oldest rows can be missing.
+ */
 export async function athletesActivity(client: WydolniClient, athleteIds: readonly string[], today: string): Promise<Map<string, AthleteActivityNews>> {
   const out = new Map<string, AthleteActivityNews>(athleteIds.map((id) => [id, { workoutsAddedAt: [], planNotesAt: [] }]));
   if (athleteIds.length === 0) return out;
   const db = client as unknown as SupabaseClient;
   const since = newsSince(today);
   const [workouts, notes] = await Promise.all([
-    db.from("activities").select("user_id, created_at").in("user_id", [...athleteIds]).gte("local_date", since),
-    db.from("plan_days").select("user_id, updated_by, updated_at").in("user_id", [...athleteIds]).gte("day", since).not("athlete_note", "is", null),
+    db.from("activities").select("user_id, created_at").in("user_id", [...athleteIds]).gte("local_date", since).order("created_at", { ascending: false }),
+    db.from("plan_days").select("user_id, updated_by, updated_at").in("user_id", [...athleteIds]).gte("day", since).not("athlete_note", "is", null).order("updated_at", { ascending: false }),
   ]);
   for (const w of rowsOf<{ user_id: string; created_at: string }>(workouts)) out.get(w.user_id)?.workoutsAddedAt.push(w.created_at);
   for (const n of rowsOf<{ user_id: string; updated_by: string | null; updated_at: string }>(notes)) {

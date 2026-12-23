@@ -92,6 +92,14 @@ describe("FromCoachCard", () => {
     expect(readSeenComments()).toEqual({ a1: "2026-12-22T10:00:00Z", [`plan:${ME}`]: "2026-12-22T12:00:00Z" });
   });
 
+  it("more than three commented workouts: the card says how many more wait in the journal", async () => {
+    const ids = ["a1", "a2", "a3", "a4", "a5"];
+    tables = { coach_links: tables.coach_links!, activities: ids.map((id) => run({ id })), comments: ids.map((id) => comment({ id: `c-${id}`, activity_id: id })) };
+    await show(FromCoachCard);
+    expect(links()).toHaveLength(4);
+    expect(links()[3]).toEqual(["Komentarze do kolejnych treningów w dzienniku: 2", "/app/dziennik"]);
+  });
+
   it("nothing new: no card", async () => {
     tables.strength_exercise_logs = [];
     window.localStorage.setItem("wydolni:activityCommentsSeen", JSON.stringify({ a1: "2026-12-22T10:00:00Z", [`plan:${ME}`]: "2026-12-22T12:00:00Z" }));

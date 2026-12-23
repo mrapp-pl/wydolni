@@ -28,6 +28,7 @@ export const plCoachHub = {
       other: "Zmiany w planie, {count} dnia: {when}",
     },
     comment: "{comments}: {title}, {day}",
+    moreComments: "Komentarze do kolejnych treningów w dzienniku: {count}",
     replies: { one: "{count} nowa odpowiedź na siłowni", few: "{count} nowe odpowiedzi na siłowni", many: "{count} nowych odpowiedzi na siłowni", other: "{count} nowej odpowiedzi na siłowni" },
     read: "Oznacz jako przeczytane",
     athletes: "Nowe u podopiecznych",

@@ -58,6 +58,9 @@ export function FromCoachCard() {
             {t("coachHub.news.comment", { comments: tp("coachHub.activities.newComments", thread.unread), title: activityTitle(thread), day: dayMonth(thread.day) })}
           </NewsLink>
         ))}
+        {news.threads.length > MAX_THREADS ? (
+          <NewsLink href="/app/dziennik">{t("coachHub.news.moreComments", { count: news.threads.length - MAX_THREADS })}</NewsLink>
+        ) : null}
         {news.replies > 0 ? <NewsLink href="/app/silownia">{tp("coachHub.news.replies", news.replies)}</NewsLink> : null}
         {news.plan ? (
           <NewsLink href="/app/plan">

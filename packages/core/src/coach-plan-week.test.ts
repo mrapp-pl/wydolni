@@ -78,6 +78,12 @@ describe("runsOfSessions", () => {
     expect([...runsOfSessions(sessions, [run("a", "2026-12-23", 8, "tue")])]).toEqual([["tue", { km: 8, runId: "a" }]]);
   });
 
+  it("two sessions on one day: the linked run counts for its own session only", () => {
+    const twice = [{ id: "am", day: "2026-12-22" }, { id: "pm", day: "2026-12-22" }];
+    const out = runsOfSessions(twice, [run("a", "2026-12-22", 10, "am"), run("b", "2026-12-22", 5)]);
+    expect([...out]).toEqual([["am", { km: 10, runId: "a" }], ["pm", { km: 5, runId: "b" }]]);
+  });
+
   it("a link to a session that is no longer in the plan does not hide the run", () => {
     expect(runsOfSessions(sessions, [run("a", "2026-12-23", 8, "gone")]).get("wed")).toEqual({ km: 8, runId: "a" });
   });
