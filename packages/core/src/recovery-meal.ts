@@ -100,8 +100,50 @@ function nutrient(values: Array<number | null>, targetG: number): RecoveryNutrie
 }
 
 /**
+ * A long or hard session and the time after it that the recovery note looks at. Minutes since the day's local midnight.
+ * Sessions that overlap or follow each other without a break are one block (a manual entry plus the watch file of the
+ * same run, a warm-up run straight into weights): `startMin` and `sessionEndMin` are those of the whole block.
+ */
+export interface RecoveryWindow<T extends RecoverySession = RecoverySession> {
+  /** the block's longest long or hard session */
+  session: T;
+  startMin: number;
+  /** when the block ended = when the window opens; can pass 1440 */
+  sessionEndMin: number;
+  /** when the window closes: `windowMin` later or at the start of the next block; never before `sessionEndMin`, can pass 1440 */
+  windowEndMin: number;
+  /** `windowEndMin` cut at 24:00 for the day's timeline; null when the block itself ended at or after midnight */
+  shownEndMin: number | null;
+}
+
+/** Windows of a day's long and hard sessions in time order, each with its own start — the one rule for the recovery note and the timeline. */
+export function recoveryWindows<T extends RecoverySession>(sessions: readonly T[]): RecoveryWindow<T>[] {
+  const sorted = sessions.filter((s) => finite(s.startMin) && finite(s.durationMin) && s.durationMin > 0).sort((a, b) => a.startMin - b.startMin);
+  const blocks: { startMin: number; endMin: number; sessions: T[] }[] = [];
+  for (const s of sorted) {
+    const endMin = s.startMin + s.durationMin;
+    const last = blocks.at(-1);
+    if (last && s.startMin <= last.endMin) {
+      last.endMin = Math.max(last.endMin, endMin);
+      last.sessions.push(s);
+    } else blocks.push({ startMin: s.startMin, endMin, sessions: [s] });
+  }
+  return blocks.flatMap((b, i) => {
+    const session = b.sessions.filter(isLongOrHardSession).reduce<T | null>((best, s) => (best && best.durationMin >= s.durationMin ? best : s), null);
+    if (!session) return [];
+    const windowEndMin = Math.min(b.endMin + RECOVERY_MEAL.windowMin, blocks[i + 1]?.startMin ?? Infinity);
+    return [{ session, startMin: b.startMin, sessionEndMin: b.endMin, windowEndMin, shownEndMin: b.endMin >= 1440 ? null : Math.min(windowEndMin, 1440) }];
+  });
+}
+
+/** Whether a meal at `atMin` falls in the window (both ends included). */
+export function inRecoveryWindow(w: Pick<RecoveryWindow, "sessionEndMin" | "windowEndMin">, atMin: number): boolean {
+  return finite(atMin) && atMin >= w.sessionEndMin && atMin <= w.windowEndMin;
+}
+
+/**
  * One day's sessions and meals → a note about the latest long/hard session that has meals logged in its window,
- * or null. A session's window ends at the earlier of `windowMin` after it ended and the start of the next session.
+ * or null. The windows come from `recoveryWindows`.
  */
 export function recoveryMealCheck(input: {
   bodyWeightKg: number | null;
@@ -110,24 +152,18 @@ export function recoveryMealCheck(input: {
 }): RecoveryMealNote | null {
   const C = RECOVERY_MEAL;
   if (!finite(input.bodyWeightKg) || input.bodyWeightKg <= 0) return null;
-  const sorted = input.sessions.filter((s) => finite(s.startMin) && finite(s.durationMin) && s.durationMin > 0).sort((a, b) => a.startMin - b.startMin);
   const carbsTarget = Math.round(C.carbsGPerKg * input.bodyWeightKg);
   const proteinTarget = Math.round(C.proteinGPerKg * input.bodyWeightKg);
 
-  for (let i = sorted.length - 1; i >= 0; i--) {
-    const s = sorted[i]!;
-    if (!isLongOrHardSession(s)) continue;
-    const endMin = s.startMin + s.durationMin;
-    const next = sorted[i + 1];
-    const windowEnd = Math.min(endMin + C.windowMin, next ? next.startMin : Infinity);
-    const inWindow = input.meals.filter((m) => finite(m.atMin) && m.atMin >= endMin && m.atMin <= windowEnd);
+  for (const w of recoveryWindows(input.sessions).reverse()) {
+    const inWindow = input.meals.filter((m) => inRecoveryWindow(w, m.atMin));
     if (inWindow.length === 0) continue;
     const carbs = nutrient(inWindow.map((m) => m.carbsG), carbsTarget);
     const protein = nutrient(inWindow.map((m) => m.proteinG), proteinTarget);
     const hints: Array<"carbs" | "protein"> = [];
     if (carbs.status === "low") hints.push("carbs");
     if (protein.status === "low") hints.push("protein");
-    return { sessionEndMin: endMin, mealsInWindow: inWindow.length, carbs, protein, status: hints.length > 0 ? "low" : "ok", hints };
+    return { sessionEndMin: w.sessionEndMin, mealsInWindow: inWindow.length, carbs, protein, status: hints.length > 0 ? "low" : "ok", hints };
   }
   return null;
 }
