@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { addDays, daysBetween, isoWeekday } from "./calendar";
 import type { BlockRace } from "./generator";
-import { type LevelPlan, type LevelPlanInput, type RunningDays, buildPattern, generateLevelPlan, levelPhases, weeksToRace } from "./level-plan";
+import { type LevelPlan, type LevelPlanInput, RACE_WEEK_KM_SHARE, type RunningDays, buildPattern, generateLevelPlan, levelPhases, weeksToRace } from "./level-plan";
 import { LEVEL_DISTANCE_KM, LEVEL_TABLE, type LevelKind, THIRD_HARD_DAY, raceTimeFor, runnerLevel } from "./plan-levels";
 import { formatPlanPaces } from "./plan-paces";
 import { planWeekViolations, type StoredPlanDay } from "./plan-week";
@@ -337,7 +337,7 @@ describe("calendar", () => {
     const week = p.days.filter((d) => d.week === 5);
     expect(week.find((d) => d.kind === "race")).toMatchObject({ raceId: "b", title: "Dycha" });
     expect(week.filter((d) => d.quality).length).toBeLessThanOrEqual(1);
-    expect(week.some((d) => d.long)).toBe(false);
+    expect(week.filter((d) => d.long).map((d) => isoWeekday(d.date))).toEqual([3]);
   });
 
   it("two races in one week and one in the race week are all in the plan", () => {
@@ -356,6 +356,49 @@ describe("calendar", () => {
     expect(last.otherRaces).toEqual([{ date: "2027-03-10", title: "sroda" }]);
     expect(last.hardDays).toBe(0);
     expect(p.violations).toEqual([]);
+  });
+
+  it("an extra race on any weekday leaves the week most of its km; only the hard session gives way", { timeout: 60_000 }, () => {
+    const low: string[] = [];
+    for (const [kind, targetSeconds, baseWeeklyKm] of [["hm", 6000, 45], ["hm", 7200, 25], ["hm", 4500, 85], ["10k", 3000, 35], ["10k", 2100, 75], ["5k", 1500, 20], ["5k", 1000, 65]] as const) {
+      for (const daysPerWeek of [3, 4, 5, 6, 7] as const) {
+        const over = { km: LEVEL_DISTANCE_KM[kind], targetSeconds, baseWeeklyKm, daysPerWeek };
+        const without = plan(over);
+        for (const distanceKm of [5, 10]) {
+          for (let day = 0; day < 13 * 7; day++) {
+            const race: BlockRace = { date: addDays(TODAY, day), distanceKm, name: "Bieg C", priority: "C", id: "x" };
+            const p = plan({ ...over, otherRaces: [race] });
+            const own = Math.floor(day / 7);
+            // the race's own week, and the one before it when its long run has to move
+            for (const i of day % 7 < 2 && own > 0 ? [own - 1, own] : [own]) {
+              const w = p.weeks[i]!;
+              const usual = without.weeks[i]!;
+              const name = `${kind} ${targetSeconds}s ${daysPerWeek}d, ${distanceKm} km on day ${day}: week ${i + 1} (${usual.kind})`;
+              if (w.volumeKm < usual.volumeKm * RACE_WEEK_KM_SHARE && !w.lessForRaces) low.push(`${name} ${usual.volumeKm} → ${w.volumeKm} km`);
+              if (w.lessForRaces && usual.kind === "build" && baseWeeklyKm >= 25) low.push(`${name} only ${w.volumeKm} of ${usual.volumeKm} km`);
+              if (w.volumeKm > usual.volumeKm + 3 && usual.kind !== "build") low.push(`${name} grows ${usual.volumeKm} → ${w.volumeKm} km`);
+              if (w.hardDays > 0) low.push(`${name} has a hard session`);
+            }
+          }
+        }
+      }
+    }
+    expect(low.slice(0, 15)).toEqual([]);
+  });
+
+  it("two races and only three running days: fewer km, and the week says why", () => {
+    const at = (day: number): BlockRace => ({ date: addDays(TODAY, day), distanceKm: 5, name: "Bieg C", priority: "C", id: `c${day}` });
+    const p = plan({ targetSeconds: 6000, baseWeeklyKm: 45, daysPerWeek: 3, otherRaces: [at(47), at(48)] });
+    expect(p.weeks[6]).toMatchObject({ lessForRaces: true, longKm: 8 });
+    expect(p.weeks.filter((w) => w.lessForRaces)).toHaveLength(1);
+  });
+
+  it("a planned lighter week before a Monday race stays lighter", () => {
+    const recovery = plan().weeks.find((w) => w.kind === "recovery")!;
+    const p = plan({ otherRaces: [{ date: addDays(TODAY, recovery.index * 7), distanceKm: 5, name: "Piątka", priority: "C", id: "x" }] });
+    const w = p.weeks[recovery.index - 1]!;
+    expect(w).toMatchObject({ kind: "recovery", hardDays: 0 });
+    expect(w.volumeKm).toBeLessThanOrEqual(recovery.volumeKm);
   });
 
   it("days: hard on Tuesday and Friday, long on Sunday", () => {

@@ -74,6 +74,8 @@ export interface LevelWeek extends GeneratedWeek {
   hardDays: number;
   /** the most important session of the week (a race in a race week) */
   key: { date: string; title: string; zone: PaceZone | null; pace: string | null; long: boolean; race: boolean } | null;
+  /** the week's races leave too few running days for its usual km (below `RACE_WEEK_KM_SHARE`) */
+  lessForRaces: boolean;
   /** other races of the week, besides the one in `key` */
   otherRaces: { date: string; title: string }[];
 }
@@ -494,11 +496,25 @@ interface WeekPlanInput {
   turn: number;
   /** other races of this week, by date, at most one a day */
   races: readonly BlockRace[];
-  /** no long run: a race comes right after this week */
-  noLong?: boolean;
+  /** weekday of a race right after this week, counted on from it: 8 = next Monday, 9 = next Tuesday */
+  nextRace?: number | undefined;
 }
 
 const totalKm = (days: LevelDay[]) => sum(days.map((d) => d.distanceKm));
+
+/** Below this part of the week's planned km the preview says that the races are the reason. */
+export const RACE_WEEK_KM_SHARE = 0.7;
+/** Long run moved to the middle of the week by a race at its end, as a part of the usual one (whole with 3 running days: no other run could take its km). */
+const MOVED_LONG = 0.85;
+
+/**
+ * Weekday of the long run: Sunday, or the middle of the week when a race comes on Friday or later (or right after the
+ * week). It never falls on a race day, the day before a race, or two days before the race that moved it.
+ */
+function longDay(races: readonly number[]): number | null {
+  if (!races.some((d) => d >= 5)) return LONG_DAY;
+  return [3, 2, 4, 1].find((d) => races.every((r) => r < d || r - d > 2)) ?? null;
+}
 
 /** Hard sessions leave room for easy running: without it the week gets one hard session less. */
 const GOOD_EASY = 4;
@@ -508,7 +524,7 @@ const GOOD_EASY = 4;
  * counted from the week's real km); when hard sessions would push the easy runs out, it gets fewer of them.
  */
 function buildWeek(w: WeekPlanInput): LevelDay[] {
-  const allowed = w.kind === "recovery" || w.calmer || w.races.length > 0 ? 1 : HARD_DAYS;
+  const allowed = w.kind === "recovery" || w.calmer ? 1 : HARD_DAYS;
   let days: LevelDay[] = [];
   for (let hard = allowed; hard >= 0; hard--) {
     days = fitWeek(w, hard);
@@ -520,6 +536,8 @@ function buildWeek(w: WeekPlanInput): LevelDay[] {
 }
 
 function fitWeek(w: WeekPlanInput, hard: number): LevelDay[] {
+  const ahead = racesAhead(w);
+  if (ahead.length > 0) return fitRaceWeek({ ...w, longGoal: longDay(ahead) === LONG_DAY || w.days <= 3 ? w.longGoal : w.longGoal * MOVED_LONG }, hard);
   let km = w.target;
   let longGoal = w.longGoal;
   let days: LevelDay[] = [];
@@ -537,6 +555,28 @@ function fitWeek(w: WeekPlanInput, hard: number): LevelDay[] {
   return days;
 }
 
+/** Weekdays of the races in the week and right after it. */
+const racesAhead = (w: WeekPlanInput): number[] => [...w.races.map((r) => isoWeekday(r.date)), ...(w.nextRace !== undefined ? [w.nextRace] : [])];
+
+/**
+ * A week with another race keeps the km aimed at, as far as its days hold them: only the long run is cut when it is too
+ * large a part of the week. The km themselves are not lowered to what fits, because the caps of the runs come from them.
+ */
+function fitRaceWeek(w: WeekPlanInput, hard: number): LevelDay[] {
+  let longGoal = w.longGoal;
+  let doseKm = w.doseKm ?? w.target;
+  let days: LevelDay[] = [];
+  for (let guard = 0; guard < 60; guard++) {
+    days = weekOf({ ...w, longGoal, doseKm }, w.target, hard);
+    const placed = totalKm(days);
+    const long = days.find((d) => d.long)?.distanceKm ?? 0;
+    if (long > MIN_EASY && (placed > w.target || long > placed * maxLongShareFor(days.length))) longGoal = long - 1;
+    else if (doseKm > placed) doseKm = placed;
+    else return days;
+  }
+  return days;
+}
+
 function weekOf(w: WeekPlanInput, weekKm: number, allowedHard: number): LevelDay[] {
   const { form, index, monday } = w;
   const { kind, level, paces } = form;
@@ -549,10 +589,12 @@ function weekOf(w: WeekPlanInput, weekKm: number, allowedHard: number): LevelDay
   const raceWeekdays = w.races.map((r) => isoWeekday(r.date));
   let budget = doseKm * maxIntensityShareFor(phase);
 
-  // long run
-  const noLong = w.noLong === true || raceWeekdays.some((d) => d >= 5);
-  const runs = w.days;
-  const longKm = noLong ? 0 : Math.max(MIN_EASY, Math.floor(Math.min(w.longGoal, weekKm * maxLongShareFor(runs)) + 1e-9));
+  // long run; a race at least as long takes its place
+  const raceAhead = racesAhead(w);
+  const longOn = longDay(raceAhead);
+  const moved = longOn !== LONG_DAY;
+  const usualLong = Math.max(MIN_EASY, Math.floor(Math.min(w.longGoal, weekKm * maxLongShareFor(w.days)) + 1e-9));
+  const longKm = longOn === null || w.races.some((r) => r.distanceKm >= usualLong) ? 0 : usualLong;
 
   // hard sessions, the most important first
   let part: LongPart | null = null;
@@ -568,13 +610,10 @@ function weekOf(w: WeekPlanInput, weekKm: number, allowedHard: number): LevelDay
   const strides = doseKm * (sessionShareFor("R", phase) ?? 0) >= STRIDES.km;
   if (strides) budget -= STRIDES.km;
 
-  if (allowedHard === 0) {
-    // easy running only
+  if (allowedHard === 0 || raceAhead.length > 0) {
+    // easy running only: a race stands in for the hard sessions
   } else if (w.kind === "recovery") {
     first = take(threshold(0.07, budget, ctx));
-  } else if (w.races.length > 0) {
-    // one race late in the week leaves room for a small session on Tuesday; two races are hard enough
-    if (w.races.length === 1 && raceWeekdays[0]! >= 5) first = take(threshold(0.06, budget, ctx));
   } else if (specific && kind === "hm") {
     const found = raceLong(longKm, w.back, ctx, budget);
     if (found) {
@@ -612,27 +651,31 @@ function weekOf(w: WeekPlanInput, weekKm: number, allowedHard: number): LevelDay
 
   // days
   const out: LevelDay[] = [];
-  const slots = new Set<number>(layout.easy);
+  const slots = new Set<number>(moved ? [1, 2, 3, 4, 5, 6, 7] : layout.easy);
   if (first) out.push(qualityRun(dateOf(layout.first), index, phase, first, warm, paces));
   else slots.add(layout.first);
   if (layout.second !== null) {
     if (second) out.push(qualityRun(dateOf(layout.second), index, phase, second, warm, paces));
     else slots.add(layout.second);
   }
-  if (longKm > 0) out.push(longRun(dateOf(LONG_DAY), index, phase, longKm, paces, part));
-  if (w.races.length > 0) {
-    // every race takes one of the running days; the days before the races are the first ones to rest
+  if (longKm > 0) {
+    out.push(longRun(dateOf(longOn!), index, phase, longKm, paces, part));
+    slots.delete(longOn!);
+  }
+  if (raceAhead.length > 0) {
+    // every race takes one of the running days; the days before the races and next to the moved long run rest first
     for (const d of raceWeekdays) slots.delete(d);
     const used = new Set([...slots, ...out.map((d) => isoWeekday(d.date))]);
     for (const d of raceWeekdays) used.delete(d);
-    const rest = [...raceWeekdays.map((d) => d - 1), ...raceWeekdays.map((d) => d + 1), 6, 3, 1, 4, 2, 5];
+    const beside = moved && longKm > 0 ? [longOn! - 1, longOn! + 1, 1] : [];
+    const rest = [...raceAhead.map((d) => d - 1), ...(moved ? raceAhead.map((d) => d - 2) : []), ...beside, ...raceAhead.map((d) => d + 1), 6, 3, 1, 4, 2, 5, 7];
     for (const near of rest) if (used.size + w.races.length > w.days && slots.delete(near)) used.delete(near);
     const raceDates = new Set(w.races.map((r) => r.date));
     for (let i = out.length - 1; i >= 0; i--) if (raceDates.has(out[i]!.date)) out.splice(i, 1);
     out.push(...w.races.map((r) => raceRow(r, index, phase)));
   }
 
-  const longest = longKm > 0 ? longKm : Math.max(MIN_EASY, Math.floor(weekKm * 0.25));
+  const longest = longKm > 0 ? longKm : usualLong;
   const rest = weekKm - sum(out.map((d) => d.distanceKm));
   let easy = [...slots].sort((a, b) => a - b);
   // too few km for all the days: drop easy runs, but keep one
@@ -823,14 +866,15 @@ export function generateLevelPlan(input: LevelPlanInput): LevelPlan | null {
     const sunday = addDays(monday, 6);
     const last = back === 1 && race.date > sunday ? race.date : sunday;
     const races = others.filter((r) => r.date >= monday && r.date <= last);
-    // a race on Monday or Tuesday: no long run on the Sunday before it
-    const noLong = back > 1 && others.some((r) => r.date > sunday && r.date <= addDays(sunday, 2));
-    const raceNear = races.length > 0 || noLong;
+    // a race on Monday or Tuesday moves the long run of the week before away from Sunday
+    const next = back > 1 ? others.find((r) => r.date > sunday && r.date <= addDays(sunday, 2)) : undefined;
+    const nextRace = next ? 7 + daysBetween(sunday, next.date) : undefined;
     const planned = pattern[i];
-    const weekKind: WeekKind = back === 1 || raceNear ? "race" : back === 2 ? "taper" : planned === "recovery" ? "recovery" : "build";
+    const weekKind: WeekKind = back === 1 || races.length > 0 ? "race" : back === 2 ? "taper" : planned === "recovery" ? "recovery" : next ? "race" : "build";
     const full: number = lastFull ?? base;
     let target: number;
-    if (weekKind === "recovery") target = Math.floor(full * WEEK_RULES.recoveryVolumeFactor);
+    // a planned lighter week stays lighter when there is a race in it
+    if (back > 2 && planned === "recovery") target = Math.floor(full * WEEK_RULES.recoveryVolumeFactor);
     else if (back <= 2) target = Math.floor(full * LIGHTER_WEEK[kind]);
     else if (weekKind === "race" || lastFull === null) target = full;
     else {
@@ -846,8 +890,11 @@ export function generateLevelPlan(input: LevelPlanInput): LevelPlan | null {
     const longGoal = lighter ? (lastLong ?? longPeak) * 0.75 : Math.min(goal, limit);
     const longMax = lighter ? (lastLong ?? longPeak) * 0.85 : Math.min(longPeak, limit);
     const turn = turns[phase] ?? 0;
-    const weekInput: WeekPlanInput = { index, monday, phase, kind: weekKind, back, target, longGoal, longMax, form, days, calmer, third, avoid, turn, races, noLong };
+    const weekInput: WeekPlanInput = { index, monday, phase, kind: weekKind, back, target, longGoal, longMax, form, days, calmer, third, avoid, turn, races, ...(nextRace ? { nextRace } : {}) };
 
+    const raced = back > 1 && (races.length > 0 || next !== undefined);
+    // the same week without the other races, to say openly when they take a large part of its km
+    const usualKm = raced ? totalKm(buildWeek({ ...weekInput, races: [], nextRace: undefined, kind: back === 2 ? "taper" : (planned ?? "build") })) : 0;
     let weekDays = back === 1 ? raceWeek(weekInput, race, full, previousKm) : buildWeek(weekInput);
     if (back === 2 && daysBetween(sunday, race.date) < 6) {
       const easyKm = clamp(Math.round(full * 0.09), 4, 10);
@@ -876,6 +923,7 @@ export function generateLevelPlan(input: LevelPlanInput): LevelPlan | null {
       hardKm: round1(sum(weekDays.map((d) => d.hardKm))),
       hardDays: weekDays.filter((d) => d.quality).length,
       key,
+      lessForRaces: raced && volume < usualKm * RACE_WEEK_KM_SHARE,
       otherRaces: weekDays.filter((d) => d.kind === "race" && d.date !== key?.date).map((d) => ({ date: d.date, title: d.title })),
     });
     allDays.push(...weekDays.filter((d) => d.date >= input.today));

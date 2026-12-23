@@ -56,6 +56,7 @@ export function LevelPlanPreview({ plan }: { plan: LevelPlan }) {
                   ))}
                 </span>
               ) : null}
+              {w.lessForRaces ? <span className="col-span-2 text-sm text-muted sm:col-span-1 sm:col-start-3">{t("plan.generator.lessForRaces")}</span> : null}
             </li>
           );
         })}

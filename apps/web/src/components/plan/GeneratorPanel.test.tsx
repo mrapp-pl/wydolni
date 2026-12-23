@@ -167,6 +167,10 @@ describe("GeneratorPanel — plan by level (5 km to half marathon)", () => {
     expect(weeks()[9]).toContain("Bieg zimowy");
     expect(weeks()[13]).toContain("Półmaraton");
     expect(weeks()[13]).toContain("Środowy test");
+    expect(host.textContent).not.toContain("Mniej km niż zwykle");
+    await click("3");
+    expect(weeks()[9]).toContain("Mniej km niż zwykle, bo starty zajmują dni biegowe.");
+    await click("5");
     expect(host.textContent).toContain("Bieg nocny (7 lutego) nie wejdzie do planu, bo tego dnia jest już inny start.");
     await click("Zapisz plan");
     expect(db.days.flatMap((d) => (d.raceId ? [d.raceId] : []))).toEqual(["a", "b", "d", "h1"]);
