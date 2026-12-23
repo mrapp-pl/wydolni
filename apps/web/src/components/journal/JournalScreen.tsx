@@ -71,10 +71,10 @@ export function ActivityItem({ a, href, withHr = false, badge }: { a: ActivityRo
   );
 }
 
-const noSubscription = () => () => {};
-
 /** Tygodnie widoczne na starcie i dokładane jednym kliknięciem (jak na telefonie, ale dłuższa strona = więcej). */
 const WEEKS_PER_PAGE = 12;
+
+const noSubscription = () => () => {};
 
 export function JournalScreen() {
   const router = useRouter();
@@ -83,6 +83,14 @@ export function JournalScreen() {
   // Skrót z pulpitu (`/app/dziennik#dodaj`) otwiera formularz; hash znamy dopiero w przeglądarce (prerender: zamknięty).
   const linked = useSyncExternalStore(noSubscription, () => wantsManualForm(window.location.hash), () => false);
   const [manualChoice, setManual] = useState<boolean | null>(null);
+  // The `t` shortcut pressed on this screen changes only the hash: open the form again, also after it was closed.
+  useEffect(() => {
+    const onHash = () => {
+      if (wantsManualForm(window.location.hash)) setManual(true);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const manual = manualChoice ?? linked;
   const storageNote = useStorageNote();
   // Filtr tylko w pamięci (bez zapisu). Okres liczony od dziś, więc dopiero po wczytaniu danych.

@@ -4,6 +4,7 @@ import { WATER, waterProgress, waterRange } from "@wydolni/core/water";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Icon } from "@/components/ui/Icon";
 import { fmt } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
 import { ProgressBar } from "@/components/ui/ProgressBar";
@@ -58,10 +59,18 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
           {t("nutrition.water.undo")}
         </Button>
       </div>
-      <WaterStrip data={data} model={model} />
-      <p className="text-xs text-muted">
-        {range ? t("nutrition.water.goalHint", { perKg: fmt(model.waterMlPerKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
-      </p>
+      <details className="group">
+        <summary className="-mb-2 flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-ink [&::-webkit-details-marker]:hidden">
+          {t("nutrition.water.strip.title")}
+          <Icon name="chevronRight" size={18} className="text-muted transition-transform group-open:rotate-90" />
+        </summary>
+        <div className="flex flex-col gap-2 pt-1 pb-2">
+          <WaterStrip data={data} model={model} />
+          <p className="text-xs text-muted">
+            {range ? t("nutrition.water.goalHint", { perKg: fmt(model.waterMlPerKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
+          </p>
+        </div>
+      </details>
     </Card>
   );
 }
