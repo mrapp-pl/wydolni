@@ -9,7 +9,8 @@ export function WeekClimb({ items }: { items: readonly ClimbRow[] }) {
   const m = formatDecimal(climb.gainM, 0);
   return (
     <>
-      {" · "}
+      {/* The dot stays with the text before it, so a wrapped line on a phone starts with the climb, not with a dot. */}
+      {"\u00a0· "}
       <span aria-hidden="true" className="whitespace-nowrap">
         {t(climb.partial ? "journal.week.climbPartial" : "journal.week.climb", { m })}
       </span>

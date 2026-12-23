@@ -10,6 +10,8 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUnit } from "@wydolni/core/catalog";
+import { dropPlanPaces } from "@wydolni/core/plan-paces";
+import { isFittedDay, parseWorkKm } from "@wydolni/core/plan-week";
 import { COACH_DESCRIPTION_MAX_LENGTH, planSlot, sameWorkout, type WorkoutForm } from "@wydolni/core/workout-form";
 import { workoutFormFields, workoutFormOfRow, type PlanDayRow, type WorkoutAthlete } from "./plan";
 import { coachErrorResult } from "./strength-coach";
@@ -35,12 +37,15 @@ export interface CoachWorkout {
   description: string;
 }
 
-/** Plan day → the coach's form; the catalog text is left out, so choosing another unit brings its own description. */
+/** Plan day → the coach's form; generated text is left out, so choosing another unit brings its own description. */
 export function coachWorkoutOf(row: PlanDayRow): CoachWorkout {
   const workout = workoutFormOfRow(row);
-  const own = row.description !== null && row.description !== getUnit(workout.unit)?.description;
+  const own = row.description !== null && !isFittedDay(row.intensity) && row.description !== getUnit(workout.unit)?.description;
   return { workout, day: row.day, description: own ? row.description! : "" };
 }
+
+/** A day of a level-based plan with paces but no km of work: an easy or long run without faster parts. */
+const isEasyFittedDay = (row: PlanDayRow) => isFittedDay(row.intensity) && Object.keys(parseWorkKm(row.intensity)).length === 0;
 
 /**
  * Columns to save for the coach's form: all of them for a new workout (`row` null), only the changed ones for an
@@ -59,12 +64,17 @@ export function coachWorkoutPatch(
     const fields = workoutFormFields(workout, athlete, timeTitle);
     if (!fields) return null;
     Object.assign(patch, fields);
+    // More or fewer km of the same easy run in a level-based plan: the day keeps the paces of that plan.
+    if (row && workout.kind === "km" && workout.unit === workoutFormOfRow(row).unit && isEasyFittedDay(row)) delete patch.intensity;
   }
   const before = row ? coachWorkoutOf(row) : null;
   const own = form.description.trim().slice(0, COACH_DESCRIPTION_MAX_LENGTH);
   if (own !== "") {
     if (own !== row?.description) patch.description = own;
     else delete patch.description;
+    // A day of a level-based plan is read from its generated text; with the coach's words it is no longer such a day,
+    // so its own paces go and the words are shown to the athlete.
+    if (row && patch.intensity === undefined && isFittedDay(row.intensity)) patch.intensity = dropPlanPaces(row.intensity);
   } else if (before && before.description !== "") {
     patch.description = getUnit(workout.unit)?.description ?? null;
   }

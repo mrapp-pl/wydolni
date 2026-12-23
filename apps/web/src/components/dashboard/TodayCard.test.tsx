@@ -58,6 +58,27 @@ describe("Options of today's session behind 'Więcej' (#1384, #2316)", () => {
   });
 });
 
+describe("Today card: the coach's words", () => {
+  const coached = { catalog_unit_id: catalogUnitId("P4"), title: "5×2 km", planned_distance_m: 14_000, description: "6×1 km po 4:05, przerwa 2 min\nTechnika: https://example.com/film", coach_note: "Pierwsze dwa spokojniej" };
+
+  it("shows the note first, then the description, before the numbers; no other intervals next to them", () => {
+    const html = render([row(coached)]);
+    const at = (text: string) => html.indexOf(text);
+    expect(at("Pierwsze dwa spokojniej")).toBeGreaterThan(0);
+    expect(at("Pierwsze dwa spokojniej")).toBeLessThan(at("6×1 km po 4:05"));
+    expect(at("6×1 km po 4:05")).toBeLessThan(at("<dl"));
+    expect(html).toContain("Próg");
+    expect(html).not.toContain("5×2 km");
+    expect(html).toContain('href="https://example.com/film"');
+  });
+
+  it("offers no watch file built from other intervals than described", () => {
+    const html = renderToStaticMarkup(<SessionOptions row={row(coached)} athlete={athlete} shortRun onChanged={() => {}} />);
+    expect(html).not.toContain(t("plan.workout.export"));
+    expect(html).toContain(t("plan.workout.ownText"));
+  });
+});
+
 describe("Today card: workout-code link touch target (#1639)", () => {
   it("extends the small code pill's hit area to at least 44 px (22 px pill + 12 px above and below)", () => {
     const html = render([row({ catalog_unit_id: "c47a1000-0000-4000-8000-000000004531" })]);

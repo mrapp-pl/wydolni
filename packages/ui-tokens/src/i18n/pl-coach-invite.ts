@@ -39,6 +39,8 @@ export const plCoachInvite = {
     loading: "Wczytuję listę…",
     revoke: "Cofnij dostęp",
     revoked: "Dostęp cofnięty.",
+    revokeConfirm: "Cofnąć dostęp ({name})? Trener od razu przestanie widzieć Twoje dane. Plan, notatki i rozmowy zostają u Ciebie. Żeby wrócić do współpracy, trzeba nowego zaproszenia.",
+    inviteAthlete: "Prowadzisz kogoś? Zaproś podopiecznego",
     fromCoach: "Zaproszenie od trenera",
     unnamedCoach: "Trener",
     scopeLine: "Zakres: {list}",

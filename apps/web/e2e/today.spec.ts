@@ -1,6 +1,8 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { ACCEPTANCE_DOCUMENTS, RECORDED_DOCUMENTS } from "@wydolni/core/legal-documents";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { base, CONFIGURED, installFakeSupabase, signIn, stamp } from "./fixtures/fake-supabase";
 import { openTodayAs, TODAY_PEOPLE, type Moment, type TodayPerson } from "./fixtures/today-seed";
 
 // Today answers "what do I do today?" (#2316, #2315). Invented users at 6 a.m. and 9 p.m. in local mode.
@@ -71,6 +73,29 @@ test("rest advice: no short run, no push, a word to the coach", async ({ page })
   await expect(page.getByRole("button", { name: "Nie chce mi się" })).toHaveCount(0);
 });
 
+const COACH = "00000000-0000-4000-8000-0000000000c0";
+/** A signed-in coach with one athlete and nothing of their own in the panel. */
+async function openAsCoach(context: BrowserContext): Promise<void> {
+  const documents = [...new Map([...ACCEPTANCE_DOCUMENTS, ...RECORDED_DOCUMENTS].map((d) => [d.id, d])).values()];
+  const db = {
+    coach_links: [{ ...base("l1"), coach_id: COACH, athlete_id: "00000000-0000-4000-8000-0000000000a1", status: "active", permissions: ["activities", "plan_read"] }],
+    profiles: [{ id: COACH, display_name: "Trener", birth_year: 1985, age_confirmed_at: stamp, user_type: "runner", modules: ["running"] }],
+    legal_events: documents.map((d, i) => ({ ...base(`le${i}`), event_type: "document_accepted", document: d.id, document_version: d.version, document_hash: d.sha256 })),
+  };
+  await installFakeSupabase(context, db, [], COACH);
+  await signIn(context, COACH, ["running"]);
+}
+
+test("a coach without a plan of their own does not start with the first steps", async ({ page, context }) => {
+  test.skip(!CONFIGURED, "needs the web build with the dummy Supabase URL (see fixtures/fake-supabase.ts)");
+  await openAsCoach(context);
+  await page.goto("/app");
+  await expect(page.getByRole("heading", { name: "Dziś", exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("Pierwsze kroki")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Nie pokazuj więcej" })).toBeHidden();
+  expect((await primaries(page)).length).toBeLessThanOrEqual(1);
+});
+
 const VARIANTS = [
   { id: "390", width: 390, height: 844, scheme: "light" as const, open: false },
   { id: "390-open", width: 390, height: 844, scheme: "light" as const, open: true },
@@ -97,4 +122,21 @@ test.describe("captures", () => {
           await ctx.close();
         }
       });
+
+  test("coach without a plan", async ({ browser, baseURL }) => {
+    test.skip(!CONFIGURED, "needs the web build with the dummy Supabase URL");
+    test.setTimeout(120_000);
+    mkdirSync(OUT, { recursive: true });
+    for (const v of VARIANTS) {
+      const ctx = await browser.newContext({ baseURL, viewport: { width: v.width, height: v.height }, colorScheme: v.scheme });
+      await openAsCoach(ctx);
+      const page = await ctx.newPage();
+      await page.goto("/app");
+      await expect(page.getByRole("heading", { name: "Dziś", exact: true })).toBeVisible({ timeout: 20_000 });
+      await page.waitForTimeout(700);
+      if (v.open) await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>("main details").forEach((d) => (d.open = true)));
+      await page.screenshot({ path: join(OUT, `coach-no-plan-${v.id}.png`), fullPage: true });
+      await ctx.close();
+    }
+  });
 });

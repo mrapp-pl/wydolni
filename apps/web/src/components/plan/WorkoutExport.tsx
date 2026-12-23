@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
 import { workoutFromPlanDay } from "@wydolni/core/workout";
-import { catalogCodeFromId, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { catalogCodeFromId, planDayKm, planDayOwnText, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { downloadBlob, safeFileName } from "@/lib/download";
@@ -17,16 +18,21 @@ export function WorkoutExport({ row, athlete }: { row: PlanDayRow; athlete: Athl
   const [target, setTarget] = useState<"pace" | "hr">("pace");
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
   const code = catalogCodeFromId(row.catalog_unit_id);
+  const ownText = planDayOwnText(row) !== null;
   const workout = workoutFromPlanDay({
     unitCode: code,
     title: row.title,
+    description: row.description,
+    paces: parsePlanPaces(row.intensity),
     distanceKm: planDayKm(row),
     t10k: athlete.zones.t10k,
     hrZones,
     level: athlete.level,
     target,
+    ownText,
   });
-  if (!workout) return null;
+  // The session is described in the author's own words: say why there is no file instead of hiding the button.
+  if (!workout) return ownText && planDayKm(row) > 0 ? <p className="max-w-prose text-sm text-muted">{t("plan.workout.ownText")}</p> : null;
 
   async function download() {
     if (!workout) return;

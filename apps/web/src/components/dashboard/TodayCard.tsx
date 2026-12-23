@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { minimumSession } from "@wydolni/core/plan-adapt";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
 import { dayHrLimit, estimateDayDurationS, formatKm, parseWorkKm } from "@wydolni/core/plan-week";
 import { approxDuration } from "@wydolni/core/time";
 import { WATER, waterProgress } from "@wydolni/core/water";
@@ -14,7 +15,7 @@ import { fmt } from "@/components/nutrition/format";
 import type { Athlete } from "@/components/plan/data";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { useApplyChanges } from "@/components/plan/useApplyChanges";
-import { unitPaceText } from "@/components/plan/format";
+import { dayPaceText } from "@/components/plan/format";
 import { WorkoutExport } from "@/components/plan/WorkoutExport";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
 import { Badge, SectionTitle } from "@/components/plan/ui";
@@ -28,6 +29,8 @@ import { Caption } from "@/components/ui/Caption";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
 import { CoachNote } from "@/components/plan/CoachNote";
+import { CoachPlansLine } from "@/components/plan/CoachPlansLine";
+import { DayOwnText } from "@/components/plan/DayOwnText";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
 function approxDurationText(seconds: number | null): string | null {
@@ -67,9 +70,9 @@ function Workout({
   const km = planDayKm(row);
   const head = planDayHeadline(row, raceName);
   const t10k = athlete.zones.t10k;
-  const paces = race ? null : unitPaceText(code, t10k);
-  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
-  const duration = approxDurationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code)));
+  const paces = race ? null : dayPaceText(row.intensity, code, t10k);
+  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones, row.intensity);
+  const duration = approxDurationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code, parsePlanPaces(row.intensity))));
   const done = row.status === "done" || row.status === "changed";
 
   return (
@@ -98,6 +101,10 @@ function Workout({
       </div>
       {head.catalog?.name && head.text !== head.catalog.name ? <p className="-mt-2 text-sm text-muted">{head.text}</p> : null}
 
+      {/* The coach's words come before the numbers: they say what today's session is about. */}
+      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
+      <DayOwnText row={row} />
+
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
         {km > 0 ? <Fact label={t("dashboard.today.distance")}>{formatKm(km)} km</Fact> : null}
         {duration ? <Fact label={t("dashboard.today.time")}>{duration}</Fact> : null}
@@ -107,7 +114,6 @@ function Workout({
 
       {executedKm !== null ? <p className="text-sm text-muted">{t("dashboard.today.fromJournal", { km: formatKm(executedKm) })}</p> : null}
       {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
-      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
 
     </article>
   );
@@ -152,7 +158,7 @@ export function TomorrowLine({ preview, athlete, raceName }: { preview: Tomorrow
           what: preview.sessions
             .map((row) => {
               const what = planDayLine(row, raceName(row.race_id));
-              const pace = isRaceDay(row) ? null : unitPaceText(catalogCodeFromId(row.catalog_unit_id), athlete.zones.t10k);
+              const pace = isRaceDay(row) ? null : dayPaceText(row.intensity, catalogCodeFromId(row.catalog_unit_id), athlete.zones.t10k);
               return pace ? t("plan.today.tomorrowPace", { what, pace }) : what;
             })
             .join(" + "),
@@ -321,12 +327,15 @@ export function TodayCard({
           </div>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted">{executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.noPlan")}</p>
-          <ButtonLink href="/app/plan" variant="secondary" size="sm">
-            {t("dashboard.today.makePlan")}
-          </ButtonLink>
-        </div>
+        <>
+          <CoachPlansLine />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted">{executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.noPlan")}</p>
+            <ButtonLink href="/app/plan" variant="secondary" size="sm">
+              {t("dashboard.today.makePlan")}
+            </ButtonLink>
+          </div>
+        </>
       )}
 
       {athlete.zones.t10k === null && rows.length > 0 ? (

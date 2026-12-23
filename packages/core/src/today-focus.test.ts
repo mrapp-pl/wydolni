@@ -23,7 +23,7 @@ describe("todayAdvice: one voice on the screen", () => {
   it("rest silences everything that would move, shorten or push a session", () => {
     for (const session of SESSIONS) {
       const a = todayAdvice({ readiness: ok("rest"), session, easierPlanProposed: true });
-      expect(a).toMatchObject({ planProposals: false, missedSession: false, shortRun: false, reluctance: false, lookBackHint: false });
+      expect(a).toMatchObject({ planProposals: false, moveToToday: false, shortRun: false, reluctance: false, lookBackHint: false });
       expect(a.sentence?.verdict).toBe("rest");
     }
   });
@@ -41,12 +41,10 @@ describe("todayAdvice: one voice on the screen", () => {
   it("a free day and a missed session do not contradict each other", () => {
     for (const session of ["rest", "none"] as const) {
       // "a free day fits well" / "something light" and "move the missed session to today" never stand together
-      expect(todayAdvice({ readiness: ok("easy"), session }).missedSession).toBe(false);
-      expect(todayAdvice({ readiness: ok("normal"), session, missedAsked: true })).toMatchObject({ missedSession: true, sentence: { context: "none" } });
+      expect(todayAdvice({ readiness: ok("easy"), session })).toMatchObject({ planProposals: true, moveToToday: false });
+      expect(todayAdvice({ readiness: ok("normal"), session, missedAsked: true })).toMatchObject({ moveToToday: true, sentence: { context: "none" } });
     }
     expect(todayAdvice({ readiness: ok("normal"), session: "rest" }).sentence?.context).toBe("rest");
-    // with a session planned today the missed one can only go to another day
-    expect(todayAdvice({ readiness: ok("easy"), session: "planned" }).missedSession).toBe(true);
     expect(todayAdvice({ readiness: ok("normal"), session: "planned", missedAsked: true }).sentence?.context).toBe("planned");
   });
 
@@ -90,7 +88,7 @@ describe("todayAdvice: one voice on the screen", () => {
 
   it("without readiness nothing is claimed and last week's hint may speak", () => {
     expect(todayAdvice({ readiness: null, session: "planned" })).toEqual({
-      sentence: null, tellCoach: false, planProposals: true, missedSession: true, shortRun: true, reluctance: true, lookBackHint: true,
+      sentence: null, tellCoach: false, planProposals: true, moveToToday: true, shortRun: true, reluctance: true, lookBackHint: true,
     });
   });
 });

@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { addDays } from "@wydolni/core/local-day";
 import { exportAllData, LOCAL_COLLECTIONS } from "./account";
 import { RECORDED_DOCUMENTS } from "@wydolni/core/legal-documents";
 import {
@@ -149,6 +150,16 @@ describe("supabaseCollection", () => {
     expect(fake.reads).toEqual([]);
   });
 
+  it("column reads one column of every own row, past the 1000-row cut and whatever the page size of the table", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    fake.rows("wellness_days").push(...Array.from({ length: 2300 }, (_, i) => dayRow(i)), { ...dayRow(5000, OTHER), id: "x" });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { pageSize: 40 });
+    const found = await days.column("day");
+    expect(new Set(found).size).toBe(2300);
+    expect(found).not.toContain("day-5000");
+    expect(fake.reads).toHaveLength(3);
+  });
+
   it("insertMany and removeIn write many rows; a refused part saves none of its rows", async () => {
     const fake = fakeSupabase({ userId: ME });
     fake.rows("wellness_days").push({ ...dayRow(1, OTHER), id: "x" });
@@ -244,6 +255,92 @@ describe("supabaseCollection", () => {
     const saved = await streams.insert({ user_id: LOCAL_USER_ID, activity_id: "a1", samples: [1, 2, 3] });
     expect(await streams.get(saved.id)).toEqual(saved);
     expect(saved).toMatchObject({ user_id: LOCAL_USER_ID, activity_id: "a1", samples: [1, 2, 3] });
+  });
+
+
+  it("listBetween fetches only the asked days, page by page, and leaves out other people's rows", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    // Five years of history, one row a day.
+    for (let i = 0; i < 1826; i++) {
+      const day = addDays("2021-12-01", i);
+      fake.rows("wellness_days").push({ id: `r${String(i).padStart(4, "0")}`, created_at: `${day}T06:00:00Z`, user_id: ME, day, weight_kg: 70 });
+    }
+    fake.rows("wellness_days").push({ id: "x", created_at: "2026-11-05T00:00:00Z", user_id: OTHER, day: "2026-11-05" });
+    const read = vi.spyOn(fake.client, "from");
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { pageSize: 20 });
+    const month = await days.listBetween("day", "2026-11-01", "2026-11-30");
+    expect(month).toHaveLength(30);
+    expect([month[0]!.day, month[29]!.day]).toEqual(["2026-11-01", "2026-11-30"]);
+    expect(month.every((d) => d.user_id === LOCAL_USER_ID)).toBe(true);
+    // 30 rows in pages of 20 = two requests, not the 92 of the whole history.
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("listBetween shares a fresh read that covers the days, and a write clears it", async () => {
+    let clock = 0;
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 1000, now: () => clock });
+    const saved = await days.insert({ user_id: LOCAL_USER_ID, day: "2026-11-02", weight_kg: 70 });
+    const read = vi.spyOn(fake.client, "from");
+    const [month, day] = await Promise.all([days.listBetween("day", "2026-11-01", "2026-11-30"), days.listBetween("day", "2026-11-02", "2026-11-02")]);
+    expect([month.length, day.length]).toEqual([1, 1]);
+    expect(read).toHaveBeenCalledTimes(1);
+    await days.update(saved.id, { weight_kg: 71 });
+    expect((await days.listBetween("day", "2026-11-02", "2026-11-02"))[0]!.weight_kg).toBe(71);
+    read.mockClear();
+    await days.listBetween("day", "2026-10-01", "2026-11-30");
+    clock = 5000;
+    await days.listBetween("day", "2026-11-02", "2026-11-02");
+    expect(read).toHaveBeenCalledTimes(2);
+  });
+
+  it("an end that limits nothing is not sent: the database has no year 0 (imports and exports read everything this way)", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    for (const day of ["1998-05-01", "2026-11-02", "2031-01-01"]) fake.rows("wellness_days").push({ id: day, created_at: `${day}T06:00:00Z`, user_id: ME, day, weight_kg: 70 });
+    const store = withRemote(memoryStore(), supabaseRemote(fake.client));
+    expect((await createWellnessRepo(store).range("0000-01-01", "9999-12-31")).map((d) => d.day)).toEqual(["1998-05-01", "2026-11-02", "2031-01-01"]);
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 60_000, now: () => 0 });
+    const read = async (from: string, to: string) => (await days.listBetween("day", from, to)).map((d) => d.day);
+    expect(await read("0000-01-01", "2026-11-02")).toEqual(["1998-05-01", "2026-11-02"]);
+    expect(await read("2026-11-02", "9999-12-31")).toEqual(["2026-11-02", "2031-01-01"]);
+    // Both are inside the kept open ranges, so no third read; a range that reaches further is read again.
+    fake.reads.length = 0;
+    expect(await read("0000-01-01", "2020-01-01")).toEqual(["1998-05-01"]);
+    expect(await read("2027-01-01", "2032-01-01")).toEqual(["2031-01-01"]);
+    expect(fake.reads).toHaveLength(0);
+    expect(await read("0000-01-01", "9999-12-31")).toHaveLength(3);
+    expect(fake.reads).toHaveLength(1);
+  });
+
+  it("the test database refuses a day PostgreSQL refuses, in filters and in rows", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const query = (day: string) => fake.client.from("wellness_days").select("*").gte("day", day);
+    expect((await query("0000-01-01")).error).toMatchObject({ code: "22008" });
+    expect((await query("2026-02-30")).error).toMatchObject({ code: "22008" });
+    expect((await query("0001-01-01")).error).toBeNull();
+    const days = supabaseCollection<Note>(fake.client, "wellness_days");
+    await expect(days.insert({ user_id: LOCAL_USER_ID, day: "0000-01-01", weight_kg: 70 })).rejects.toMatchObject({ code: "22008" });
+  });
+
+  it("bulk writes clear the kept day ranges too", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 60_000, now: () => 0 });
+    const november = async () => (await days.listBetween("day", "2026-11-01", "2026-11-30")).map((d) => d.day);
+    expect(await november()).toEqual([]);
+    await days.insertMany(["2026-11-02", "2026-11-03"].map((day) => ({ user_id: LOCAL_USER_ID, day, weight_kg: 70 })));
+    expect(await november()).toHaveLength(2);
+    await days.removeIn("day", ["2026-11-02"]);
+    expect(await november()).toEqual(["2026-11-03"]);
+  });
+
+  it("a read that started before a write is not kept after it", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const days = supabaseCollection<Note>(fake.client, "wellness_days", { cacheMs: 60_000, now: () => 0 });
+    const early = [days.list(), days.listBetween("day", "2026-11-01", "2026-11-30")];
+    await days.insert({ user_id: LOCAL_USER_ID, day: "2026-11-02", weight_kg: 70 });
+    await Promise.all(early);
+    expect(await days.listBetween("day", "2026-11-01", "2026-11-30")).toHaveLength(1);
+    expect(await days.list()).toHaveLength(1);
   });
 
   it("bez sesji i bez userId odmawia (nie zapisuje anonimowo)", async () => {

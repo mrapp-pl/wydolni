@@ -21,12 +21,18 @@ vi.mock("@/components/strength/data", async (original) => {
   return { ...real, strengthRepo };
 });
 
+const account = vi.hoisted(() => ({ coaches: false }));
+vi.mock("@/lib/coaching", async (original) => ({
+  ...(await original<typeof import("@/lib/coaching")>()),
+  useCoachesAnyoneOrPending: () => account.coaches,
+}));
+
 let root: Root | null = null;
 
 async function open(person: TodayPerson, moment: Moment): Promise<HTMLElement> {
   const entries = await buildTodaySeed(person, moment);
   for (const [key, value] of Object.entries(entries)) window.localStorage.setItem(key, value);
-  await saveModules(JSON.parse(entries[MODULES_KEY]!)); // the choice is kept in memory between tests
+  await saveModules(JSON.parse(entries[MODULES_KEY] ?? '["running","nutrition"]')); // the choice is kept in memory between tests
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(CLOCK[moment]) });
   const host = document.createElement("div");
   document.body.append(host);
@@ -58,6 +64,7 @@ describe("Today screen", () => {
     document.body.innerHTML = "";
     vi.useRealTimers();
     read.fails = false;
+    account.coaches = false;
   });
 
   it("two runs a day: with the first one done and logged, a rest day does not offer to mark the second", async () => {
@@ -77,6 +84,24 @@ describe("Today screen", () => {
     const host = await open("coached", "evening");
     expect(primaries(host)).toEqual([t("dashboard.focus.meal")]);
     expect(labels(host, t("dashboard.focus.meal"))).toBe(1);
+  }, 15_000);
+
+  it("a new account starts with the first steps, a coach's own empty account does not", async () => {
+    const lead = t("dashboard.firstSteps.lead");
+    expect((await open("new", "morning")).textContent).toContain(lead);
+    await act(async () => root?.unmount());
+    account.coaches = true;
+    const host = await open("new", "morning");
+    expect(host.textContent).not.toContain(lead);
+    expect(host.querySelector("h2")?.textContent).toBe(t("dashboard.today.title"));
+    expect(host.querySelector("details:not([open]) > summary")).not.toBeNull();
+  }, 15_000);
+
+  it("an account with no step left to offer still gets a screen, not only the greeting", async () => {
+    const host = await open("new", "morning");
+    await act(async () => { await saveModules(["coach"]); });
+    await act(async () => { await new Promise((r) => setTimeout(r, 50)); });
+    expect(host.textContent).toContain(t("dashboard.focus.rest"));
   }, 15_000);
 
   it("strength only: a failed read says so and offers a retry instead of an empty screen", async () => {

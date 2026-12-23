@@ -18,9 +18,10 @@ import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
-import { AdherenceCard, BreakReturnCard, MissedCard } from "@/components/plan/AdaptPanel";
+import { AdherenceCard, BreakReturnCard } from "@/components/plan/AdaptPanel";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
 import { dayMonth, weekdayLong } from "@/components/plan/format";
+import { MissedCard } from "@/components/plan/MissedCard";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
 import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
 import { StrengthTodayView, useStrengthToday } from "@/components/strength/StrengthTodayCard";
@@ -32,6 +33,7 @@ import { SkeletonBlock } from "@/components/ui/Skeleton";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { useSave } from "@/components/ui/useSave";
 import { useHiddenTiles } from "@/lib/hidden-tiles";
+import { useCoachesAnyoneOrPending, usePlanCoach } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { FirstStepsCard, readFirstStepsDismissed } from "./FirstStepsCard";
 import { GoalTiles } from "./GoalTiles";
@@ -158,6 +160,8 @@ export function DashboardScreen() {
   const hour = useWarsawHour();
   const modules = useModules();
   const hiddenTiles = useHiddenTiles();
+  const planCoach = usePlanCoach();
+  const coaches = useCoachesAnyoneOrPending();
   // Karta „Wracasz po przerwie” zastępuje kartę opuszczonych treningów (jedna propozycja zmian naraz).
   const [breakShown, setBreakShown] = useState(false);
   const [missedShown, setMissedShown] = useState(false);
@@ -207,11 +211,12 @@ export function DashboardScreen() {
     hasStrengthPlan: strength.data !== null && !strength.data.empty,
     hasProfile: showRun ? zones.t10k !== null || zones.hr !== null : food?.kcal.target != null,
     modulesChosen: modules !== null,
-    hasGoal: data.hasUpcomingPlan || goals.active.length > 0 || goals.races.length > 0 || data.days.some(isFromCoach),
+    hasGoal: data.hasUpcomingPlan || goals.active.length > 0 || goals.races.length > 0 || planCoach || data.days.some(isFromCoach),
   });
-  const firstRun = !stepsDismissed && !strength.failed && data.mealDays !== null && isFirstRun({ ...data, mealDays, hasStrengthPlan: strength.data !== null && !strength.data.empty }, 0);
-  if (firstRun && strength.pending) return <Loading text={t("common.loading")} onRetry={reload} skeleton="cards" />;
-  if (firstRun)
+  const firstRun = !stepsDismissed && steps.next !== null && !strength.failed && data.mealDays !== null && isFirstRun({ ...data, mealDays, hasStrengthPlan: strength.data !== null && !strength.data.empty }, 0);
+  // A coach opens this screen for the athletes: with an empty account of their own the first steps wait folded below.
+  if (firstRun && (strength.pending || coaches === null)) return <Loading text={t("common.loading")} onRetry={reload} skeleton="cards" />;
+  if (firstRun && !coaches)
     return (
       <>
         {header}
@@ -227,7 +232,7 @@ export function DashboardScreen() {
   const executed = data.executed.find((e) => e.date === today);
   const executedToday = executed?.distanceKm ?? null;
   const runLogged = hasOpenRunLog(sessionRows, executed?.count ?? 0);
-  const raceName = (id: string | null) => goals.races.find((r) => r.race.id === id)?.race.name;
+  const raceName = (id: string | null) => goals.races.find((r) => r.id === id)?.name;
 
   // One verdict for the whole screen: run load plus logged strength sessions.
   const load = runLoadStatus(data.loadDays, today, strengthLoad);
@@ -363,6 +368,8 @@ export function DashboardScreen() {
             />
           ) : null}
           {strengthFirst || strengthToday ? strengthCard : null}
+          {/* Place for coaching news (one small card): an athlete's new comment from the coach, a coach's news of the
+              athletes. For a coach without a plan of their own (`coaches && !data.hasUpcomingPlan`) it goes above TodayCard. */}
           {strengthFirst && strength.failed ? <Loading text={t("common.loading")} error onRetry={strength.reload} skeleton="cards" /> : null}
           {rowIn === "food" ? foodCard : null}
           {rowIn === "none" ? actionRow : null}
@@ -372,8 +379,8 @@ export function DashboardScreen() {
           {showRun && data.hasUpcomingPlan && advice.planProposals ? (
             <>
               <BreakReturnCard today={today} onApplied={reload} onVisible={setBreakShown} />
-              {breakShown || !advice.missedSession ? null : <MissedCard today={today} onApplied={reload} onVisible={setMissedShown} />}
-              {breakShown || (missedShown && advice.missedSession) ? null : <AdherenceCard today={today} onApplied={reload} onVisible={setEasierWeek} />}
+              {breakShown ? null : <MissedCard today={today} notToday={!advice.moveToToday} onApplied={reload} onVisible={setMissedShown} />}
+              {breakShown || missedShown ? null : <AdherenceCard today={today} onApplied={reload} onVisible={setEasierWeek} />}
             </>
           ) : null}
 

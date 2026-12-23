@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Alert, View } from "react-native";
 import type { CsvExportKind } from "@wydolni/data/csv-export";
-import { countAllData, deleteAllData, LOCAL_COLLECTIONS, type DataModule } from "@wydolni/data/account";
+import { countAllData, deleteAllData, moduleCounts } from "@wydolni/data/account";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -12,11 +12,9 @@ import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAccount } from "@/lib/account";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { store } from "@/lib/data";
 import { removeExportFiles, shareCsv, shareExport } from "./exportFile";
-
-const MODULE_ORDER: DataModule[] = ["journal", "plan", "races", "profile", "nutrition", "shoes", "wellness", "goals", "assistant"];
 
 type Message = { tone: "ok" | "bad"; text: string } | null;
 
@@ -34,14 +32,9 @@ export function DataSettings() {
   const signedIn = useAccount().status === "signedIn";
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
-  const strengthOn = useModules().modules.includes("strength");
+  const strengthOn = useStrengthOn().on;
 
-  const modules = counts
-    ? MODULE_ORDER.map((module) => ({
-        module,
-        count: LOCAL_COLLECTIONS.filter((c) => c.module === module).reduce((sum, c) => sum + counts[c.name], 0),
-      })).filter((m) => m.count > 0)
-    : [];
+  const modules = counts ? moduleCounts(counts) : [];
 
   async function exportData() {
     setBusy(true);

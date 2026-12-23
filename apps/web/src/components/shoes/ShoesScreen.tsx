@@ -21,6 +21,7 @@ import { Loading } from "@/components/plan/ui";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SectionTitle, Select, useToday } from "@/components/nutrition/ui";
 import { Notice } from "@/components/ui/Notice";
+import { ScrollRegion } from "@/components/ui/ScrollRegion";
 
 const ROLES = SHOE_ROLES;
 
@@ -315,7 +316,7 @@ function CompareShoes({ rows, names }: { rows: Loaded["compare"]; names: Map<str
   return (
     <Card className="flex flex-col gap-3" aria-labelledby="shoes-compare" data-testid="shoe-compare">
       <SectionTitle id="shoes-compare">{t("shoes.compare.title")}</SectionTitle>
-      <div className="overflow-x-auto">
+      <ScrollRegion label={t("shoes.compare.title")}>
         <table className="w-full text-left text-sm text-ink">
           <caption className="pb-2 text-left text-sm text-muted">{t("shoes.compare.caption")}</caption>
           <thead>
@@ -345,7 +346,7 @@ function CompareShoes({ rows, names }: { rows: Loaded["compare"]; names: Map<str
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollRegion>
       <p className="text-sm text-muted">{t("shoes.compare.note")}</p>
     </Card>
   );

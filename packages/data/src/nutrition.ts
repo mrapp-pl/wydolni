@@ -670,7 +670,7 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     /** Wpisy planu na dzień albo null, gdy modułu planu jeszcze nie ma w magazynie. */
     async planDaysFor(day: string): Promise<Tables<"plan_days">[] | null> {
       const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
-      return plan ? plan.list((p) => mine(p) && p.day === day) : null;
+      return plan ? plan.listBetween("day", day, day, mine) : null;
     },
 
     /**
@@ -690,30 +690,30 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     /** Posiłki z zakresu [from, to] (kalendarz żywienia). */
     mealsBetween(from: string, to: string) {
-      return meals.list((m) => mine(m) && m.day >= from && m.day <= to);
+      return meals.listBetween("day", from, to, mine);
     },
 
     /** Ręczne typy dni z zakresu [from, to]. */
     nutritionDaysBetween(from: string, to: string) {
-      return days.list((d) => mine(d) && d.day >= from && d.day <= to);
+      return days.listBetween("day", from, to, mine);
     },
 
     /** Wpisy planu z zakresu [from, to] albo null, gdy planu jeszcze nie ma w magazynie. */
     async planDaysBetween(from: string, to: string): Promise<Tables<"plan_days">[] | null> {
       const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
-      return plan ? plan.list((p) => mine(p) && p.day >= from && p.day <= to) : null;
+      return plan ? plan.listBetween("day", from, to, mine) : null;
     },
 
     /** Aktywności z dziennika z danego dnia albo null, gdy dziennika jeszcze nie ma w magazynie. */
     async activitiesFor(day: string): Promise<Tables<"activities">[] | null> {
       const activities = await optionalCollection<Tables<"activities">>(store, "activities", options);
-      return activities ? activities.list((a) => mine(a) && a.local_date === day) : null;
+      return activities ? activities.listBetween("local_date", day, day, mine) : null;
     },
 
     /** Aktywności z dziennika z zakresu [from, to] albo null, gdy dziennika jeszcze nie ma w magazynie. */
     async activitiesBetween(from: string, to: string): Promise<Tables<"activities">[] | null> {
       const activities = await optionalCollection<Tables<"activities">>(store, "activities", options);
-      return activities ? activities.list((a) => mine(a) && a.local_date >= from && a.local_date <= to) : null;
+      return activities ? activities.listBetween("local_date", from, to, mine) : null;
     },
 
     /** Eksport i usunięcie danych żywienia (moduł konta zbiera to ze wszystkich repozytoriów). */

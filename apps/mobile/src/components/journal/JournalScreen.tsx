@@ -27,7 +27,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useStorageNote } from "@/lib/account";
 import { usePendingDelete } from "@/lib/usePendingDelete";
 import { useAppTheme } from "@/theme";
-import { activityTitle, durationText, formatDecimal, kmText, paceText, shortDate, weekLabel } from "./format";
+import { activityTitle, durationText, formatDecimal, kmText, rate, shortDate, weekLabel, weekTotal } from "./format";
 import { pickAndImport, type ConfirmMerge, type ImportResult } from "./importFile";
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ManualForm } from "./ManualForm";
@@ -45,12 +45,12 @@ function weekClimb(items: readonly ClimbRow[]): { text: string; spoken: string }
     : { text: t("journal.week.climb", { m }), spoken: t("journal.week.climbSpoken", { m }) };
 }
 
-function WeekTotals({ week }: { week: { distanceM: number; durationS: number; count: number; items: readonly ClimbRow[] } }) {
+function WeekTotals({ week }: { week: { distanceM: number; durationS: number; count: number; items: readonly ActivityRow[] } }) {
   const climb = weekClimb(week.items);
-  const base = `${t("journal.week.total", { km: kmText(week.distanceM) ?? "0", time: durationText(week.durationS) ?? "0:00" })} · ${tp("journal.workouts", week.count)}`;
+  const base = `${weekTotal(week)} · ${tp("journal.workouts", week.count)}`;
   return (
     <AppText variant="caption" tone="muted" accessibilityLabel={climb ? `${base} · ${climb.spoken}` : undefined}>
-      {climb ? `${base} · ${climb.text}` : base}
+      {climb ? `${base}\u00a0· ${climb.text}` : base}
     </AppText>
   );
 }
@@ -59,7 +59,7 @@ function ActivityItem({ a, onPress }: { a: ActivityRow; onPress: () => void }) {
   const { c } = useAppTheme();
   const km = kmText(a.distance_m);
   const time = durationText(a.duration_s);
-  const pace = paceText(a.duration_s, a.distance_m);
+  const pace = rate(a)?.text ?? null;
   return (
     <Pressable
       accessibilityRole="link"
@@ -93,7 +93,7 @@ function ActivityItem({ a, onPress }: { a: ActivityRow; onPress: () => void }) {
       <View style={{ alignItems: "flex-end" }}>
         <AppText variant="number">{km ? `${km} ${t("journal.unitSuffix.km")}` : time}</AppText>
         <AppText variant="caption" tone="muted">
-          {[km ? time : null, pace ? `${pace}${t("journal.unitSuffix.pace")}` : null].filter(Boolean).join(" · ")}
+          {[km ? time : null, pace].filter(Boolean).join(" · ")}
         </AppText>
       </View>
       <Icon name="chevronRight" size={18} color={c.muted} />
