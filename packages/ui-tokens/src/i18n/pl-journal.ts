@@ -173,6 +173,7 @@ export const plJournal = {
     },
   },
   manual: {
+    futureTime: "Ta godzina jeszcze nie minęła.",
     open: "Dodaj ręcznie",
     title: "Nowy trening",
     date: "Data",

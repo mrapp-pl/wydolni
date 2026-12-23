@@ -186,48 +186,59 @@ export function AthleteSession() {
   );
 }
 
+/** One row = one guard: a fast double tap writes once, and two rows ticked one after the other are both saved. */
+function AccessoryRow({ item, reload }: { item: Item; reload: () => void }) {
+  const { prescription: rx, log } = item;
+  const saving = useSave();
+  const ticked = log?.status === "done";
+  const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets });
+  async function toggle() {
+    const repo = strengthRepo();
+    const slots = setSlots(rx);
+    const saved = await saving.run(async () => {
+      if (ticked) {
+        for (const slot of slots) await repo.unlogSet(rx.id, slot.setNo, slot.side);
+        await repo.setExerciseStatus(rx.id, "partial");
+      } else {
+        for (const slot of slots) await repo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, done: true });
+        await repo.setExerciseStatus(rx.id, "done");
+      }
+    });
+    if (saved) reload();
+  }
+  return (
+    <>
+      <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
+        <input
+          type="checkbox"
+          className="size-6 shrink-0"
+          checked={ticked}
+          aria-label={t("strength.athlete.accessoryTick", { name: rx.exercise })}
+          onChange={() => void toggle()}
+        />
+        <span className={ticked ? "text-md text-muted line-through" : "text-md text-ink"}>
+          {[rx.exercise, summary, rx.coachComment].filter((x) => x !== "").join(" · ")}
+        </span>
+      </label>
+      <SaveError show={saving.error} />
+    </>
+  );
+}
+
 /** Accessory/mobility list of the week: one tap per row ticks every set as planned, a second tap undoes it. */
 function AccessoryChecklist({ block, week, reload }: { block: LoadedProgram["accessory"][number] | null; week: number; reload: () => void }) {
   if (block === null || block.items.length === 0) return null;
   const done = block.items.filter((i) => i.log?.status === "done").length;
-  async function toggle({ prescription: rx, log }: Item) {
-    const repo = strengthRepo();
-    const slots = setSlots(rx);
-    if (log?.status === "done") {
-      for (const slot of slots) await repo.unlogSet(rx.id, slot.setNo, slot.side);
-      await repo.setExerciseStatus(rx.id, "partial");
-    } else {
-      for (const slot of slots) await repo.logSet(rx.id, { set_no: slot.setNo, side: slot.side, done: true });
-      await repo.setExerciseStatus(rx.id, "done");
-    }
-    reload();
-  }
   return (
     <Card className="p-4 sm:p-5">
       <p className="text-md font-semibold text-ink">{t("strength.athlete.accessoryTitle", { week })}</p>
       <p className="text-sm text-muted">{t("strength.athlete.accessoryProgress", { done, total: block.items.length })}</p>
       <ul className="mt-2 flex flex-col gap-1">
-        {block.items.map((item) => {
-          const { prescription: rx } = item;
-          const ticked = item.log?.status === "done";
-          const summary = formatPrescription({ repsText: rx.repsText, sets: rx.sets });
-          return (
-            <li key={rx.id}>
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 py-1">
-                <input
-                  type="checkbox"
-                  className="size-6 shrink-0"
-                  checked={ticked}
-                  aria-label={t("strength.athlete.accessoryTick", { name: rx.exercise })}
-                  onChange={() => void toggle(item)}
-                />
-                <span className={ticked ? "text-md text-muted line-through" : "text-md text-ink"}>
-                  {[rx.exercise, summary, rx.coachComment].filter((x) => x !== "").join(" · ")}
-                </span>
-              </label>
-            </li>
-          );
-        })}
+        {block.items.map((item) => (
+          <li key={item.prescription.id}>
+            <AccessoryRow item={item} reload={reload} />
+          </li>
+        ))}
       </ul>
     </Card>
   );
@@ -327,10 +338,9 @@ function ExerciseCard({
   const load = formatLoad(rx.loadText);
   const setAside = log !== null && (log.status === "skipped" || log.status === "substituted");
 
+  const restoring = useSave();
   async function restore() {
-    const repo = strengthRepo();
-    await repo.setExerciseStatus(rx.id, statusFromSets(rx, log?.sets ?? []) ?? "partial");
-    reload();
+    if (await restoring.run(() => strengthRepo().setExerciseStatus(rx.id, statusFromSets(rx, log?.sets ?? []) ?? "partial"))) reload();
   }
 
   return (
@@ -371,6 +381,7 @@ function ExerciseCard({
           <div>
             <Button variant="secondary" onClick={() => void restore()}>{t("strength.athlete.restore")}</Button>
           </div>
+          <SaveError show={restoring.error} />
         </div>
       ) : (
         <>

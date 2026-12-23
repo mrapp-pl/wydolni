@@ -16,6 +16,7 @@ import { foodEntry, offToFoodInput } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { useAiStatus } from "@/lib/ai-status";
@@ -146,6 +147,7 @@ export function AddMealForm({ data, repos, remaining = null, focusRequest = 0, o
   }
 
   // One write at a time: a double submit adds one meal; a failed write keeps the typed values and shows an error.
+  const [removing, setRemoving] = useState<{ id: string; name: string } | null>(null);
   const { busy: saving, error: saveFailed, run: runSave } = useSave();
 
   async function submit(e: FormEvent) {
@@ -213,16 +215,19 @@ export function AddMealForm({ data, repos, remaining = null, focusRequest = 0, o
   }
 
   async function renameTemplate(id: string) {
-    const saved = await repos.nutrition.renameTemplate(id, renameValue);
-    if (saved === "") return;
+    let saved = "";
+    const ok = await runSave(async () => {
+      saved = await repos.nutrition.renameTemplate(id, renameValue);
+    });
+    if (!ok || saved === "") return;
     setRenaming(null);
     setStatus(t("nutrition.add.templateRenamed", { name: saved }));
     onSaved();
   }
 
   async function removeTemplate(id: string) {
-    await repos.nutrition.removeTemplate(id);
-    onSaved();
+    setRemoving(null);
+    if (await runSave(() => repos.nutrition.removeTemplate(id))) onSaved();
   }
 
   const show = (check: NumberCheck, min: number, max: number) => (submitted ? errorText(check, min, max) : undefined);
@@ -465,7 +470,7 @@ export function AddMealForm({ data, repos, remaining = null, focusRequest = 0, o
                         >
                           <EditIcon />
                         </SmallButton>
-                        <SmallButton onClick={() => void removeTemplate(tpl.id)} aria-label={t("nutrition.add.removeTemplate", { name: tpl.name })}>
+                        <SmallButton onClick={() => setRemoving({ id: tpl.id, name: tpl.name })} aria-label={t("nutrition.add.removeTemplate", { name: tpl.name })}>
                           <RemoveIcon />
                         </SmallButton>
                       </>
@@ -532,6 +537,12 @@ export function AddMealForm({ data, repos, remaining = null, focusRequest = 0, o
         {status}
       </p>
 
+      <ConfirmDialog
+        open={removing !== null}
+        message={removing ? `${t("nutrition.add.removeTemplateTitle")} ${t("nutrition.add.removeTemplateConfirm", { name: removing.name })}` : ""}
+        onConfirm={() => removing && void removeTemplate(removing.id)}
+        onCancel={() => setRemoving(null)}
+      />
       {saveFailed ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
 
       <div className="flex flex-wrap gap-3">

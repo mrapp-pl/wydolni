@@ -50,7 +50,8 @@ export const TABLE_SPECS = {
   wellness_days: { owner: "user_id" },
   meals: { owner: "user_id" },
   recipes: { owner: "user_id" },
-  nutrition_settings: { owner: "user_id" },
+  // No column for the water target: the API refuses a row with it. The forms offer it only without an account.
+  nutrition_settings: { owner: "user_id", toDb: ({ water_ml_per_kg: _water, ...row }) => row },
   nutrition_days: { owner: "user_id" },
   food_favorites: { owner: "user_id" },
   meal_templates: { owner: "user_id" },
@@ -122,7 +123,7 @@ const USER_FIELDS = ["user_id", "owner_id", "athlete_id", "author_id", "created_
 /** Pola nadawane przez serwer — nigdy nie wysyłamy ich w zapisie. */
 const SERVER_FIELDS = ["id", "created_at", "updated_at"] as const;
 /** Values in one `in (...)` filter: the list travels in the URL (100 ids ≈ 4 KB). */
-const FILTER_CHUNK = 100;
+export const FILTER_CHUNK = 100;
 /** Rows in one page of a single column (the server cuts an answer at 1000 rows). */
 const COLUMN_PAGE = 1000;
 /** The days a filter can name; anything outside is an open end (see `readDays`). */
@@ -131,7 +132,7 @@ const LAST_DAY = "9999-12-31";
 /** Rows in one bulk insert. */
 const INSERT_CHUNK = 500;
 
-function chunks<V>(values: readonly V[], size: number): V[][] {
+export function chunks<V>(values: readonly V[], size: number): V[][] {
   const out: V[][] = [];
   for (let i = 0; i < values.length; i += size) out.push(values.slice(i, i + size));
   return out;
