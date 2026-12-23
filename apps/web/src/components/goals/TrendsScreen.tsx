@@ -28,7 +28,7 @@ import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
 import { type TrainingKind, weekTimeByKind } from "@wydolni/core/week-time";
 import { createActivitiesRepo } from "@wydolni/data/activities";
-import { WEEK_LOAD_INTAKE, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { WEEK_LOAD_INTAKE, weekLoadExportRows, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { strengthDatedSessions, strengthLoadIn } from "@wydolni/data/strength-calendar";
 import { TREND_METRICS, TREND_RANGES, type TrendMetric, type TrendRange, buildTrendSeries, comparePeriods, periodComparisonView, tdeeEstimateView, trendInsights } from "@wydolni/core/trends";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -481,7 +481,7 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
-      <WeekLoadIntakeCard rows={weekLoad} strength={strengthWeeks} />
+      <WeekLoadIntakeCard rows={weekLoad} exportRows={weekLoadExportRows(weekLoad, days, data.monthRuns, today)} strength={strengthWeeks} />
 
       <SectionTitle id={trendsSectionId("weight")} size="lg" focusable>
         {t("goals.trends.sections.weight")}

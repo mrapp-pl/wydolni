@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { View } from "react-native";
-import { type HealthImportPreview, type PreviewField, wellnessValuesFromRow } from "@wydolni/core/health-import-preview";
+import { type HealthImportPreview, type PreviewField, previewedFields, wellnessValuesFromRow } from "@wydolni/core/health-import-preview";
 import { previewWellnessCsv, type WellnessCsvLayout, type WellnessCsvRowError } from "@wydolni/core/wellness-csv";
 import type { WellnessRow } from "@wydolni/core/wellness";
 import { createWellnessRepo } from "@wydolni/data/wellness";
@@ -144,12 +144,7 @@ function Preview({ preview, errors, note, onConfirm, onCancel }: { preview: Heal
         <>
           <AppText>{t(`${G}.summary` as MessageKey, { days: preview.days, from: preview.from ?? "", to: preview.to ?? "", newDays: preview.newDays })}</AppText>
           <AppText tone="muted">
-            {t(`${P}.fields` as MessageKey, {
-              weight: preview.fieldCounts.weight_kg,
-              sleep: preview.fieldCounts.sleep_minutes,
-              rhr: preview.fieldCounts.resting_hr,
-              hrv: preview.fieldCounts.hrv_ms,
-            })}
+            {t(`${G}.fields` as MessageKey, { list: previewedFields(preview).map((f) => `${fieldName(f.field)}: ${f.days}`).join(" · ") })}
           </AppText>
         </>
       )}

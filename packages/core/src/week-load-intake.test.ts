@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./calendar";
-import { weekLoadIntakeLine, weekLoadVsIntake } from "./week-load-intake";
+import { weekLoadExportRows, weekLoadIntakeLine, weekLoadVsIntake, weekTableCsv, weekTableCsvName, type WeekLoadRow } from "./week-load-intake";
 
 const TODAY = "2026-12-09"; // Wednesday; week starts 2026-12-07
 
@@ -87,5 +87,49 @@ describe("weekLoadIntakeLine (#1893)", () => {
     const cur = [0, 1, 2].map((i) => day(addDays("2026-12-07", i), 2000));
     const r = { date: "2026-12-08", distanceKm: 5, durationS: 1800 };
     expect(weekLoadIntakeLine(weekLoadVsIntake(cur, [r], TODAY))).toBeNull();
+  });
+});
+
+describe("weekTableCsv (#2178)", () => {
+  const row = (over: Partial<WeekLoadRow>): WeekLoadRow => ({
+    weekStart: "2026-11-30", runKm: 32.5, runMinutes: 181, avgKcal: 2413, kcalDays: 6, weightTrendDeltaKg: -0.3, partial: false, current: false, ...over,
+  });
+  const lines = (csv: string) => csv.replace(/^\uFEFF/, "").split("\r\n").filter(Boolean);
+  const rows = [
+    row({ weekStart: "2026-11-23", weightTrendDeltaKg: 0.2 }),
+    row({}),
+    row({ weekStart: "2026-12-07", runKm: 0, runMinutes: 0, avgKcal: null, kcalDays: 2, weightTrendDeltaKg: null, partial: true, current: true }),
+  ];
+
+  it("header, decimal commas, empty cells for missing values, partial-week marker", () => {
+    const csv = weekTableCsv(rows);
+    expect(csv.startsWith("\uFEFF")).toBe(true);
+    expect(lines(csv)).toEqual([
+      "tydzień od;bieganie (km);bieganie (min);śr. kcal;dni z zapisanym jedzeniem;zmiana trendu wagi (kg);tydzień niepełny",
+      "2026-11-23;32,5;181;2413;6;0,2;",
+      "2026-11-30;32,5;181;2413;6;-0,3;",
+      "2026-12-07;0,0;0;;2;;tak",
+    ]);
+    expect(lines(weekTableCsv([]))).toHaveLength(1);
+    expect(weekTableCsvName("2026-12-16")).toBe("wydolni-8-tygodni-2026-12-16.csv");
+  });
+
+  it("strength as two numbers (never '2/3', which a spreadsheet reads as a date); a week without sessions is empty", () => {
+    const out = lines(weekTableCsv(rows, [{ done: 2, planned: 3 }, null, { done: 0, planned: 1 }]));
+    expect(out[0]).toMatch(/;siłownia: zrobione;siłownia: zaplanowane$/);
+    expect(out.slice(1).map((l) => l.split(";").slice(7))).toEqual([["2", "3"], ["", ""], ["0", "1"]]);
+  });
+
+  it("runs from Strava are not in the file; without them the rows are exactly the shown ones", () => {
+    const own = { date: "2026-12-08", distanceKm: 10, durationS: 3000, source: "fit" };
+    const strava = { date: "2026-12-07", distanceKm: 7, durationS: 2400, source: "strava" };
+    const shown = weekLoadVsIntake([], [own, strava], TODAY);
+    expect(shown.at(-1)?.runKm).toBe(17);
+    expect(weekLoadExportRows(shown, [], [own, strava], TODAY).at(-1)).toMatchObject({ runKm: 10, runMinutes: 50 });
+    const clean = weekLoadVsIntake([], [own], TODAY);
+    expect(weekLoadExportRows(clean, [], [own], TODAY)).toEqual(clean);
+    expect(weekLoadExportRows(shown, [], [own, { ...strava, date: "2026-01-01" }], TODAY)).toEqual(shown);
+    // nothing but Strava: no rows, so the screens offer no file
+    expect(weekLoadExportRows(shown, [], [strava], TODAY)).toEqual([]);
   });
 });

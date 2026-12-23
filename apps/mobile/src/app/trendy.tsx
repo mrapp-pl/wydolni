@@ -11,7 +11,7 @@ import { patternsCard } from "@wydolni/core/patterns-card";
 import { weightTrendCard, type WeightTrendCard } from "@wydolni/core/weight-trend-card";
 import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { observationTextParams, trendsObservations } from "@wydolni/core/week-observations";
-import { WEEK_LOAD_INTAKE, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
+import { WEEK_LOAD_INTAKE, weekLoadExportRows, weekLoadIntakeLine, weekLoadVsIntake } from "@wydolni/core/week-load-intake";
 import { isModuleOn } from "@wydolni/core/app-modules";
 import { strengthDaysFromLogs } from "@wydolni/core/strength-key-run";
 import { strengthWeekLine, strengthWeeksTable } from "@wydolni/core/strength-weeks";
@@ -247,7 +247,7 @@ function TrendsScreen() {
           <AppText>{t("goals.trends.weekLoad.line", { km: fmt(loadLine.runKm, 1), minutes: loadLine.runMinutes, kcal: fmt(loadLine.avgKcal, 0), days: loadLine.kcalDays })}</AppText>
         </Card>
       ) : null}
-      <WeekLoadIntakeCard rows={loadRows} strength={strengthWeeks} />
+      <WeekLoadIntakeCard rows={loadRows} exportRows={weekLoadExportRows(loadRows, days, data.monthRuns, today)} strength={strengthWeeks} />
       {deltas.length > 0 ? (
         <Card>
           <AppText variant="title">{t("goals.trends.deltas.title")}</AppText>
