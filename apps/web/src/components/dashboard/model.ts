@@ -46,7 +46,7 @@ export interface DashboardData {
   lastWeek: { days: PlanDayRow[]; executed: { date: string; distanceKm: number; durationS: number }[] };
   /** km z tygodnia przed poprzednim (porównanie) */
   weekBeforeKm: number;
-  /** dni z bieganiem w ostatnich 26 tygodniach (seria tygodni) */
+  /** dni z bieganiem (seria tygodni): ostatnie 26 tygodni, a przy dłuższej serii cały dziennik */
   activeDates: string[];
   /** run time per day over the last 26 weeks (input for the readiness load signal) */
   loadDays: { date: string; durationS: number }[];
@@ -54,6 +54,20 @@ export interface DashboardData {
   hasUpcomingPlan: boolean;
   /** days with a logged meal in the last 30 days, today included (food habit, "is this a new account"); null = could not be read */
   mealDays: string[] | null;
+}
+
+/** Weeks of the journal read for Today. */
+const HISTORY_WEEKS = 26;
+
+/**
+ * Days with a run, for the streak of weeks. The rest of the journal is read only for a streak that fills the weeks
+ * already read (a forgiven week may be the first of them); otherwise the tile stopped at the number of weeks read.
+ */
+async function streakDates(recent: string[], from: string, today: string): Promise<string[]> {
+  const { weeks, shieldsUsed } = streakSummary(recent, today);
+  if (weeks + shieldsUsed < HISTORY_WEEKS - 1) return recent;
+  const older = await repos().plan.executed("1970-01-01", addDays(from, -1)).catch(() => []);
+  return [...older.map((e) => e.date), ...recent];
 }
 
 /** How far back a food diary counts as "in use" for the first steps. */
@@ -69,7 +83,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     r.plan.listRange(week[0]!, week[6]!),
     r.plan.executed(week[0]!, week[6]!),
     r.plan.listRange(lastStart, addDays(lastStart, 6)),
-    r.plan.executed(addDays(week[0]!, -26 * 7), addDays(lastStart, 6)),
+    r.plan.executed(addDays(week[0]!, -HISTORY_WEEKS * 7), addDays(lastStart, 6)),
     r.plan.listRange(today, addDays(today, 27)),
     createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today).catch(() => null),
   ]);
@@ -84,7 +98,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     executed,
     lastWeek: { days: lastDays, executed: lastExecuted },
     weekBeforeKm,
-    activeDates: [...history, ...executed].map((e) => e.date),
+    activeDates: await streakDates([...history, ...executed].map((e) => e.date), addDays(week[0]!, -HISTORY_WEEKS * 7), today),
     loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
     hasUpcomingPlan: upcoming.length > 0,
     upcomingDays: upcoming,

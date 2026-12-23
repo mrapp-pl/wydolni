@@ -3,15 +3,17 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parsePlanPaces } from "@wydolni/core/plan-paces";
-import type { PlanDayInput } from "@wydolni/data/plan";
+import type { PlanDayInput, PlanDayRow } from "@wydolni/data/plan";
 import type { RaceInput, RaceRow } from "@wydolni/data/races";
 import type { Athlete } from "./data";
 
-const db = vi.hoisted(() => ({ days: [] as PlanDayInput[], races: [] as RaceInput[], failOnce: false }));
+const db = vi.hoisted(() => ({ days: [] as PlanDayInput[], races: [] as RaceInput[], failOnce: false, planned: [] as PlanDayRow[], range: [] as string[] }));
 vi.mock("./data", () => ({
   repos: () => ({
     plan: {
-      replacePlanned: async (_from: string, _to: string, days: PlanDayInput[]) => {
+      listRange: async () => db.planned,
+      replacePlanned: async (from: string, to: string, days: PlanDayInput[]) => {
+        db.range = [from, to];
         if (db.failOnce) {
           db.failOnce = false;
           throw new Error("offline");
@@ -113,6 +115,20 @@ describe("GeneratorPanel — plan by level (5 km to half marathon)", () => {
     expect(race).toMatchObject({ day: "2027-03-07", raceId: "h1", intensity: null });
     const runs = db.days.filter((d) => !d.raceId);
     expect(runs.every((d) => parsePlanPaces(d.intensity) !== null)).toBe(true);
+  });
+
+  it("a race moved to an earlier date: the days up to its old date are replaced too, and the note says so", async () => {
+    db.planned = [{ day: "2027-03-21", race_id: "h1", status: "planned" } as PlanDayRow];
+    await open([half]);
+    db.planned = [];
+    await type("Kilometry tygodniowo teraz", "50");
+    expect(host.textContent).toContain("21 marca");
+    await click("Zapisz plan");
+    expect(db.range).toEqual(["2026-11-30", "2027-03-21"]);
+    await open([half]);
+    await type("Kilometry tygodniowo teraz", "50");
+    await click("Zapisz plan");
+    expect(db.range).toEqual(["2026-11-30", "2027-03-07"]);
   });
 
   it("a different target gives a different plan", async () => {

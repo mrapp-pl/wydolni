@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Level } from "@wydolni/core/catalog";
 import { blockLink, parseBlockHash } from "@wydolni/core/block-link";
 import { blockPeakKm, generateBlock, MIN_BASE_KM, type GeneratedBlock } from "@wydolni/core/generator";
@@ -8,9 +8,9 @@ import { generateLevelPlan, levelKind, missingRaces, type LevelPlan, type Runnin
 import { raceTimeFor } from "@wydolni/core/plan-levels";
 import { formatPlanPaces } from "@wydolni/core/plan-paces";
 import { dayHrLimit, formatKm, formatWorkKm } from "@wydolni/core/plan-week";
-import { isIsoDate } from "@wydolni/core/calendar";
+import { addDays, isIsoDate } from "@wydolni/core/calendar";
 import { formatDuration, formatPace } from "@wydolni/core/time";
-import type { PlanDayInput } from "@wydolni/data/plan";
+import { plannedRaceDay, type PlanDayInput, type PlanDayRow } from "@wydolni/data/plan";
 import { raceKm, type RaceRow } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -102,6 +102,17 @@ export function GeneratorPanel({
   // race added by a save that failed later, so a second try does not add it again
   const addedRace = useRef<{ key: string; id: string } | null>(null);
 
+  // Plan days to come: a race moved to an earlier date leaves its old day, and the days before it, after the new plan.
+  const [planned, setPlanned] = useState<PlanDayRow[]>([]);
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    repos().plan.listRange(today, addDays(today, 2 * 366)).then((rows) => alive && setPlanned(rows), () => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [open, today]);
+
   const race = raceId === NEW_RACE ? null : (targets.find((r) => r.id === raceId) ?? defaultRace ?? null);
   const isNew = race === null;
   const newDateOk = isIsoDate(newDate) && newDate > today;
@@ -159,6 +170,8 @@ export function GeneratorPanel({
         })
       : null;
   const shown = plan ?? block;
+  const oldRaceDay = race ? plannedRaceDay(planned, race.id) : null;
+  const replaceTo = shown && oldRaceDay !== null && oldRaceDay > shown.end ? oldRaceDay : (shown?.end ?? "");
   // races in this time that the plan has no day for, each with the reason
   const missing = shown ? missingRaces(shown, others) : [];
   const otherInBlock = shown ? others.some((r) => r.date >= shown.start && r.date <= shown.end && !missing.some((m) => m.race === r)) : false;
@@ -179,7 +192,7 @@ export function GeneratorPanel({
         id = addedRace.current.id;
       }
       const rows = plan ? levelPlanToDays(plan, athlete, id) : blockToDays(block!, athlete, id);
-      setSaved(await repos().plan.replacePlanned(shown.start, shown.end, rows));
+      setSaved(await repos().plan.replacePlanned(shown.start, replaceTo, rows));
     } catch {
       setSaveError(true);
       return;
@@ -342,7 +355,7 @@ export function GeneratorPanel({
           <p className="text-sm text-muted">
             {t("plan.generator.replaceNote", {
               from: dayMonth(shown.start),
-              to: dayMonth(shown.end),
+              to: dayMonth(replaceTo),
             })}
           </p>
           {saveError ? <Notice tone="bad">{t("plan.generator.saveError")}</Notice> : null}

@@ -230,6 +230,15 @@ export interface ExecutedRun {
 
 export const RUN_SPORTS: ReadonlySet<ActivityRow["sport"]> = new Set(["run", "trail_run", "treadmill"]);
 
+/**
+ * The day on which the athlete's own plan has this race, when it is still to come; null = the plan has no such day.
+ * It differs from the date of the race after the race was moved, until the plan is built again.
+ */
+export function plannedRaceDay(rows: readonly PlanDayRow[], raceId: string): string | null {
+  const days = rows.filter((d) => d.race_id === raceId && d.status === "planned" && !isFromCoach(d)).map((d) => d.day);
+  return days.sort().at(-1) ?? null;
+}
+
 export function createPlanRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const days = localCollection<PlanDayRow>(store, "plan_days", options);
   // Tylko odczyt: kolekcję zapisuje moduł dziennika (ten sam magazyn i prefiks).
