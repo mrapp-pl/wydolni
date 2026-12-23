@@ -1,22 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { ActivityParseError, type ActivityParseErrorCode, type ParsedActivity } from "@wydolni/core/activity-model";
 import { MAX_ACTIVITY_FILE_MB } from "@wydolni/core/activity-import";
 import { ZipError } from "@wydolni/core/activity-zip";
-import type { ActivitiesRepo } from "@wydolni/data/activities";
+import type { ActivitiesRepo, ActivityRow } from "@wydolni/data/activities";
 import { loadShoesForJournal, suggestShoeId, type Shoe } from "@wydolni/data/shoes";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { getStore } from "@/lib/data";
-import { formatKm } from "@wydolni/core/plan-week";
-import { suggestPlannedSession } from "@wydolni/core/plan-match";
-import { planDayHeadline, planDayKm } from "@wydolni/data/plan";
-import { repos } from "@/components/plan/data";
-import { toAdaptDay } from "@/components/plan/adapt";
+import type { PlanDayRow } from "@wydolni/data/plan";
+import { createPlanLinks, type PlanLinks } from "@wydolni/data/plan-link";
+import { dayLabel } from "@/components/plan/format";
+import { rememberMatchDismissed, sessionName } from "./plan-session";
 import { ShoeSelect } from "./controls";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { DropZone } from "@/components/ui/DropZone";
@@ -24,48 +23,14 @@ import { retryAfterSeconds } from "@wydolni/core/rate-limit";
 import { RateLimitedError, pickedFromFile, runBatchImport, unwrapGzip, zipErrorCode, type BatchProgress, type ImportFailure, type ImportInput } from "./batch-import";
 import { activityTitle, shortDate } from "./format";
 
-/** A pending planned session proposed for a just-imported run; `state` follows the user's answer. */
+/** The planned session of a just-imported run: linked at once on its own day, a question for a neighbouring day. */
 interface PlanMatch {
-  rowId: string;
-  what: string;
+  row: PlanDayRow;
   state: "ask" | "confirmed" | "failed" | "dismissed";
 }
 
-const matchDismissKey = (activityId: string) => `wydolni:plan-match-dismissed:${activityId}`;
-
-function matchDismissed(activityId: string): boolean {
-  try {
-    return window.localStorage.getItem(matchDismissKey(activityId)) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function rememberMatchDismissed(activityId: string) {
-  try {
-    window.localStorage.setItem(matchDismissKey(activityId), "1");
-  } catch {
-    // no storage (private mode): the question stays hidden until the next visit
-  }
-}
-
-/** The planned session on the run's local day that fits it, unless the user already said no for this activity. */
-async function findPlanMatch(activity: { id: string; local_date: string; distance_m: number | null; sport: string }): Promise<PlanMatch | null> {
-  if (activity.sport !== "run" || matchDismissed(activity.id)) return null;
-  try {
-    const rows = await repos().plan.listRange(activity.local_date, activity.local_date);
-    const hit = suggestPlannedSession({ date: activity.local_date, distanceKm: (activity.distance_m ?? 0) / 1000 }, rows.map(toAdaptDay));
-    const row = hit ? rows.find((r) => r.id === hit.id) : undefined;
-    if (!row) return null;
-    const head = planDayHeadline(row);
-    return { rowId: row.id, what: row.title?.trim() || head.catalog?.name || `${formatKm(planDayKm(row))} km`, state: "ask" };
-  } catch {
-    return null;
-  }
-}
-
 type Result =
-  | { kind: "added"; id: string; title: string; rpe: number | null; shoeId: string | null; match: PlanMatch | null }
+  | { kind: "added"; activity: ActivityRow; id: string; title: string; rpe: number | null; shoeId: string | null; match: PlanMatch | null }
   | { kind: "duplicate"; id: string; date: string }
   | { kind: "error"; message: string };
 
@@ -117,6 +82,8 @@ interface Batch {
   added: string[];
   duplicates: number;
   rated: number;
+  /** runs linked to a planned session of their day */
+  linked: number;
   unreadable: ImportFailure[];
   stopped: boolean;
   undone: number | null;
@@ -127,7 +94,7 @@ interface Batch {
  * FIT serwer. Nowy trening dostaje od razu parę ostatnio używaną w tym sporcie (zmiana w wyniku importu albo
  * w szczegółach treningu).
  */
-async function importFiles(repo: ActivitiesRepo, files: ImportInput[], shoes: Shoe[] | null, merge: boolean): Promise<Result> {
+async function importFiles(repo: ActivitiesRepo, links: PlanLinks, files: ImportInput[], shoes: Shoe[] | null, merge: boolean): Promise<Result> {
   try {
     const [{ prepareImport }, { mergeActivities }] = await Promise.all([
       import("@wydolni/core/activity-model"),
@@ -140,13 +107,17 @@ async function importFiles(repo: ActivitiesRepo, files: ImportInput[], shoes: Sh
     const added = result.activity;
     const shoeId = shoes ? suggestShoeId(shoes, await repo.list(), { sport: added.sport }, added.id) : null;
     if (shoeId) await repo.update(added.id, { shoe_id: shoeId });
-    return { kind: "added", id: added.id, title: activityTitle(added), rpe: added.rpe ?? null, shoeId, match: await findPlanMatch(added) };
+    // The workout is saved; a plan that could not be read or written must not look like a failed import.
+    const hit = await links.afterSave(added).catch(() => null);
+    const match: PlanMatch | null = hit ? { row: hit.row, state: hit.linked ? "confirmed" : "ask" } : null;
+    return { kind: "added", activity: added, id: added.id, title: activityTitle(added), rpe: added.rpe ?? null, shoeId, match };
   } catch (error) {
     return { kind: "error", message: t(`journal.import.errors.${errorCode(error)}` as MessageKey) };
   }
 }
 
 export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImported: () => void }) {
+  const links = useMemo(() => createPlanLinks(getStore()), []);
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [dragging, setDragging] = useState(false);
@@ -184,8 +155,8 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
       setShoes(pairs);
       const hasZip = list.some((f) => isZipName(f.name));
       const tooBig = list.some((f) => f.size > MAX_ACTIVITY_FILE_MB * 1024 * 1024);
-      if (list.length === 1 && !hasZip && !tooBig) out.push(await importFiles(repo, await readInputs(list), pairs, false));
-      else if (merge && list.length === 2 && !hasZip && !tooBig) out.push(await importFiles(repo, await readInputs(list), pairs, true));
+      if (list.length === 1 && !hasZip && !tooBig) out.push(await importFiles(repo, links, await readInputs(list), pairs, false));
+      else if (merge && list.length === 2 && !hasZip && !tooBig) out.push(await importFiles(repo, links, await readInputs(list), pairs, true));
       else {
         stopRequested.current = false;
         setStopping(false);
@@ -196,7 +167,8 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
           onProgress: setProgress,
           shouldStop: () => stopRequested.current,
         });
-        setBatch({ ...done, undone: null });
+        const linked = done.added.length > 0 ? await links.afterBatch(done.added).catch(() => 0) : 0;
+        setBatch({ ...done, linked, undone: null });
         changed = done.added.length > 0;
       }
     } catch {
@@ -214,7 +186,9 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     if (!batch || batch.undone !== null || busy) return;
     setBusy(true);
     try {
+      const rows = batch.linked > 0 ? (await repo.list()).filter((r) => r.plan_day_id && batch.added.includes(r.id)) : [];
       for (const id of batch.added) await repo.remove(id);
+      for (const row of rows) await links.release(row).catch(() => undefined);
       setBatch({ ...batch, undone: batch.added.length });
       onImported();
     } catch {
@@ -236,24 +210,23 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
     onImported();
   }
 
-  async function answerMatch(index: number, id: string, confirm: boolean) {
+  /** Yes = link and tick the session; no = remember it (and undo the link that was made on import). */
+  async function answerMatch(index: number, confirm: boolean) {
     const current = results[index];
     if (!current || current.kind !== "added" || !current.match) return;
-    const { rowId } = current.match;
-    const set = (state: PlanMatch["state"]) =>
-      setResults((rs) => rs.map((r, i) => (i === index && r.kind === "added" && r.match ? { ...r, match: { ...r.match, state } } : r)));
-    if (!confirm) {
-      rememberMatchDismissed(id);
-      set("dismissed");
-      return;
-    }
+    const { row, state } = current.match;
+    const set = (next: PlanMatch["state"], activity = current.activity) =>
+      setResults((rs) => rs.map((r, i) => (i === index && r.kind === "added" && r.match ? { ...r, activity, match: { row, state: next } } : r)));
+    if (!confirm) rememberMatchDismissed(current.id);
+    if (!confirm && state !== "confirmed") return set("dismissed");
     try {
-      await repos().plan.setStatus(rowId, "done");
-      await repo.update(id, { plan_day_id: rowId });
-      set("confirmed");
+      const saved = confirm ? await links.change(current.activity, row) : await links.change({ ...current.activity, plan_day_id: row.id }, null, row.status === "done");
+      setFailed(false);
+      set(confirm ? "confirmed" : "dismissed", saved);
       onImported();
     } catch {
-      set("failed");
+      if (confirm) set("failed");
+      else setFailed(true);
     }
   }
 
@@ -325,7 +298,8 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
                   unreadable: String(batch.unreadable.length),
                 })}
             {batch.rated > 0 && batch.undone === null ? `. ${tp("journal.import.batch.rated", batch.rated)}` : null}
-            {batch.stopped && batch.undone === null ? `${batch.rated > 0 ? "" : "."} ${t("journal.import.batch.stopped")}` : null}
+            {batch.linked > 0 && batch.undone === null ? `${batch.rated > 0 ? "" : "."} ${t("journal.import.match.batch", { count: batch.linked })}` : null}
+            {batch.stopped && batch.undone === null ? `${batch.rated > 0 || batch.linked > 0 ? "" : "."} ${t("journal.import.batch.stopped")}` : null}
           </p>
         ) : null}
         {results.map((r, i) =>
@@ -344,14 +318,19 @@ export function ImportCard({ repo, onImported }: { repo: ActivitiesRepo; onImpor
               {r.kind === "added" && r.match && r.match.state !== "dismissed" ? (
                 <div className="mt-1 flex basis-full flex-wrap items-center gap-2">
                   {r.match.state === "confirmed" ? (
-                    <span>{t("journal.import.match.confirmed")}</span>
+                    <>
+                      <span>{t("journal.import.match.confirmed", { what: sessionName(r.match.row) })}</span>
+                      <Button size="sm" variant="ghost" onClick={() => void answerMatch(i, false)}>
+                        {t("journal.import.match.undo")}
+                      </Button>
+                    </>
                   ) : (
                     <>
-                      <span>{t("journal.import.match.question", { what: r.match.what })}</span>
-                      <Button size="sm" variant="secondary" onClick={() => void answerMatch(i, r.id, true)}>
+                      <span>{t("journal.import.match.question", { what: sessionName(r.match.row), day: dayLabel(r.match.row.day) })}</span>
+                      <Button size="sm" variant="secondary" onClick={() => void answerMatch(i, true)}>
                         {t("journal.import.match.confirm")}
                       </Button>
-                      <Button size="sm" variant="ghost" onClick={() => void answerMatch(i, r.id, false)}>
+                      <Button size="sm" variant="ghost" onClick={() => void answerMatch(i, false)}>
                         {t("journal.import.match.dismiss")}
                       </Button>
                       {r.match.state === "failed" ? (
