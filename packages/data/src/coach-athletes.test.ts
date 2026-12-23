@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createActivitiesRepo } from "./activities";
 import { athleteStore, COACH_NOTE_MAX_LENGTH, hasActiveAthletes, hasActivityCoach, listCoachAthletes, setCoachNote } from "./coach-athletes";
+import { localCollection, type BaseRow } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { createPlanRepo } from "./plan";
 import { createProfileRepo } from "./profile";
@@ -154,6 +155,9 @@ describe("athleteStore", () => {
     await expect(repo.remove("p1")).rejects.toThrow(/read-only/);
     await expect(createActivitiesRepo(store).remove("a1")).rejects.toThrow(/read-only/);
     await expect(createWellnessRepo(store).days.insertMany([])).rejects.toThrow(/read-only/);
+    const profiles = localCollection<BaseRow>(store, "profiles");
+    await expect(profiles.insertMany([])).rejects.toThrow(/read-only/);
+    await expect(profiles.removeIn("id", [LOCAL_USER_ID])).rejects.toThrow(/read-only/);
     expect(calls.filter((c) => c.op !== "select")).toEqual([]);
     expect((await activeBackend(store))?.consents).toBeUndefined();
   });
