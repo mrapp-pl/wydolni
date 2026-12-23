@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calendarTrainingFacts } from "./calendar-training";
+import { calendarTrainingFacts, trainedDates } from "./calendar-training";
 import { createActivitiesRepo } from "./activities";
 import { activeGoalEnergy, goalChangeOn, type GoalWeek, loadGoalWeek } from "./goal-energy";
 import { createGoalsRepo } from "./goals";
@@ -47,6 +47,18 @@ describe("strengthCalendarDays (#2024)", () => {
     await repo.setExerciseStatus(hip.id, "done");
     const [day] = await strengthCalendarDays(store, "2026-12-01", "2026-12-31");
     expect(day?.done).toBe(true);
+  });
+
+  it("trainedDates: a finished strength session and any journal entry, the same days the food calendar marks", async () => {
+    const { store, repo, hip } = await seeded();
+    const { addManual } = createActivitiesRepo(store);
+    await addManual({ started_at: "2026-12-12T08:00:00.000Z", local_date: "2026-12-12", sport: "ride", distance_m: 20000, duration_s: 3600 });
+    await addManual({ started_at: "2026-12-22T08:00:00.000Z", local_date: "2026-12-22", sport: "run", distance_m: 5000, duration_s: 1800 });
+    expect(await trainedDates(store, "2026-12-07", "2026-12-13")).toEqual(["2026-12-12"]);
+    await repo.logSet(hip.id, { set_no: 1 });
+    await repo.logSet(hip.id, { set_no: 2 });
+    await repo.setExerciseStatus(hip.id, "done");
+    expect(await trainedDates(store, "2026-12-07", "2026-12-13")).toEqual(["2026-12-10", "2026-12-12"]);
   });
 
   it("skips archived programs", async () => {

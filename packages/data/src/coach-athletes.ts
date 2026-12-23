@@ -91,6 +91,12 @@ export const COACH_READABLE_TABLES = [
 type ReadableTable = (typeof COACH_READABLE_TABLES)[number];
 const isReadable = (name: string): name is ReadableTable => (COACH_READABLE_TABLES as readonly string[]).includes(name);
 
+/** Tables read with a fixed list: only the fields the athlete's card shows (plus the keys the repositories need). */
+const READ_COLUMNS: Partial<Record<ReadableTable, string>> = {
+  races: "id, user_id, name, race_date, distance_m, priority, status, goal_time_s, created_at, updated_at",
+  race_results: "id, user_id, race_id, official_time_s, created_at, updated_at",
+};
+
 const readOnlyError = (table: string) => Promise.reject(new Error(`${table}: read-only for the coach`));
 
 function readOnly<T extends BaseRow>(table: string, inner: Collection<T>): Collection<T> {
@@ -164,7 +170,7 @@ export function athleteStore(client: WydolniClient, athleteId: string, options: 
         collection =
           name === "profiles"
             ? linkedProfile<BaseRow>(client, athleteId)
-            : readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000 }));
+            : readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000, columns: READ_COLUMNS[name] }));
         collections.set(name, collection);
       }
       return collection as unknown as Collection<T>;

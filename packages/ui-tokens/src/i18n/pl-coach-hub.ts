@@ -41,6 +41,7 @@ export const plCoachHub = {
     activities: "Treningi",
     analysis: "Analizy",
     plan: "Plan",
+    races: "Starty",
     zones: "Strefy",
     health: "Zdrowie",
     nutrition: "Dieta",
@@ -161,6 +162,15 @@ export const plCoachHub = {
     executed: "Wykonano {km} km",
     openRun: "Zobacz trening i odpowiedz",
     openRunLabel: "Zobacz trening i odpowiedz: {what}",
+  },
+  races: {
+    title: "Starty",
+    note: "Kalendarz startów sportowca. Starty dodaje i zmienia sportowiec.",
+    upcoming: "Najbliższe starty",
+    past: "Wcześniejsze starty",
+    empty: "Sportowiec nie ma jeszcze zapisanych startów.",
+    goal: "Cel: {time}",
+    result: "Wynik: {time}",
   },
   health: {
     title: "Zdrowie",

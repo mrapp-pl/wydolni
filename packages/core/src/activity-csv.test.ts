@@ -40,6 +40,14 @@ describe("activitiesToCsv", () => {
     expect(line).toContain(";0,00;0:00;;150;");
   });
 
+  it("min/km only for sports measured that way: empty for a ride and a swim, time and distance stay", () => {
+    const cells = (a: Partial<CsvActivity>) => activitiesToCsv([{ ...base, ...a }]).split("\r\n")[1]!.split(";");
+    const pace = CSV_HEADER.indexOf("tempo (min/km)");
+    expect(cells({ sport: "ride", distance_m: 30000, duration_s: 3600 }).slice(pace - 2, pace + 1)).toEqual(["30,00", "1:00:00", ""]);
+    expect(cells({ sport: "swim", distance_m: 1000, duration_s: 1200 })[pace]).toBe("");
+    for (const sport of ["run", "trail_run", "treadmill", "walk"]) expect(cells({ sport })[pace]).toBe("5:00");
+  });
+
   it("kolumna m/km (#2229): po przewyższeniu, pusta poniżej 1 km i bez danych", () => {
     expect(CSV_HEADER.indexOf("przewyższenie (m/km)")).toBe(CSV_HEADER.indexOf("przewyższenie (m)") + 1);
     const cell = (a: Partial<CsvActivity>) => activitiesToCsv([{ ...base, ...a }]).split("\r\n")[1]!.split(";")[CSV_HEADER.indexOf("przewyższenie (m/km)")];

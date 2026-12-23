@@ -14,6 +14,7 @@ import { formatDuration } from "@wydolni/core/time";
 import { FOOD_HABIT_DAYS } from "@wydolni/core/today-focus";
 import { isRecapWindow, SHIELD_EVERY_WEEKS, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, raceTargetS, userTypeFrom } from "@wydolni/data/goals";
+import { trainedDates } from "@wydolni/data/calendar-training";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
 import { catalogCodeFromId, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
 import { isLongDay } from "@wydolni/core/plan-adapt";
@@ -41,7 +42,9 @@ export interface DashboardData {
   /** plan days from today for 4 weeks (the evening "Jutro" line, #2196) */
   upcomingDays: PlanDayRow[];
   /** km i czas z aktywności dzień po dniu */
-  executed: { date: string; distanceKm: number; durationS: number; count: number }[];
+  executed: { date: string; distanceKm: number; durationS: number; count: number; planDayIds: string[] }[];
+  /** dates of this week with any finished training, also without running (as in the food calendar) */
+  trainedDates: string[];
   /** poprzedni tydzień: plan i wykonanie (do karty „Ostatni tydzień”) */
   lastWeek: { days: PlanDayRow[]; executed: { date: string; distanceKm: number; durationS: number }[] };
   /** km z tygodnia przed poprzednim (porównanie) */
@@ -78,7 +81,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
   const r = repos();
   const week = weekDates(today);
   const lastStart = addDays(week[0]!, -7);
-  const [goals, athlete, days, executed, lastDays, history, upcoming, meals] = await Promise.all([
+  const [goals, athlete, days, executed, lastDays, history, upcoming, meals, trained] = await Promise.all([
     loadGoals(today),
     loadAthlete(today),
     r.plan.listRange(week[0]!, week[6]!),
@@ -87,6 +90,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     r.plan.executed(addDays(week[0]!, -HISTORY_WEEKS * 7), addDays(lastStart, 6)),
     r.plan.listRange(today, addDays(today, 27)),
     createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today).catch(() => null),
+    trainedDates(getStore(), week[0]!, week[6]!),
   ]);
   const lastExecuted = history.filter((e) => e.date >= lastStart);
   const weekBeforeKm = history.filter((e) => e.date >= addDays(lastStart, -7) && e.date < lastStart).reduce((s, e) => s + e.distanceKm, 0);
@@ -97,6 +101,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     week,
     days,
     executed,
+    trainedDates: trained,
     lastWeek: { days: lastDays, executed: lastExecuted },
     weekBeforeKm,
     activeDates: await streakDates([...history, ...executed].map((e) => e.date), addDays(week[0]!, -HISTORY_WEEKS * 7), today),
