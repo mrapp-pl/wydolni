@@ -26,13 +26,21 @@ export function todaySession(rows: readonly SessionRow[], weekHasPlan: boolean):
   return rows.length > 0 || weekHasPlan ? "rest" : "none";
 }
 
+/**
+ * Is there a run in today's journal that no plan row accounts for yet? Runs already behind done or changed rows do not
+ * count: after the morning run of a two-run day the afternoon session is still ahead, not waiting to be confirmed.
+ */
+export function hasOpenRunLog(rows: readonly SessionRow[], loggedRuns: number): boolean {
+  return loggedRuns > rows.filter((r) => r.status === "done" || r.status === "changed").length;
+}
+
 export type AdviceContext = TodaySession | "long" | "changing";
 
 export interface TodayAdviceInput {
   /** today's readiness; null = no entry today or no health consent */
   readiness: Pick<Readiness, "verdict" | "confidence"> | null;
   session: TodaySession;
-  /** a run is already in today's journal, so the day is behind the user even if the plan row is not marked yet */
+  /** a run in today's journal not tied to a done row (`hasOpenRunLog`): the session is behind the user, only not marked yet */
   runLogged?: boolean;
   /** today's open session is a long run */
   longRun?: boolean;
@@ -100,7 +108,7 @@ export interface TodayActionsInput {
   hour: number | null;
   running: boolean;
   session: TodaySession;
-  /** a run is already in today's journal */
+  /** a run in today's journal not tied to a done row (`hasOpenRunLog`) */
   runLogged: boolean;
   verdict: Readiness["verdict"] | null;
   /** a plan with days ahead, so "I don't feel 100%" has something to change */

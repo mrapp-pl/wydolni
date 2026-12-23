@@ -41,7 +41,7 @@ export interface DashboardData {
   /** plan days from today for 4 weeks (the evening "Jutro" line, #2196) */
   upcomingDays: PlanDayRow[];
   /** km i czas z aktywności dzień po dniu */
-  executed: { date: string; distanceKm: number; durationS: number }[];
+  executed: { date: string; distanceKm: number; durationS: number; count: number }[];
   /** poprzedni tydzień: plan i wykonanie (do karty „Ostatni tydzień”) */
   lastWeek: { days: PlanDayRow[]; executed: { date: string; distanceKm: number; durationS: number }[] };
   /** km z tygodnia przed poprzednim (porównanie) */

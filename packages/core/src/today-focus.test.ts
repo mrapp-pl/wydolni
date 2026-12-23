@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { longRunDayHint } from "./long-run-day-hint";
-import { todayActions, todayAdvice, todaySession, weighInDue, type TodayActionsInput, type TodaySession } from "./today-focus";
+import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue, type TodayActionsInput, type TodaySession } from "./today-focus";
 
 const ok = (verdict: "easy" | "normal" | "rest") => ({ verdict, confidence: "ok" as const });
 const SESSIONS: TodaySession[] = ["planned", "race", "done", "rest", "none"];
@@ -149,6 +149,36 @@ describe("todayActions: one primary action", () => {
             expect(a.more).not.toContain("weight");
             expect(new Set(a.more).size).toBe(a.more.length);
           }
+  });
+});
+
+describe("two runs a day", () => {
+  const row = (status: "planned" | "done" | "changed" | "skipped") => ({ status, race: false });
+  const decide = (rows: ReturnType<typeof row>[], logged: number, verdict: "rest" | "normal") => {
+    const session = todaySession(rows, true);
+    const runLogged = hasOpenRunLog(rows, logged);
+    return {
+      primary: todayActions({ hour: 13, running: true, session, runLogged, verdict, hasPlan: true, strength: "none", food: null, weighInDue: false }).primary,
+      context: todayAdvice({ readiness: ok(verdict), session, runLogged }).sentence?.context,
+    };
+  };
+
+  it("the morning run belongs to its done row; the afternoon session is still ahead", () => {
+    expect(hasOpenRunLog([row("done"), row("planned")], 1)).toBe(false);
+    expect(hasOpenRunLog([row("changed"), row("planned")], 1)).toBe(false);
+    expect(decide([row("done"), row("planned")], 1, "rest")).toEqual({ primary: "adjust", context: "planned" });
+    expect(decide([row("done"), row("planned")], 1, "normal")).toEqual({ primary: "confirm", context: "planned" });
+  });
+
+  it("the second run in the journal waits to be confirmed", () => {
+    expect(hasOpenRunLog([row("done"), row("planned")], 2)).toBe(true);
+    expect(decide([row("done"), row("planned")], 2, "rest")).toEqual({ primary: "confirm", context: "done" });
+  });
+
+  it("a run on a free or skipped day counts, no run never does", () => {
+    expect(hasOpenRunLog([], 1)).toBe(true);
+    expect(hasOpenRunLog([row("skipped")], 1)).toBe(true);
+    expect(hasOpenRunLog([row("planned")], 0)).toBe(false);
   });
 });
 

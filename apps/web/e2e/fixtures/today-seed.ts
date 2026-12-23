@@ -11,10 +11,10 @@ import { createProfileRepo, type UserType } from "@wydolni/data/profile";
 import { createStrengthRepo } from "@wydolni/data/strength";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 
-// Six invented people opening Today at 6 a.m. or 9 p.m. (#2316, #2315). Local mode, sample values only: the entries
+// Invented people opening Today at 6 a.m. or 9 p.m. (#2316, #2315). Local mode, sample values only: the entries
 // are built with the real data-layer repos on an in-memory store and copied into the test browser's localStorage.
 
-export const TODAY_PEOPLE = ["new", "coached", "tired", "no-plan", "food", "strength"] as const;
+export const TODAY_PEOPLE = ["new", "coached", "tired", "no-plan", "food", "strength", "two-runs", "run-strength"] as const;
 export type TodayPerson = (typeof TODAY_PEOPLE)[number];
 export type Moment = "morning" | "evening";
 
@@ -29,6 +29,8 @@ const SAMPLE_WEEK: Record<number, PlanDayInput | undefined> = {
   4: { day: "", unit: "D1", title: "Wybieganie", distanceKm: 16, durationS: 100 * 60, phase: "B" },
   6: { day: "", unit: "E1", title: "Bieg spokojny", distanceKm: 8, durationS: 48 * 60, phase: "B" },
 };
+/** Today of the "two-runs" person: the morning run is done and logged, the second one is still planned. */
+const SECOND_RUN: PlanDayInput = { day: TODAY, unit: "E4", title: "Trucht regeneracyjny", distanceKm: 5, durationS: 30 * 60, phase: "B" };
 const slotOf = (offset: number) => ((offset % 7) + 7) % 7;
 
 export async function buildTodaySeed(person: TodayPerson, moment: Moment): Promise<Record<string, string>> {
@@ -36,13 +38,16 @@ export async function buildTodaySeed(person: TodayPerson, moment: Moment): Promi
   const store = memoryStore();
   const now = () => new Date(CLOCK[moment]);
   const evening = moment === "evening";
-  const runsHere = person === "coached" || person === "tired" || person === "no-plan";
-  const planned = person === "coached" || person === "tired";
+  const twoRuns = person === "two-runs";
+  const freeDay = person === "run-strength";
+  const lowSignals = person === "tired" || twoRuns;
+  const planned = person === "coached" || person === "tired" || twoRuns || freeDay;
+  const runsHere = planned || person === "no-plan";
   const body = person !== "strength";
   const food = person === "coached" || person === "tired" || person === "food";
 
   const type: UserType = person === "food" ? "lifestyle" : person === "no-plan" ? "runner" : "both";
-  const modules: AppModule[] = person === "food" ? ["nutrition"] : person === "strength" ? ["strength"] : person === "no-plan" ? ["running"] : ["running", "nutrition"];
+  const modules: AppModule[] = person === "food" ? ["nutrition"] : person === "strength" ? ["strength"] : person === "no-plan" ? ["running"] : freeDay ? ["running", "strength"] : ["running", "nutrition"];
   const profile = createProfileRepo(store, { now });
   await profile.save({ displayName: "Ola", birthYear: 1990, level: "B", heightCm: 168, ageConfirmed: true, userType: type, startGoal: null, modules });
   await createModulesRepo(store).save(modules);
@@ -57,20 +62,22 @@ export async function buildTodaySeed(person: TodayPerson, moment: Moment): Promi
     const rows: PlanDayInput[] = [];
     for (let offset = -14; offset <= 13; offset++) {
       const unit = SAMPLE_WEEK[slotOf(offset)];
-      if (unit) rows.push({ ...unit, day: addDays(TODAY, offset) });
+      if (unit && !(freeDay && offset === 0)) rows.push({ ...unit, day: addDays(TODAY, offset) });
+      if (twoRuns && offset === 0) rows.push(SECOND_RUN);
     }
     await plan.replacePlanned(addDays(TODAY, -14), addDays(TODAY, 13), rows);
     for (const row of await plan.listRange(addDays(TODAY, -14), TODAY)) {
-      if (row.day < TODAY || evening) await plan.setStatus(row.id, "done");
-      if (row.day === TODAY) await plan.update(row.id, { coach_note: "Trzy odcinki po 2 km, przerwa 2 min truchtu. Zacznij spokojniej niż ostatnio." });
+      const second = twoRuns && row.day === TODAY && row.title === SECOND_RUN.title;
+      if (row.day < TODAY || (evening && !second) || (twoRuns && !second)) await plan.setStatus(row.id, "done");
+      if (row.day === TODAY && !second) await plan.update(row.id, { coach_note: "Trzy odcinki po 2 km, przerwa 2 min truchtu. Zacznij spokojniej niż ostatnio." });
     }
   }
 
   if (runsHere) {
     const activities = createActivitiesRepo(store, { now });
-    for (let offset = -28; offset <= (evening ? 0 : -1); offset++) {
+    for (let offset = -28; offset <= (evening || twoRuns ? 0 : -1); offset++) {
       const unit = SAMPLE_WEEK[slotOf(offset)];
-      if (!unit) continue;
+      if (!unit || (freeDay && offset === 0)) continue;
       const day = addDays(TODAY, offset);
       const km = unit.distanceKm ?? 8;
       await activities.addManual({ started_at: `${day}T06:30:00.000Z`, local_date: day, sport: "run", title: unit.title ?? "Bieg", duration_s: Math.round(km * 330), distance_m: km * 1000, avg_hr: 145, rpe: 4 });
@@ -80,7 +87,7 @@ export async function buildTodaySeed(person: TodayPerson, moment: Moment): Promi
   if (body) {
     const wellness = createWellnessRepo(store, { now });
     for (let offset = -30; offset <= 0; offset++) {
-      const off = person === "tired" && offset > -4;
+      const off = lowSignals && offset > -4;
       await wellness.saveDay(addDays(TODAY, offset), {
         weight_kg: 66 + (slotOf(offset) % 3) * 0.1,
         sleep_minutes: off ? 310 : 440 + slotOf(offset) * 4,
@@ -102,14 +109,16 @@ export async function buildTodaySeed(person: TodayPerson, moment: Moment): Promi
     }
   }
 
-  if (person === "strength") {
+  if (person === "strength" || freeDay) {
     const strength = createStrengthRepo(store, { now });
     const program = await strength.createProgram({ title: "Siła zimą", weeks: 1 });
     const session = await strength.addSession(program.id, 1, "A");
     await strength.updateSession(session.id, { planned_on: TODAY });
     for (const [exercise, load] of [["Przysiad", "60 kg"], ["Hip thrust", "80 kg"], ["Podciąganie", ""]] as const) {
       const p = await strength.addPrescription(session.id, { exercise, sets: 3, reps_text: "6", load_text: load, rir: "2" });
-      if (evening) for (const set_no of [1, 2, 3]) await strength.logSet(p.id, { set_no, reps_done: 6, load_kg: 60, done: true });
+      if (!evening) continue;
+      for (const set_no of [1, 2, 3]) await strength.logSet(p.id, { set_no, reps_done: 6, load_kg: 60, done: true });
+      await strength.setExerciseStatus(p.id, "done");
     }
   }
 
