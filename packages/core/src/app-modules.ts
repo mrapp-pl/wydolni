@@ -35,6 +35,14 @@ export function isModuleOn(modules: readonly AppModule[] | null | undefined, mod
   return modules != null && modules.includes(module);
 }
 
+/**
+ * Is strength part of this person's app: their own module choice, or a plan a coach wrote for them? The one rule for
+ * menus, screens and day targets on the web and on the phone, so both count the same session in the same calories.
+ */
+export function isStrengthOn(modules: readonly AppModule[] | null | undefined, programFromCoach: boolean): boolean {
+  return programFromCoach || isModuleOn(modules, "strength");
+}
+
 /** Moduły, które realnie obowiązują: wybór użytkownika albo (bez wyboru) podpowiedź z trybu konta. */
 export function effectiveModules(chosen: readonly AppModule[] | null | undefined, type: ModuleUserType | null | undefined): AppModule[] {
   return chosen ? [...chosen] : defaultModules(type);

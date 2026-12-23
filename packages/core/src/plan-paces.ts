@@ -88,6 +88,12 @@ export function parsePlanPaces(text: string | null | undefined): PlanPaces | nul
   return Object.keys(paces).length > 0 ? paces : null;
 }
 
+/** The `intensity` text with its km of work but without paces; null when nothing is left. For a day a person rewrote. */
+export function dropPlanPaces(text: string | null | undefined): string | null {
+  const parts = (text ?? "").split(" · ").map((part) => part.replace(/ @\d{1,2}:\d{2}(–\d{1,2}:\d{2})?/, "").trim());
+  return parts.filter((part) => / /.test(part)).join(" · ") || null;
+}
+
 /**
  * What stays of a day's own paces when it becomes easy (eased, shortened): its easy pace, never the hard one.
  * null for days without paces of their own.
