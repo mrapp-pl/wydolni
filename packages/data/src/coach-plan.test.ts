@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { getUnit } from "@wydolni/core/catalog";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
 import { addCoachPlanDay, coachWorkoutOf, coachWorkoutPatch, removeCoachPlanDay, updateCoachPlanDay } from "./coach-plan";
-import { newPlanDay, planDayOwnText, workoutFields, type PlanDayRow, type WorkoutAthlete } from "./plan";
+import { catalogUnitId, newPlanDay, planDayOwnText, workoutFields, type PlanDayRow, type WorkoutAthlete } from "./plan";
 import type { WydolniClient } from "./supabase";
 
 const ATHLETE = "athlete-1";
@@ -81,6 +82,15 @@ describe("coachWorkoutPatch", () => {
     const patch = coachWorkoutPatch({ ...coachWorkoutOf(row), description: "4×1 km luźniej" }, row, [row], athlete, minutes)!;
     expect(patch).toEqual({ description: "4×1 km luźniej", intensity: "T10K 5 km" });
     expect(planDayOwnText({ ...row, ...patch })).toBe("4×1 km luźniej");
+  });
+
+  it("other km of an easy day of a level-based plan keep the plan's paces; a hard day gets the catalog's session", () => {
+    const km = (row: PlanDayRow, amount: string) => coachWorkoutPatch({ ...coachWorkoutOf(row), workout: { ...coachWorkoutOf(row).workout, amount } }, row, [row], athlete, minutes)!;
+    const easy = day({ title: "10 km spokojnie", description: "Spokojnie.", intensity: "E @5:40–6:10" });
+    const longer = { ...easy, ...km(easy, "12") };
+    expect(longer).toMatchObject({ planned_distance_m: 12_000, intensity: "E @5:40–6:10" });
+    const hard = day({ catalog_unit_id: catalogUnitId("P4"), title: "5×1 km", description: "5×1 km.", intensity: "T10K 5 km @4:30 · L @5:40–6:10" });
+    expect(parsePlanPaces({ ...hard, ...km(hard, "14") }.intensity)).toBeNull();
   });
 
   it("an unreadable amount = null", () => {
