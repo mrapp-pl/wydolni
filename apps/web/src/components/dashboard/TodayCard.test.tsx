@@ -1,9 +1,10 @@
+// @vitest-environment jsdom
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { catalogUnitId, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import type { Athlete } from "@/components/plan/data";
-import { SessionOptions, TodayCard } from "./TodayCard";
+import { FoodToday, SessionOptions, TodayCard } from "./TodayCard";
 
 const athlete = { profile: null, zonesRow: null, zones: { t10k: 3000, hr: null }, level: "intermediate" } as unknown as Athlete;
 
@@ -121,5 +122,28 @@ describe("Today card: evening line with tomorrow's session (#2196)", () => {
 
   it("no preview → no line", () => {
     expect(card(null)).not.toContain("Jutro");
+  });
+});
+
+describe("Today card: valid description lists", () => {
+  /** Tags of the direct children of every group (<div>) in the lists. */
+  const groups = (html: string) => {
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    return [...host.querySelectorAll("dl")].map((dl) => [...dl.children].map((g) => [...g.children].map((c) => c.tagName).join(" ")));
+  };
+
+  it("macros: only dt and dd in a group, the bar sits inside the value", () => {
+    const macro = (key: string) => ({ key, label: key, eaten: 50, target: 100, targetText: "100" });
+    const html = renderToStaticMarkup(
+      <FoodToday food={{ kcal: { eaten: 900, target: 2000, ratio: 0.45, remaining: 1100 }, macros: [macro("protein"), macro("carbs")], meals: [], water: { ml: 0, target: 2000 } }} onAddWater={() => {}} />,
+    );
+    expect(groups(html)).toEqual([["DT DD", "DT DD"]]);
+    expect(html).toContain('role="progressbar"');
+  });
+
+  it("a session without any number has no empty list", () => {
+    expect(groups(render([row({ title: "Joga", planned_distance_m: null })]))).toEqual([]);
+    expect(groups(render([row({})]))[0]).toContain("DT DD");
   });
 });

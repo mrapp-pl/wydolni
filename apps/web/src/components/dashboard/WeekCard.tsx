@@ -24,12 +24,16 @@ const DOT: Record<ComplianceStatus, string> = {
   none: "bg-transparent",
 };
 
+/** A day without a run but with another finished training is not a free day. */
+const dayStatusText = (date: string, status: ComplianceStatus, trainedDates: readonly string[]) =>
+  t(`dashboard.week.status.${status === "none" && trainedDates.includes(date) ? "trained" : status}`);
+
 /** Kropki zgodności dzień po dniu, w siatce kolumn wykresu. */
-export function ComplianceDots({ statuses, labels = false }: { statuses: { date: string; status: ComplianceStatus }[]; labels?: boolean }) {
+export function ComplianceDots({ statuses, labels = false, trainedDates = [] }: { statuses: { date: string; status: ComplianceStatus }[]; labels?: boolean; trainedDates?: readonly string[] }) {
   return (
     <ul className="grid" style={{ gridTemplateColumns: `repeat(${statuses.length}, minmax(0, 1fr))` }} aria-hidden="true">
       {statuses.map((s) => (
-        <li key={s.date} className="flex flex-col items-center gap-1" title={`${dayLabel(s.date)}: ${t(`dashboard.week.status.${s.status}`)}`}>
+        <li key={s.date} className="flex flex-col items-center gap-1" title={`${dayLabel(s.date)}: ${dayStatusText(s.date, s.status, trainedDates)}`}>
           <span className={["block size-2.5 rounded-full", DOT[s.status]].join(" ")} />
           {labels ? <span className="text-xs text-muted">{weekdayShort(s.date).replace(".", "")}</span> : null}
         </li>
@@ -90,7 +94,7 @@ export function RunWeekCard({ data, today }: { data: DashboardData; today: strin
           ? t("dashboard.week.dayTipDone", { day: label, done: formatKm(d) })
           : p > 0
             ? t("dashboard.week.dayTipPlanned", { day: label, planned: formatKm(p) })
-            : t("dashboard.week.dayTipRest", { day: label });
+            : t(data.trainedDates.includes(day) ? "dashboard.week.dayTipTrained" : "dashboard.week.dayTipRest", { day: label });
     return { key: day, label: weekdayShort(day).replace(".", ""), value: d > 0 ? d : null, planned: p > 0 ? p : null, current: day === today, tip };
   });
 
@@ -117,7 +121,7 @@ export function RunWeekCard({ data, today }: { data: DashboardData; today: strin
         {t("dashboard.week.title")}
       </SectionTitle>
       <Columns domain="move" columns={columns} height={120} />
-      {hasDots ? <ComplianceDots statuses={recap.statuses} /> : null}
+      {hasDots ? <ComplianceDots statuses={recap.statuses} trainedDates={data.trainedDates} /> : null}
       {numbers.plannedKm > 0 ? <ColumnsLegend domain="move" done={t("dashboard.week.legendDone")} planned={t("dashboard.week.legendPlanned")} /> : null}
       {recap.compliancePct !== null ? <p className="text-xs text-muted">{t("dashboard.week.legend")}</p> : null}
       <Link href="/app/tydzien" className="-my-2 flex min-h-10 pointer-coarse:min-h-11 w-fit items-center gap-1 text-sm font-medium text-accent hover:underline">
@@ -130,7 +134,7 @@ export function RunWeekCard({ data, today }: { data: DashboardData; today: strin
           dayLabel(day),
           formatKm(planned.get(day) ?? 0),
           formatKm(done.get(day) ?? 0),
-          t(`dashboard.week.status.${recap.statuses[i]?.status ?? "none"}`),
+          dayStatusText(day, recap.statuses[i]?.status ?? "none", data.trainedDates),
         ])}
       />
     </Card>

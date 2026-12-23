@@ -577,9 +577,10 @@ function SetEditor({
 
   const read = (text: string, max: number) => (text.trim() === "" ? { ok: true, value: null } : ((v) => ({ ok: v !== null, value: v }))(parseDecimalInRange(text, 0, max)));
   const repsMax = distanceMode ? MAX.distance : MAX.reps;
-  const r = read(reps, repsMax);
+  const whole = (x: { ok: boolean; value: number | null }) => ({ ...x, ok: x.ok && (x.value === null || Number.isInteger(x.value)) });
+  const r = distanceMode ? read(reps, repsMax) : whole(read(reps, repsMax));
   const l = read(load, MAX.load);
-  const q = read(rir, MAX.rir);
+  const q = whole(read(rir, MAX.rir));
 
   return (
     <form
@@ -599,7 +600,7 @@ function SetEditor({
           label={t(distanceMode ? "strength.athlete.fieldDistance" : "strength.athlete.fieldReps")}
           value={reps}
           onChange={(e) => setReps(e.target.value)}
-          error={tried && !r.ok ? t("strength.athlete.invalid", { max: repsMax }) : undefined}
+          error={tried && !r.ok ? t(distanceMode ? "strength.athlete.invalid" : "strength.athlete.invalidWhole", { max: repsMax }) : undefined}
         />
         <Field
           numeric
@@ -615,7 +616,7 @@ function SetEditor({
           label={t("strength.athlete.fieldRir")}
           value={rir}
           onChange={(e) => setRir(e.target.value)}
-          error={tried && !q.ok ? t("strength.athlete.invalid", { max: MAX.rir }) : undefined}
+          error={tried && !q.ok ? t("strength.athlete.invalidWhole", { max: MAX.rir }) : undefined}
         />
       </div>
       <div className="flex flex-wrap gap-2">

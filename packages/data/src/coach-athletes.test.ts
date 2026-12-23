@@ -5,13 +5,14 @@ import { localCollection, type BaseRow } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { createPlanRepo } from "./plan";
 import { createProfileRepo } from "./profile";
+import { createRacesRepo } from "./races";
 import { activeBackend } from "./remote";
 import type { WydolniClient } from "./supabase";
 import { createTrendsReader } from "./trends";
 import { createWellnessRepo } from "./wellness";
 
 type Row = Record<string, unknown>;
-type Call = { table: string; op: string; filters: [string, string, unknown][]; payload?: unknown };
+type Call = { table: string; op: string; columns?: string; filters: [string, string, unknown][]; payload?: unknown };
 
 /**
  * Tiny PostgREST stand-in for the coach: rows are visible when `visible(table, row)` says so (the RLS the test wants),
@@ -27,7 +28,7 @@ function fakeClient(tables: Record<string, Row[]>, visible: (table: string, row:
       let mode: "many" | "maybe" | "single" = "many";
       let window: [number, number] | null = null;
       const q = {
-        select: () => q,
+        select: (columns?: string) => { call.columns = columns; return q; },
         update: (payload: Row) => { call.op = "update"; call.payload = payload; return q; },
         insert: (payload: Row) => { call.op = "insert"; call.payload = payload; return q; },
         delete: () => { call.op = "delete"; return q; },
@@ -50,7 +51,9 @@ function fakeClient(tables: Record<string, Row[]>, visible: (table: string, row:
           );
           if (call.op === "update") rows.forEach((r) => Object.assign(r, call.payload));
           if (window) rows = rows.slice(window[0], window[1] + 1);
-          const data = mode === "many" ? rows.map((r) => ({ ...r })) : rows[0] ? { ...rows[0] } : null;
+          const wanted = call.columns === undefined || call.columns === "*" ? null : call.columns.split(",").map((c) => c.trim());
+          const pick = (r: Row) => (wanted ? Object.fromEntries(wanted.map((c) => [c, r[c]])) : { ...r });
+          const data = mode === "many" ? rows.map(pick) : rows[0] ? pick(rows[0]) : null;
           return Promise.resolve({ data, error: null }).then(f);
         },
       };
@@ -147,6 +150,23 @@ describe("athleteStore", () => {
     expect(await profile.get()).toMatchObject({ id: LOCAL_USER_ID, level: "B" });
     expect(calls.map((c) => c.table)).toEqual(["linked_profiles"]);
     await expect(profile.save({ birthYear: 1990, level: "A", heightCm: null, ageConfirmed: true })).rejects.toThrow("read-only");
+  });
+
+  it("reads races and results with a fixed list of columns: only what the card shows", async () => {
+    const { client, calls } = fakeClient({
+      races: [{ id: "r1", user_id: ATHLETE, name: "Bieg", race_date: "2027-03-01", distance_m: 10_000, priority: "A", status: "planned", goal_time_s: 2700, notes: "x", pacing_plan: { a: 1 }, location: "x", predicted_time_s: 1, created_at: stamp, updated_at: stamp }],
+      race_results: [{ id: "w1", user_id: ATHLETE, race_id: "r1", official_time_s: 2650, lessons: "x", splits: [1], place_overall: 3, created_at: stamp, updated_at: stamp }],
+    });
+    const repo = createRacesRepo(athleteStore(client, ATHLETE));
+    const rows = [...(await repo.list()), await repo.get("r1"), ...(await repo.allResults()), await repo.resultFor("r1")];
+    expect(rows[0]).toMatchObject({ name: "Bieg", goal_time_s: 2700, user_id: LOCAL_USER_ID });
+    expect(rows.at(-1)).toMatchObject({ race_id: "r1", official_time_s: 2650 });
+    expect(new Set(calls.map((c) => c.table))).toEqual(new Set(["races", "race_results"]));
+    for (const call of calls) {
+      expect(call.columns).not.toContain("*");
+      for (const field of ["notes", "lessons", "pacing_plan", "splits", "predicted_time_s"]) expect(call.columns).not.toContain(field);
+    }
+    for (const row of rows) for (const field of ["notes", "lessons", "pacing_plan"]) expect(row).not.toHaveProperty(field);
   });
 
   it("is read-only and has no consents", async () => {

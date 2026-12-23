@@ -19,6 +19,7 @@ import { HubActivities, HubAnalysis } from "./HubActivities";
 import { HubHealth } from "./HubHealth";
 import { HubNutrition } from "./HubNutrition";
 import { HubPlan } from "./HubPlan";
+import { HubRaces } from "./HubRaces";
 import { HubZones } from "./HubZones";
 import { SECTION_ICON, athleteHref, sectionFromSlug } from "./sections";
 
@@ -95,6 +96,7 @@ function HubBody({ access, section }: { access: Extract<AthleteAccess, { kind: "
           zonesShared={link.permissions.includes("zones_read")}
         />
       ) : null}
+      {active === "races" ? <HubRaces store={store} /> : null}
       {active === "zones" ? <HubZones client={client} athleteId={link.athleteId} coachId={coachId} canAdd={canAddZones(link.permissions)} /> : null}
       {active === "health" ? <HubHealth store={store} /> : null}
       {active === "nutrition" ? <HubNutrition store={store} /> : null}
