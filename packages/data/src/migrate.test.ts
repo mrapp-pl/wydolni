@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createActivitiesRepo } from "./activities";
+import { deviceCollection, type BaseRow, type NewRow } from "./collection";
 import { createGoalsRepo } from "./goals";
 import { LOCAL_USER_ID } from "./index";
 import { dismissMigration, heldCount, migrateDeviceToAccount, pendingMigration } from "./migrate";
@@ -122,6 +123,45 @@ describe("przeniesienie danych z urządzenia na konto", () => {
     expect(fake.rows("activities")).toHaveLength(1);
     expect(fake.rows("race_results")).toHaveLength(1);
     expect(fake.rows("race_results")[0]!.race_id).toBe(fake.rows("races")[0]!.id);
+  });
+
+  it.each(["shoes", "races", "activities", "activity_streams", "race_results", "recipes", "meals", "wellness_days"])(
+    "a row that arrived although its answer was lost is not sent twice: %s",
+    async (table) => {
+      const { store, run } = await deviceWithData();
+      const { id: _id, ...second } = run;
+      await deviceCollection<BaseRow>(store, "activities").insert({ ...second, title: "Drugi bieg tego dnia" });
+      for (const activity of await deviceCollection<BaseRow>(store, "activities").exportAll())
+        await deviceCollection<BaseRow>(store, "activity_streams").insert({ user_id: LOCAL_USER_ID, activity_id: activity.id, storage_bucket: "local", storage_path: `${LOCAL_USER_ID}/${activity.id}/stream.json`, format: "json", sample_count: 2 } as NewRow<BaseRow>);
+      const fake = consentingAccount();
+      seedProfile(fake, ME);
+      const backend = supabaseBackend(fake.client, ME);
+      fake.loseNextAnswer(table);
+
+      await expect(migrateDeviceToAccount(store, backend)).rejects.toThrow(/fetch failed/);
+      await migrateDeviceToAccount(store, backend);
+
+      const expected = { shoes: 1, races: 1, activities: 2, activity_streams: 2, race_results: 1, foods: 1, recipes: 1, meals: 1, wellness_days: 2 };
+      expect(Object.fromEntries(Object.keys(expected).map((name) => [name, fake.rows(name).length]))).toEqual(expected);
+      // Links lead to the row that arrived, not to an empty place.
+      expect(fake.rows("activities").every((a) => a.shoe_id === fake.rows("shoes")[0]!.id)).toBe(true);
+      expect(new Set(fake.rows("activity_streams").map((s) => s.activity_id))).toEqual(new Set(fake.rows("activities").map((a) => a.id)));
+      expect(fake.rows("race_results")[0]!.race_id).toBe(fake.rows("races")[0]!.id);
+      expect(fake.rows("meals")[0]!.recipe_id).toBe(fake.rows("recipes")[0]!.id);
+      expect(await store.getItem(`wydolni:migration-sending:${ME}`)).toBeNull();
+    },
+  );
+
+  it("a row that never arrived is sent again, also next to a similar one already on the account", async () => {
+    const { store, run } = await deviceWithData();
+    const fake = consentingAccount();
+    seedProfile(fake, ME);
+    const backend = supabaseBackend(fake.client, ME);
+    fake.rows("activities").push({ ...run, id: "a0", user_id: ME, distance_m: 9000 });
+    fake.failNextInsert("activities");
+    await expect(migrateDeviceToAccount(store, backend)).rejects.toThrow(/connection lost/);
+    await migrateDeviceToAccount(store, backend);
+    expect(fake.rows("activities").map((a) => a.distance_m)).toEqual([9000, 8000]);
   });
 
   it("puste urządzenie: nic do przeniesienia, migracja niczego nie psuje", async () => {

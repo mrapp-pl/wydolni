@@ -2,19 +2,20 @@
 //
 // Serwer nadaje nowe id (trigger `enforce_server_defaults`), więc powiązania między kolekcjami (aktywność → but,
 // wynik → start, posiłek → produkt…) przepisujemy według mapy stare id → nowe id. Mapa po każdym wierszu
-// trafia do magazynu urządzenia, więc przerwane przeniesienie można wznowić bez duplikatów. Dopiero gdy wszystko
+// trafia do magazynu urządzenia, więc przerwane przeniesienie można wznowić bez duplikatów. Wiersz w drodze też jest
+// zapisany (`sendingKey`): gdy serwer go przyjął, a odpowiedź nie doszła, wznowienie szuka go na koncie. Dopiero gdy wszystko
 // się uda, kopia w urządzeniu jest czyszczona. Danych Stravy w urządzeniu nie ma (integracja tylko po stronie serwera).
 // Dane z zakresu zgód art. 9 (waga i regeneracja, żywienie, cele zdrowotne) przechodzą na konto tylko, gdy konto ma
 // daną zgodę (`@wydolni/core/consent-scope`). Bez niej zostają w urządzeniu i przejdą przy kolejnym przeniesieniu.
 
 import { ARTICLE9_PURPOSES, requiredConsent, type Article9Purpose, type GrantedConsents } from "@wydolni/core/consent-scope";
-import { deviceCollection, type BaseRow } from "./collection";
+import { deviceCollection, type BaseRow, type Collection, type FilterField } from "./collection";
 import { consentStatesFrom } from "./consents";
 import { LOCAL_USER_ID } from "./index";
 import { LOCAL_PREFIX } from "./optional";
 import type { CollectionBackend } from "./remote";
 import type { KeyValueStore } from "./store";
-import { isUniqueViolation } from "./supabase";
+import { isAccountTable, isCopyOf, isUniqueViolation } from "./supabase";
 
 type Row = Record<string, unknown>;
 
@@ -55,6 +56,8 @@ export const MIGRATION_PLAN: readonly { name: string; refs: Readonly<Record<stri
 const PROFILE_FIELDS = ["display_name", "level", "height_cm", "user_type", "start_goal"] as const;
 
 const progressKey = (userId: string) => `wydolni:migration:${userId}`;
+/** The row being sent right now. Still there on the next run = its answer never came, so the account may already have it. */
+const sendingKey = (userId: string) => `wydolni:migration-sending:${userId}`;
 const dismissedKey = (userId: string) => `wydolni:migration-dismissed:${userId}`;
 
 /** Mapa stare id → nowe id (null = pominięty, bo konto już miało taki wpis). */
@@ -155,6 +158,16 @@ export async function dismissMigration(store: KeyValueStore, backend: Collection
   await store.setItem(dismissedKey(backend.userId), new Date().toISOString());
 }
 
+/** The account's copy of a row that was sent without an answer; null when it never arrived. */
+async function arrivedCopy(target: Collection<BaseRow>, name: string, row: Row, refs: Readonly<Record<string, string>>, map: Record<string, string | null>) {
+  if (!isAccountTable(name)) return null;
+  // By a link where there is one: streams are tens of kilobytes each and must not be read all at once.
+  const link = Object.keys(refs).find((field) => typeof row[field] === "string");
+  const rows = link ? await target.listIn(link as FilterField<BaseRow>, [row[link] as string]) : await target.exportAll();
+  const known = new Set(Object.values(map));
+  return rows.find((saved) => !known.has(saved.id) && isCopyOf(name, row, saved)) ?? null;
+}
+
 function remap(row: Row, refs: Readonly<Record<string, string>>, progress: Progress): Row {
   const out = { ...row };
   for (const [field, target] of Object.entries(refs)) {
@@ -207,6 +220,7 @@ export async function migrateDeviceToAccount(
   }
   const total = [...sources.values()].reduce((sum, rows) => sum + rows.length, 0);
 
+  const unanswered = await store.getItem(sendingKey(backend.userId));
   const moved: Record<string, number> = {};
   let skipped = 0;
   let done = 0;
@@ -218,8 +232,11 @@ export async function migrateDeviceToAccount(
       if (!(source.id in map)) {
         const { id: _id, created_at: _created, updated_at: _updated, ...rest } = source as BaseRow & Row;
         const row = remapSpecial(step.name, remap(rest, step.refs, progress), progress);
+        const sending = `${step.name}/${source.id}`;
+        const arrived = sending === unanswered ? await arrivedCopy(target, step.name, row, step.refs, map) : null;
+        if (!arrived) await store.setItem(sendingKey(backend.userId), sending);
         try {
-          map[source.id] = (await target.insert(row)).id;
+          map[source.id] = (arrived ?? (await target.insert(row))).id;
           moved[step.name] = (moved[step.name] ?? 0) + 1;
         } catch (error) {
           if (!isUniqueViolation(error)) throw error;
@@ -242,6 +259,7 @@ export async function migrateDeviceToAccount(
   }
   if (backend.handles("profiles")) await deviceCollection(store, "profiles", { prefix }).clear();
   await store.removeItem(progressKey(backend.userId));
+  await store.removeItem(sendingKey(backend.userId));
   return { moved, skipped, keptOnDevice, heldForConsent };
 }
 
