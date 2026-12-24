@@ -127,6 +127,7 @@ export const plNutrition = {
     legend: { onTarget: "✓ zielony: w celu (±5%)", under: "↓ żółty: poniżej celu", over: "↑ czerwony: powyżej celu", open: "Bez koloru: dzisiaj, dzień w trakcie", partial: "~ przy liczbie kcal: dzień mógł być zapisany tylko częściowo", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany", race: "⚑ start (zapisany w kalendarzu startów)", marks: "Dwa kółka: waga i sen — pełne = zapisane, sam obrys = brak zapisu" },
     marks: {
       ring: "Kółko: zjedzone kalorie na tle celu dnia. Szare = brak wpisu, kropkowane = brak celu.",
+      bar: "Pasek: zjedzone kalorie na tle celu dnia. Pusty = brak wpisu, kreskowany = brak celu.",
       done: "Pełny znak: trening zrobiony",
       planned: "Sam obrys: trening w planie",
       body: "Dwie kropki: waga i sen, pełna = zapisane",
