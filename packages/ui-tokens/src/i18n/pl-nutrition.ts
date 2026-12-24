@@ -382,6 +382,7 @@ export const plNutrition = {
       search: "Szukaj",
       line: "Wpisz linijkę",
       plate: "Waga talerza",
+      usual: "Zwykłe",
       templates: "Szablony",
       recipe: "Przepisy",
       quick: "Szybkie kcal",
@@ -406,6 +407,13 @@ export const plNutrition = {
       confirm: "Dodaj do posiłku",
       saveFailed: "Nie udało się zapisać. Spróbuj ponownie.",
       added: { one: "Dodano {count} produkt z talerza.", few: "Dodano {count} produkty z talerza.", many: "Dodano {count} produktów z talerza.", other: "Dodano {count} produktu z talerza." },
+    },
+    usual: {
+      hint: "Twoje ostatnie produkty. Zaznacz, popraw gramy o 10 g i zapisz jednym przyciskiem.",
+      empty: "Nie ma jeszcze ostatnich produktów. Wyszukaj produkt albo dodaj szybkie kcal.",
+      portionG: "{grams} g",
+      source: "z Twoich ostatnich wpisów",
+      added: { one: "Dodano {count} produkt.", few: "Dodano {count} produkty.", many: "Dodano {count} produktów.", other: "Dodano {count} produktu." },
     },
     line: {
       label: "Opisz posiłek jednym zdaniem",
