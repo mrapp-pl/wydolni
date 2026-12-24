@@ -92,3 +92,23 @@ describe("filterActivities hilly (#2221)", () => {
     expect(ids({ hilly: false })).toHaveLength(log.length);
   });
 });
+
+describe("hilly filter in links (#2221, #2230)", () => {
+  it("reads ?teren=pagorkowate from a query string or a route param", () => {
+    expect(hillyFromSearch("?teren=pagorkowate")).toBe(true);
+    expect(hillyFromSearch("a=1&teren=pagorkowate")).toBe(true);
+    expect(hillyFromSearch("pagorkowate")).toBe(true);
+    expect(hillyFromSearch(["x", "pagorkowate"])).toBe(true);
+    expect(hillyFromSearch("?teren=plaskie")).toBe(false);
+    expect(hillyFromSearch("")).toBe(false);
+    expect(hillyFromSearch(undefined)).toBe(false);
+  });
+
+  it("sets and removes the param, keeping the others", () => {
+    expect(searchWithHilly("", true)).toBe("?teren=pagorkowate");
+    expect(searchWithHilly("?a=1", true)).toBe("?a=1&teren=pagorkowate");
+    expect(searchWithHilly("?a=1&teren=pagorkowate", false)).toBe("?a=1");
+    expect(searchWithHilly("?teren=pagorkowate", false)).toBe("");
+    expect(`/app/dziennik${searchWithHilly("", true)}`).toBe(`/app/dziennik?${HILLY_URL_PARAM}=${HILLY_URL_VALUE}`);
+  });
+});
