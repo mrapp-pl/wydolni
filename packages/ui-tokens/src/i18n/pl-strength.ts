@@ -210,6 +210,7 @@ export const plStrength = {
     notePlaceholder: "Jak poszło? Co było trudne?",
     noteSaved: "Notatka zapisana",
     coachReply: "Odpowiedź trenera",
+    fromCoach: "Plan od trenera",
     newReply: "Nowa",
     newReplies: "nowe od trenera: {count}",
     rest: "Przerwa",

@@ -17,7 +17,7 @@ import {
   statusFromSets,
   type SetSlot,
 } from "@wydolni/core/strength-session";
-import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
+import { isCoachProgram, programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { useAccount } from "@/lib/account";
@@ -132,6 +132,7 @@ export function AthleteSession() {
         ) : (
           <p className="text-lg font-semibold text-ink sm:shrink-0">{program.title}</p>
         )}
+        {isCoachProgram(program) ? <p className="text-sm text-muted">{t("strength.athlete.fromCoach")}</p> : null}
         <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
           {chosen ? <StrengthPrintButton label={t("strength.athlete.print")} /> : null}
           <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>

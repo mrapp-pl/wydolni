@@ -3,7 +3,7 @@ import { comparePlanVsDone, lastTime } from "@wydolni/core/strength";
 import { deleteModuleData, exportAllData, LOCAL_COLLECTIONS } from "./account";
 import { memoryStore } from "./store";
 import { parseExerciseList } from "@wydolni/core/strength-library";
-import { createStrengthRepo } from "./strength";
+import { createStrengthRepo, isCoachProgram } from "./strength";
 
 async function seeded() {
   const store = memoryStore();
@@ -163,5 +163,13 @@ describe("accessory block (#2025)", () => {
     expect(b?.session.plannedOn).toBeNull();
     expect(b?.items.map((x) => [x.prescription.exercise, x.prescription.sets, x.prescription.loadText])).toEqual([["hip thrust", 3, "40kg"]]);
     expect(await repo.copySession("missing", "C")).toBeNull();
+  });
+});
+
+describe("isCoachProgram", () => {
+  it("is true only for a program written by someone other than the athlete", () => {
+    expect(isCoachProgram({ athleteId: "a", authorId: "c" })).toBe(true);
+    expect(isCoachProgram({ athleteId: "a", authorId: "a" })).toBe(false);
+    expect(isCoachProgram({ athleteId: "a", authorId: null })).toBe(false);
   });
 });
