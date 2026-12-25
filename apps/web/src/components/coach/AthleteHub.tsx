@@ -21,7 +21,7 @@ import { HubNutrition } from "./HubNutrition";
 import { HubPlan } from "./HubPlan";
 import { HubRaces } from "./HubRaces";
 import { HubZones } from "./HubZones";
-import { SECTION_ICON, athleteHref, sectionFromSlug } from "./sections";
+import { SECTION_ICON, athleteHref, athleteLabel, sectionFromSlug } from "./sections";
 
 /** Strength stays on its own pages (execution and the editor), linked from the hub. */
 function HubStrength({ athleteId, canEdit }: { athleteId: string; canEdit: boolean }) {
@@ -118,10 +118,10 @@ export function AthleteHub({ athleteId }: { athleteId: string }) {
   }
   if (access.kind === "signed-out") return <Notice>{t("coachHub.list.signedOut")}</Notice>;
   if (access.kind === "no-access") return <Notice>{t("coachHub.hub.noAccess")}</Notice>;
-  const name = access.link.displayName || t("coachHub.list.unnamed");
+  const name = athleteLabel(access.link);
   return (
     <>
-      <h2 className="text-xl font-semibold text-ink">{name}</h2>
+      <h2 className="text-xl font-semibold text-ink [overflow-wrap:anywhere]">{name}</h2>
       <HubBody access={access} section={section} />
       <EndCoaching client={access.client} linkId={access.link.linkId} name={name} />
     </>

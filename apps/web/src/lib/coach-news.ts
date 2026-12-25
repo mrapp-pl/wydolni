@@ -3,12 +3,14 @@
 import { useEffect, useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
 import { athleteNews, lastPlanChangeAt, planNews, unreadThreads, type AthleteNews, type PlanNews } from "@wydolni/core/coach-news";
+import { countAwaitingReply } from "@wydolni/core/strength-execution";
 import { countUnseenReplies, markRepliesSeen } from "@wydolni/core/strength-reply";
 import type { CoachAthleteLink } from "@wydolni/data/coach-athletes";
-import { athletesActivity, commentThreads, planChanges, strengthReplies, type NewsThread } from "@wydolni/data/coach-news";
+import { athletesActivity, commentThreads, planChanges, strengthNotes, strengthReplies, type NewsThread } from "@wydolni/data/coach-news";
 import type { WydolniClient } from "@wydolni/data/supabase";
 import { athleteSeenKey, markCommentsSeen, planSeenKey, readSeenComments } from "./comments-seen";
 import { useHasCoach } from "./coaching";
+import { readCoachSeenNotes } from "./strength-coach-seen";
 import { readSeenReplies, writeSeenReplies } from "./strength-reply-seen";
 import { browserClient } from "./supabase/client";
 
@@ -99,13 +101,14 @@ export function useAthletesNews(coach: { coachId: string; athletes: readonly Coa
     const client = browserClient();
     if (!client || !coach) return null;
     const today = todayLocal();
-    const [threads, activity] = await Promise.all([commentThreads(client, coach.coachId, today), athletesActivity(client, ids, today)]);
+    const [threads, activity, notes] = await Promise.all([commentThreads(client, coach.coachId, today), athletesActivity(client, ids, today), strengthNotes(client, ids)]);
     const seen = readSeenComments();
     const unread = unreadThreads(threads, coach.coachId, seen);
     return new Map(
       ids.map((id) => {
         const comments = unread.filter((thread) => thread.ownerId === id).reduce((sum, thread) => sum + thread.unread, 0);
-        return [id, athleteNews({ workoutsAddedAt: [], planNotesAt: [], ...activity.get(id), unreadComments: comments }, seen[athleteSeenKey(id)])];
+        const waiting = countAwaitingReply(notes.filter((n) => n.athleteId === id), readCoachSeenNotes());
+        return [id, athleteNews({ workoutsAddedAt: [], planNotesAt: [], ...activity.get(id), unreadComments: comments, strengthNotes: waiting }, seen[athleteSeenKey(id)])];
       }),
     );
   });
