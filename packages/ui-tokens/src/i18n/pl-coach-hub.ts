@@ -41,6 +41,7 @@ export const plCoachHub = {
     activities: "Treningi",
     analysis: "Analizy",
     plan: "Plan",
+    races: "Starty",
     zones: "Strefy",
     health: "Zdrowie",
     nutrition: "Dieta",
@@ -162,6 +163,15 @@ export const plCoachHub = {
     openRun: "Zobacz trening i odpowiedz",
     openRunLabel: "Zobacz trening i odpowiedz: {what}",
   },
+  races: {
+    title: "Starty",
+    note: "Kalendarz startów sportowca. Starty dodaje i zmienia sportowiec.",
+    upcoming: "Najbliższe starty",
+    past: "Wcześniejsze starty",
+    empty: "Sportowiec nie ma jeszcze zapisanych startów.",
+    goal: "Cel: {time}",
+    result: "Wynik: {time}",
+  },
   health: {
     title: "Zdrowie",
     note: "Ostatnie 8 tygodni z dziennika sportowca.",
@@ -171,7 +181,7 @@ export const plCoachHub = {
     title: "Dieta",
     thisWeek: "Ten tydzień",
     lastWeek: "Poprzedni tydzień",
-    empty: "Brak zapisanych posiłków w tym tygodniu.",
+    empty: "W poprzednim tygodniu nie ma zapisanych posiłków.",
     emptyAll: "Nie widzisz jeszcze posiłków sportowca. Pojawią się, gdy zacznie je zapisywać.",
   },
   strength: {
@@ -203,7 +213,7 @@ export const plCoachHub = {
   comments: {
     titleAthlete: "Rozmowa z trenerem",
     titleCoach: "Rozmowa z podopiecznym",
-    privacy: "Widzicie ją tylko wy dwoje.",
+    privacy: "Widzi ją sportowiec i każdy trener, któremu udostępnia treningi.",
     label: "Twój komentarz",
     hint: "Możesz wkleić link do filmu albo analizy (https://…). Bez załączników.",
     send: "Wyślij",

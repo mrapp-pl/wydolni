@@ -26,8 +26,8 @@ describe("listStrengthAthletes (#2084)", () => {
   it("zwraca aktywnych podopiecznych z imieniem i prawem do edycji planu, posortowanych po imieniu", async () => {
     const { client, filters } = fakeClient({
       coach_links: [
-        { id: "l1", athlete_id: "a1", permissions: ["strength_read"] },
-        { id: "l2", athlete_id: "a2", permissions: ["strength_read", "strength_write"] },
+        { id: "l1", athlete_id: "a1", permissions: ["strength_read"], direction: "coach_invites_athlete", invited_email: "zofia@example.test" },
+        { id: "l2", athlete_id: "a2", permissions: ["strength_read", "strength_write"], direction: "athlete_invites_coach", invited_email: "coach@example.test" },
       ],
       linked_profiles: [{ id: "a1", display_name: "Zofia" }, { id: "a2", display_name: "Adam" }],
     });
@@ -35,8 +35,8 @@ describe("listStrengthAthletes (#2084)", () => {
     expect(res).toEqual({
       ok: true,
       data: [
-        { linkId: "l2", athleteId: "a2", displayName: "Adam", canEditPlan: true },
-        { linkId: "l1", athleteId: "a1", displayName: "Zofia", canEditPlan: false },
+        { linkId: "l2", athleteId: "a2", displayName: "Adam", email: "", canEditPlan: true },
+        { linkId: "l1", athleteId: "a1", displayName: "Zofia", email: "zofia@example.test", canEditPlan: false },
       ],
     });
     expect(filters).toContainEqual(["coach_links", "coach_id", "coach-1"]);

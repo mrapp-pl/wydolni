@@ -25,6 +25,7 @@ import type { WydolniClient } from "@wydolni/data/supabase";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ConfirmText, ScopeChecklist, ScopeList } from "@/components/coach-invite/parts";
 import { InviteSignupForm } from "@/components/coach-invite/InviteSignupForm";
+import { isNameMissing, NameHint } from "@/components/coach-invite/NameHint";
 import { SectionTitle } from "@/components/plan/ui";
 import { clearOfflineCache } from "@/components/pwa/ServiceWorker";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -224,19 +225,20 @@ export function CoachInviteAcceptForm({ repo, token, invite }: { repo: CoachInvi
   const [checked, setChecked] = useState(false);
   const [missing, setMissing] = useState<"scope" | "confirm" | null>(null);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<"ok" | "error" | null>(null);
+  const [result, setResult] = useState<"ok" | "okNoName" | "error" | null>(null);
   const next = afterAcceptPath(invite.direction);
 
   useEffect(() => {
     if (result === "ok") router.push(next);
   }, [result, next, router]);
 
-  if (result === "ok") {
+  if (result === "ok" || result === "okNoName") {
     return (
       <div className="flex flex-col gap-4">
         <Notice tone="ok" title={t(role === "coach" ? "coachInvite.accept.successCoach" : "coachInvite.accept.successAthlete")}>
           {t("coachInvite.stravaNote")}
         </Notice>
+        {result === "okNoName" ? <NameHint /> : null}
         <div>
           <ButtonLink href={next}>{t("coachInvite.accept.continue")}</ButtonLink>
         </div>
@@ -264,9 +266,11 @@ export function CoachInviteAcceptForm({ repo, token, invite }: { repo: CoachInvi
     if (!checked) return setMissing("confirm");
     setBusy(true);
     const outcome = role === "coach" ? await repo.acceptAsCoach(token) : await repo.acceptAsAthlete(token, groups);
+    // An athlete without a name stays here for the line about it; a coach finds the same line on the list of athletes.
+    const noName = outcome.ok && role === "athlete" && (await isNameMissing());
     setBusy(false);
     // Każdy błąd (zły, wygasły, cudzy, cofnięty token, brak uprawnień, sieć) = ten sam neutralny komunikat.
-    setResult(outcome.ok ? "ok" : "error");
+    setResult(!outcome.ok ? "error" : noName ? "okNoName" : "ok");
   };
 
   const consent = coachSharingConsent(groups);

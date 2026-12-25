@@ -26,7 +26,7 @@ async function render(node: React.ReactNode): Promise<HTMLElement> {
   return host;
 }
 
-const link = (canEditPlan: boolean): CoachAthletesState => ({ kind: "ok", athletes: [{ linkId: "l1", athleteId: "a1", displayName: "Ola", canEditPlan }] });
+const link = (canEditPlan: boolean): CoachAthletesState => ({ kind: "ok", athletes: [{ linkId: "l1", athleteId: "a1", displayName: "Ola", email: "", canEditPlan }] });
 
 // The coach never touched the module choice: an accepted invite alone must open both screens.
 describe("strength of a linked athlete, coach module never switched on", () => {

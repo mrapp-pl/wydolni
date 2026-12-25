@@ -12,6 +12,11 @@ describe("weekly observation texts", () => {
     expect(OBSERVATION_PRIORITY.filter((rule) => !hasText(rule))).toEqual([]);
   });
 
+  it("the summary is also shown for a past week, so no line calls it this week", () => {
+    const keys = ["nutrition.weekSummary.observations", "coachHub.nutrition.empty", ...OBSERVATION_PRIORITY.map((rule) => `nutrition.weekSummary.obs.${rule}`)];
+    expect(keys.map((key) => t(key as MessageKey)).filter((text) => /tego tygodnia|tym tygodniu/i.test(text))).toEqual([]);
+  });
+
   it("resting HR note names both signals and suggests lighter days, without health wording (#2110)", () => {
     const [o] = weekObservations({ loggedDays: 7, rhrElevated: { days: 4, avgBpm: 56, usualBpm: 50 }, sleepShort: { avgHours: 6.2, usualHours: 7.4, diffMin: 72 } });
     expect(t(`nutrition.weekSummary.obs.${o!.rule}` as MessageKey, observationTextParams(o!.params))).toBe(

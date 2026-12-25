@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { isIsoDate, todayLocal } from "@wydolni/core/calendar";
+import { addDays, isIsoDate, todayLocal } from "@wydolni/core/calendar";
 import { checkRaceSpacing } from "@wydolni/core/generator";
 import { raceGoalGap } from "@wydolni/core/goals";
 import { formatKm } from "@wydolni/core/plan-week";
@@ -10,6 +10,7 @@ import { pacingPlan, proposeZonesFromRace } from "@wydolni/core/race-plan";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
 import { createGoalsRepo, raceGoalS, raceTargetS, type GoalRow } from "@wydolni/data/goals";
+import { plannedRaceDay, type PlanDayRow } from "@wydolni/data/plan";
 import { readPaceZones } from "@wydolni/data/profile";
 import { raceKm, readPacing, type RacePriority, type RaceResultRow, type RaceRow } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -24,7 +25,7 @@ import { useSave } from "@/components/ui/useSave";
 import { CsvDownloadButton } from "@/components/ui/CsvDownloadButton";
 import { getStore } from "@/lib/data";
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
-import { dayLabel, parseDecimal, parseIntOrNull, parseTime } from "./format";
+import { dayLabel, dayMonth, parseDecimal, parseIntOrNull, parseRaceTime, parseTime } from "./format";
 import {
   DISTANCE_CHOICES,
   type DistanceChoice,
@@ -44,12 +45,20 @@ interface RacesData {
   results: RaceResultRow[];
   /** aktywne cele — czas na start mógł zostać wpisany w Celach */
   goals: GoalRow[];
+  /** plan days to come (a race moved in the calendar may still be on its old day there) */
+  days: PlanDayRow[];
 }
 
 async function loadRaces(today: string): Promise<RacesData> {
-  const r = repos().races;
-  const [athlete, races, results, goals] = await Promise.all([loadAthlete(today), r.list(), r.allResults(), createGoalsRepo(getStore()).active()]);
-  return { athlete, races, results, goals };
+  const { races: r, plan } = repos();
+  const [athlete, races, results, goals, days] = await Promise.all([
+    loadAthlete(today),
+    r.list(),
+    r.allResults(),
+    createGoalsRepo(getStore()).active(),
+    plan.listRange(today, addDays(today, 2 * 366)),
+  ]);
+  return { athlete, races, results, goals, days };
 }
 
 export function RacesView() {
@@ -141,6 +150,7 @@ export function RacesView() {
                 hrmax={data.athlete.zonesRow?.hr_max ?? null}
                 result={data.results.find((x) => x.race_id === race.id) ?? null}
                 athlete={data.athlete}
+                planDay={plannedRaceDay(data.days, race.id)}
                 onEdit={() => setEditing(race.id)}
                 onChanged={reload}
               />
@@ -177,7 +187,7 @@ export function RacesView() {
 
 // --- formularz startu ----------------------------------------------------------------------
 
-function RaceForm({
+export function RaceForm({
   race,
   targetS = null,
   goalsTargetS = null,
@@ -200,14 +210,20 @@ function RaceForm({
   const [otherKm, setOtherKm] = useState(initialKm && distanceChoice(initialKm) === "other" ? formatKm(initialKm, 3) : "");
   const [priority, setPriority] = useState<RacePriority>(race?.priority ?? "A");
   const initialGoal = targetS ? formatDuration(targetS) : "";
-  const [goal, setGoal] = useState(initialGoal);
+  const [goal, setGoalText] = useState(initialGoal);
+  const [goalTouched, setGoalTouched] = useState(false);
+  const setGoal = (text: string) => {
+    setGoalText(text);
+    setGoalTouched(true);
+  };
   const [elevation, setElevation] = useState(pacing.elevationGainM ? String(pacing.elevationGainM) : "");
   const [location, setLocation] = useState(race?.location ?? "");
   const [notes, setNotes] = useState(race?.notes ?? "");
   const [submitted, setSubmitted] = useState(false);
 
   const km = choice === "other" ? parseDecimal(otherKm) : DISTANCE_CHOICES[choice];
-  const goalS = goal.trim() === "" ? null : parseTime(goal);
+  // A stored target that was not touched stays as it is, also when only the distance changes.
+  const goalS = goal.trim() === "" ? null : !goalTouched ? parseTime(goal) : parseRaceTime(goal, km !== null && km >= 1 && km <= 100 ? km : null);
   const elev = elevation.trim() === "" ? null : parseIntOrNull(elevation);
   const errors = {
     name: submitted && name.trim() === "" ? t("races.form.nameError") : undefined,
@@ -238,7 +254,7 @@ function RaceForm({
           distance_m: distanceM,
           priority,
           // cel wpisany w Celach zostaje tam, dopóki biegacz nie zmieni go tutaj
-          ...(goal !== initialGoal ? { goal_time_s: goalS } : {}),
+          ...(goalTouched ? { goal_time_s: goalS } : {}),
           location: location.trim() || null,
           notes: notes.trim() || null,
         });
@@ -337,6 +353,7 @@ export function RaceCard({
   hrmax,
   result,
   athlete,
+  planDay = null,
   onEdit,
   onChanged,
 }: {
@@ -347,6 +364,8 @@ export function RaceCard({
   hrmax: number | null;
   result: RaceResultRow | null;
   athlete: Athlete;
+  /** the day of this race in the plan (`plannedRaceDay`); null = not in the plan */
+  planDay?: string | null;
   onEdit: () => void;
   onChanged: () => void;
 }) {
@@ -374,6 +393,15 @@ export function RaceCard({
         </div>
         <Badge tone={priorityTone(race.priority)}>{t(`races.priority.${race.priority}`)}</Badge>
       </div>
+
+      {planDay !== null && planDay !== race.race_date ? (
+        <Notice>
+          <p>{t("races.card.planOldDate", { date: dayMonth(planDay) })}</p>
+          <ButtonLink href={days > 7 ? blockLink(race.priority === "A" ? race.id : undefined) : "/app/plan"} variant="secondary" size="sm" className="self-start">
+            {t(days > 7 ? "races.card.planAgain" : "races.card.planOpen")}
+          </ButtonLink>
+        </Notice>
+      ) : null}
 
       <div className="flex flex-wrap gap-x-8 gap-y-2">
         {targetS !== null ? (
@@ -414,7 +442,7 @@ export function RaceCard({
         </Button>
         <ConfirmDialog
           open={confirmingRemove}
-          message={t("races.card.removeConfirm", { name: race.name })}
+          message={planDay === null ? t("races.card.removeConfirm", { name: race.name }) : t("races.card.removeConfirmPlan", { name: race.name, date: dayMonth(planDay) })}
           onConfirm={remove}
           onCancel={() => setConfirmingRemove(false)}
         />
@@ -511,16 +539,18 @@ export function ResultForm({
   const [place, setPlace] = useState(result?.place_overall ? String(result.place_overall) : "");
   const [lessons, setLessons] = useState(result?.lessons ?? "");
   const [submitted, setSubmitted] = useState(false);
-  const timeS = parseTime(time);
+  const timeS = parseRaceTime(time, raceKm(race));
   const error = (submitted || time !== "") && timeS === null ? t("races.result.timeError") : undefined;
-  const { ref, attempt } = useFocusFirstError<HTMLDivElement>(error ? 1 : 0);
+  const placeOverall = parseIntOrNull(place);
+  const placeError = place.trim() !== "" && !placeOverall ? t("races.result.placeError") : undefined;
+  const { ref, attempt } = useFocusFirstError<HTMLDivElement>((error ? 1 : 0) + (placeError ? 1 : 0));
 
   const [saveError, setSaveError] = useState(false);
   const saving = useSave();
 
   async function save() {
     setSubmitted(true);
-    if (timeS === null) return attempt();
+    if (timeS === null || placeError) return attempt();
     setSaveError(false);
     try {
       const r = repos().races;
@@ -531,7 +561,7 @@ export function ResultForm({
         : null;
       await r.setResult(race.id, {
         officialTimeS: timeS,
-        placeOverall: parseIntOrNull(place),
+        placeOverall,
         lessons: lessons.trim() || null,
         ...(activity ? { activityId: activity.id, splits: rows } : {}),
       });
@@ -554,7 +584,7 @@ export function ResultForm({
             </Button>
           ) : null}
         </div>
-        <Field label={t("races.result.place")} inputMode="numeric" numeric value={place} onChange={(e) => setPlace(e.target.value)} />
+        <Field label={t("races.result.place")} inputMode="numeric" numeric value={place} onChange={(e) => setPlace(e.target.value)} error={placeError} />
       </div>
       <Field label={t("races.result.lessons")} hint={t("races.result.lessonsHint")} value={lessons} onChange={(e) => setLessons(e.target.value)} />
       {saveError ? (

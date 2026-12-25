@@ -22,7 +22,7 @@ import { Icon } from "@/components/ui/Icon";
 import { H1_CLASS } from "@/components/ui/layout";
 import { getStore } from "@/lib/data";
 import { loadAthlete, useLocalData } from "@/components/plan/data";
-import { dayLabel, parseTime } from "@/components/plan/format";
+import { dayLabel, parseRaceTime } from "@/components/plan/format";
 import { GoalsTargetNote } from "@/components/plan/GoalsTargetNote";
 import { daysTo } from "@/components/plan/race-logic";
 import { ResultForm, ResultSummary } from "@/components/plan/RacesView";
@@ -94,14 +94,14 @@ export function RaceHub({ id }: { id: string }) {
   const timeError = time !== null && time.trim() !== "" && normalizeClockTime(time) === null ? t("races.hub.startTimeError") : undefined;
 
   const goalValue = goal ?? (targetS !== null ? formatDuration(targetS) : "");
-  const goalError = goal !== null && goal.trim() !== "" && parseTime(goal) === null ? t("races.form.goalError") : undefined;
+  const goalError = goal !== null && goal.trim() !== "" && parseRaceTime(goal, km) === null ? t("races.form.goalError") : undefined;
 
   async function saveBasics() {
     if (timeError || goalError) return;
     const races = createRacesRepo(getStore());
     setSaveError(false);
     try {
-      if (goal !== null) await races.update(race.id, { goal_time_s: goal.trim() === "" ? null : parseTime(goal) });
+      if (goal !== null) await races.update(race.id, { goal_time_s: goal.trim() === "" ? null : parseRaceTime(goal, km) });
       if (time !== null) await races.setDetails(race.id, { startTime: normalizeClockTime(time) ?? undefined });
     } catch {
       // Wpisane wartości zostają w polach.

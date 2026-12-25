@@ -69,11 +69,11 @@ export function parseSets(raw: string): Notation<SetsValue> {
 
 export type RirValue = NoneValue | { kind: "rir"; value: number };
 
-/** `rir1`, `RIR 2`, `rir0`…`rir5`. */
+/** `rir1`, `RIR 2`, `rir0`…`rir5`; the field is already called RIR, so a plain `2` is the same. */
 export function parseRir(raw: string): Notation<RirValue> {
   const t = raw.trim().toLowerCase();
   if (isBlank(t)) return { raw, parsed: NONE };
-  const m = /^rir\s*([0-5])$/.exec(t);
+  const m = /^(?:rir\s*)?([0-5])$/.exec(t);
   if (!m) return { raw, parsed: null };
   return { raw, parsed: { kind: "rir", value: Number(m[1]) } };
 }

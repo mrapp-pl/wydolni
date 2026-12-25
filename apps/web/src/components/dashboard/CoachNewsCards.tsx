@@ -6,7 +6,7 @@ import { hasNews } from "@wydolni/core/coach-news";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { useAthletes } from "@/components/coach/access";
 import { newsParts } from "@/components/coach/news";
-import { athleteHref } from "@/components/coach/sections";
+import { athleteHref, athleteLabel } from "@/components/coach/sections";
 import { activityTitle } from "@/components/journal/format";
 import { dayMonth, daySpan } from "@/components/plan/format";
 import { Button } from "@/components/ui/Button";
@@ -89,8 +89,8 @@ function AthletesNews({ first }: { first: boolean }) {
         {fresh.map((a) => {
           const own = news.get(a.athleteId)!;
           return (
-            <NewsLink key={a.athleteId} href={athleteHref(a.athleteId, own.workouts + own.comments > 0 ? "activities" : "plan")}>
-              {a.displayName || t("coachHub.list.unnamed")}: {newsParts(own).join(", ")}
+            <NewsLink key={a.athleteId} href={athleteHref(a.athleteId, own.workouts + own.comments > 0 ? "activities" : own.planNotes > 0 ? "plan" : "strength")}>
+              {athleteLabel(a)}: {newsParts(own).join(", ")}
             </NewsLink>
           );
         })}

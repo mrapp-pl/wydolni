@@ -115,6 +115,8 @@ export function AthleteSession() {
 
   const { program, sessions } = data.program;
   const chosen = sessions.find((s) => s.session.id === sessionId) ?? (dayParam ? sessions.find((s) => s.session.plannedOn === dayParam) : undefined) ?? pickSession(sessions, today);
+  // A week with only accessory lines has no trainable session, but its checklist must still show.
+  const accessoryOnly = chosen ? null : data.program.accessory.find((a) => a.items.length > 0) ?? null;
   const startRest = (seconds: number | null) => setRest(seconds === null || seconds <= 0 ? null : { endsAt: Date.now() + seconds * 1000, total: seconds });
 
   return (
@@ -166,8 +168,9 @@ export function AthleteSession() {
       {chosen ? (
         <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} seen={seen} onSeen={setSeen} />
       ) : (
-        <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
+        accessoryOnly ? null : <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
       )}
+      {accessoryOnly ? <AccessoryChecklist block={accessoryOnly} week={accessoryOnly.session.week} reload={reload} /> : null}
       {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
       <StrengthTonnageStrip version={loadedAt} />
       {signedIn ? null : <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>}

@@ -134,7 +134,7 @@ export const plGoals = {
     weekDone: "w tym tygodniu {value} km",
     saveError: "Nie udało się zapisać celu. Spróbuj ponownie.",
     errors: {
-      time: "Wpisz czas w formacie g:mm:ss albo mm:ss.",
+      time: "Wpisz czas pasujący do dystansu, np. 39:30 albo 1:25:00.",
       race: "Wybierz start.",
     },
   },
@@ -400,7 +400,7 @@ export const plGoals = {
     emptyWellness: "Waga, sen, kroki i samopoczucie pokażą się tutaj po pierwszych wpisach z wybranego okresu.",
     emptyAction: "Wpisz dane na dziś",
     week: {
-      title: "Ten tydzień",
+      title: "Ostatnie 7 dni",
       none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
       quiet: "W ostatnich 7 dniach nic szczególnego się nie wyróżnia.",
       note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",

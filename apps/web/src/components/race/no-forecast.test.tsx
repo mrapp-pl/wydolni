@@ -236,7 +236,7 @@ describe("Mój start", () => {
     const host = await view(race.id);
     await type(field(host, "Cel (czas)"), "abc");
     await click(button(host, "Zapisz"));
-    expect(host.textContent).toContain("Wpisz czas, np. 39:30 albo 1:25:00.");
+    expect(host.textContent).toContain("Wpisz czas pasujący do dystansu, np. 39:30 albo 1:25:00.");
     expect((await races().get(race.id))!.goal_time_s).toBeNull();
   });
 });

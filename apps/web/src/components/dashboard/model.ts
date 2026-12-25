@@ -12,7 +12,7 @@ import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
 import { FOOD_HABIT_DAYS } from "@wydolni/core/today-focus";
-import { isRecapWindow, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
+import { isRecapWindow, SHIELD_EVERY_WEEKS, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, raceTargetS, userTypeFrom } from "@wydolni/data/goals";
 import { trainedDates } from "@wydolni/data/calendar-training";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
@@ -23,6 +23,7 @@ import type { Domain } from "@wydolni/ui-tokens";
 import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
 import { loadGoals, weightGoalView, type GoalsData } from "@/components/goals/model";
 import { dateLong } from "@/components/goals/ui";
+import { FOOD_DATA_HREF, WELLNESS_HREF } from "@/components/nutrition/focus-link";
 import { fmt } from "@/components/nutrition/format";
 import { loadAthlete, repos, type Athlete } from "@/components/plan/data";
 import { toStored } from "@/components/plan/PlanView";
@@ -51,7 +52,7 @@ export interface DashboardData {
   lastWeek: { days: PlanDayRow[]; executed: { date: string; distanceKm: number; durationS: number }[] };
   /** km z tygodnia przed poprzednim (porównanie) */
   weekBeforeKm: number;
-  /** dni z bieganiem w ostatnich 26 tygodniach (seria tygodni) */
+  /** dni z bieganiem (seria tygodni): ostatnie 26 tygodni, a przy dłuższej serii cały dziennik */
   activeDates: string[];
   /** run time per day over the last 26 weeks (input for the readiness load signal) */
   loadDays: { date: string; durationS: number }[];
@@ -61,6 +62,21 @@ export interface DashboardData {
   hasUpcomingPlan: boolean;
   /** days with a logged meal in the last 30 days, today included (food habit, "is this a new account"); null = could not be read */
   mealDays: string[] | null;
+}
+
+/** Weeks of the journal read for Today. */
+const HISTORY_WEEKS = 26;
+
+/**
+ * Days with a run, for the streak of weeks. The rest of the journal is read only for a streak that fills the weeks
+ * already read. The limit is lower by the weeks that earn a shield: an empty week near the start of the half year may be
+ * forgiven by a shield earned in weeks not read yet.
+ */
+async function streakDates(recent: string[], from: string, today: string): Promise<string[]> {
+  const { weeks, shieldsUsed } = streakSummary(recent, today);
+  if (weeks + shieldsUsed < HISTORY_WEEKS - SHIELD_EVERY_WEEKS) return recent;
+  const older = await repos().plan.executed("1970-01-01", addDays(from, -1)).catch(() => []);
+  return [...older.map((e) => e.date), ...recent];
 }
 
 /** How far back a food diary counts as "in use" for the first steps. */
@@ -76,7 +92,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     r.plan.listRange(week[0]!, week[6]!),
     r.plan.executed(week[0]!, week[6]!),
     r.plan.listRange(lastStart, addDays(lastStart, 6)),
-    r.plan.executed(addDays(week[0]!, -26 * 7), addDays(lastStart, 6)),
+    r.plan.executed(addDays(week[0]!, -HISTORY_WEEKS * 7), addDays(lastStart, 6)),
     r.plan.listRange(today, addDays(today, 27)),
     createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today).catch(() => null),
     trainedDates(getStore(), week[0]!, week[6]!),
@@ -94,7 +110,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     trainedDates: trained,
     lastWeek: { days: lastDays, executed: lastExecuted },
     weekBeforeKm,
-    activeDates: [...history, ...executed].map((e) => e.date),
+    activeDates: await streakDates([...history, ...executed].map((e) => e.date), addDays(week[0]!, -HISTORY_WEEKS * 7), today),
     loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
     lastHard: lastHardSession(sessions, new Date()),
     hasUpcomingPlan: upcoming.length > 0,
@@ -173,6 +189,8 @@ export interface KcalToday {
   target: number | null;
   ratio: number;
   remaining: number | null;
+  /** where the missing data is typed in; only without a target */
+  missingHref?: string;
 }
 
 export interface FoodTodayData {
@@ -194,7 +212,7 @@ export function foodToday(day: DayData, model: DayModel): FoodTodayData {
   const eaten = model.eaten;
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
   return {
-    kcal: { eaten: eaten.kcal, target: target?.kcal ?? null, ratio: balance?.ratio ?? 0, remaining: balance?.remaining ?? null },
+    kcal: { eaten: eaten.kcal, target: target?.kcal ?? null, ratio: balance?.ratio ?? 0, remaining: balance?.remaining ?? null, ...(target ? {} : { missingHref: day.settings ? WELLNESS_HREF : FOOD_DATA_HREF }) },
     macros: target
       ? [
           { key: "protein", label: t("nutrition.macros.protein"), eaten: eaten.proteinG, target: target.macros.proteinG, targetText: fmt(target.macros.proteinG, 0) },
@@ -340,7 +358,7 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
             ? t("dashboard.tiles.kcal.left", { kcal: fmt(kcal.remaining, 0) })
             : t("dashboard.tiles.kcal.over", { kcal: fmt(-kcal.remaining, 0) }),
       fraction: kcal.target === null ? null : kcal.ratio,
-      href: "/app/zywienie",
+      href: kcal.missingHref ?? "/app/zywienie",
     });
   }
 

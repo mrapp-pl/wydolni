@@ -2,6 +2,7 @@
 import { act, type ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { textFingerprint } from "@wydolni/core/strength-execution";
 import { readSeenComments } from "@/lib/comments-seen";
 import { AthletesNewsCard, FromCoachCard } from "./CoachNewsCards";
 
@@ -138,6 +139,32 @@ describe("AthletesNewsCard", () => {
     visited("2026-12-22T10:00:00Z");
     await show(AthletesNewsCard);
     expect(links()).toEqual([["Ola: 1 nowa notatka w planie", `/app/trener/podopieczni/${OLA}?sekcja=plan`]]);
+  });
+
+  it("a strength note without a reply leads to strength; one the coach has opened is not news", async () => {
+    visited("2026-12-23T10:00:00Z");
+    tables.strength_exercise_logs = [
+      { id: "g1", athlete_id: OLA, athlete_note: "Za ciężko", coach_reply: "" },
+      { id: "g2", athlete_id: OLA, athlete_note: "Bolało kolano", coach_reply: "" },
+      { id: "g3", athlete_id: OLA, athlete_note: "Lekko", coach_reply: "Dodaj 2 kg" },
+    ];
+    window.localStorage.setItem("wydolni:strengthCoachSeenNotes", JSON.stringify({ g2: textFingerprint("Bolało kolano") }));
+    await show(AthletesNewsCard);
+    expect(links()).toEqual([["Ola: 1 nowa notatka do odpowiedzi", `/app/trener/podopieczni/${OLA}?sekcja=silownia`]]);
+  });
+
+  it("an athlete without a name is called by the address the coach invited; else there is no name", async () => {
+    visited("2026-12-20T10:00:00Z");
+    tables.linked_profiles = [{ id: OLA, display_name: null }];
+    const link = tables.coach_links![0]!;
+    tables.coach_links = [{ ...link, direction: "coach_invites_athlete", invited_email: "ola@example.test" }];
+    await show(AthletesNewsCard);
+    expect(links()[0]?.[0]).toMatch(/^ola@example\.test: /);
+    tables.coach_links = [{ ...link, direction: "athlete_invites_coach", invited_email: "coach@example.test" }];
+    act(() => root.unmount());
+    root = createRoot(host);
+    await show(AthletesNewsCard);
+    expect(links()[0]?.[0]).toMatch(/^Sportowiec bez imienia: /);
   });
 
   it("as the first card of the screen it also says that nothing is new, with the way to the athletes", async () => {

@@ -101,6 +101,7 @@ export const plStrength = {
     suggestionVideo: "z filmem",
     selfCoached: "To Twój własny plan.",
     athleteScoped: "Układasz plan podopiecznego. Zmiany zapisują się na jego koncie i sportowiec widzi je od razu.",
+    removeLogged: "Tego nie usuniesz: sportowiec zapisał już wykonanie.",
     saveDenied: "Nie udało się zapisać. Sportowiec mógł cofnąć dostęp albo masz tylko podgląd.",
     emptySession: "Ten trening nie ma jeszcze ćwiczeń.",
     saved: "Zapisano",
