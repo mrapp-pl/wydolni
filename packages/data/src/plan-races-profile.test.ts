@@ -292,6 +292,10 @@ describe("planDayHeadline", () => {
     expect(p1.text).not.toContain(p1.catalog!.name!);
   });
 
+  it("repetitions of the day do not stand next to the catalog's number of repetitions", () => {
+    expect(planDayHeadline(day("P3", "3×1 km", 9))).toEqual({ text: "3×1 km", km: 9, catalog: { code: "P3", name: null, slug: "p3" } });
+  });
+
   it("dzień dodany ręcznie (tytuł = nazwa jednostki) → same km, nazwa w etykiecie", () => {
     expect(planDayHeadline(day("D1", "Wybieganie 16–18 km", 12.5))).toEqual({
       text: "12,5 km",

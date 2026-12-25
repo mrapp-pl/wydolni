@@ -42,6 +42,8 @@ export interface LevelPlanInput {
   /** from the profile: fitness index or 10 km pace (s/km) and the lab threshold pace (s/km) */
   profile?: { fitnessIndex?: number | null; t10k?: number | null; labThresholdPace?: number | null };
   otherRaces?: BlockRace[];
+  /** catalog units of the week just before the plan, so its first week does not repeat them */
+  lastUnits?: readonly string[];
   /** one hard day a week and a lower peak */
   calmer?: boolean;
 }
@@ -888,7 +890,7 @@ export function generateLevelPlan(input: LevelPlanInput): LevelPlan | null {
   let lastLong: number | null = null;
   let previousKm = base;
   let sundayLong: number | undefined;
-  let avoid: ReadonlySet<string> = new Set();
+  let avoid: ReadonlySet<string> = new Set((input.lastUnits ?? []).filter(isRotated));
   const turns: Partial<Record<Phase, number>> = {};
 
   phases.forEach((phase, i) => {
