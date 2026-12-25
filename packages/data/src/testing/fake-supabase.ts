@@ -62,8 +62,8 @@ export interface FakeSupabase {
   setUser(userId: string | null): void;
   /** Następny zapis do tabeli zwróci błąd (np. zerwane połączenie w połowie migracji). */
   failNextInsert(table: string): void;
-  /** The next read of the table fails. */
-  failNextRead(table: string): void;
+  /** The next read of the table fails (default: a dropped connection). */
+  failNextRead(table: string, code?: string): void;
   /** Every read that reached the "database", with the filtered columns. */
   reads: { table: string; columns: string[] }[];
   rows(table: string): Row[];
@@ -74,7 +74,7 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
   const tables = new Map<string, Row[]>();
   const unique = { ...DEFAULT_UNIQUE, ...options.unique };
   const failing = new Set<string>();
-  const failingReads = new Set<string>();
+  const failingReads = new Map<string, string>();
   const reads: { table: string; columns: string[] }[] = [];
   const rpcCalls: { fn: string; args: Row }[] = [];
   let seq = 0;
@@ -318,7 +318,9 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
         return this.returning ? this.shape(removed) : { data: null, error: null };
       }
       reads.push({ table: this.table, columns: this.filters.map(([column]) => column) });
-      if (failingReads.delete(this.table)) return { data: null, error: { code: "08006", message: "connection lost" } };
+      const failure = failingReads.get(this.table);
+      failingReads.delete(this.table);
+      if (failure !== undefined) return { data: null, error: { code: failure, message: failure === "08006" ? "connection lost" : "read refused" } };
       let found = list.filter((row) => this.matches(row));
       for (const [column, asc] of [...this.orders].reverse()) {
         found = found.slice().sort((a, b) => {
@@ -539,8 +541,8 @@ export function fakeSupabase(options: FakeSupabaseOptions): FakeSupabase {
     failNextInsert(table) {
       failing.add(table);
     },
-    failNextRead(table) {
-      failingReads.add(table);
+    failNextRead(table, code = "08006") {
+      failingReads.set(table, code);
     },
     reads,
     rows,

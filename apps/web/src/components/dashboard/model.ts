@@ -23,6 +23,7 @@ import type { Domain } from "@wydolni/ui-tokens";
 import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
 import { loadGoals, weightGoalView, type GoalsData } from "@/components/goals/model";
 import { dateLong } from "@/components/goals/ui";
+import { FOOD_DATA_HREF, WELLNESS_HREF } from "@/components/nutrition/focus-link";
 import { fmt } from "@/components/nutrition/format";
 import { loadAthlete, repos, type Athlete } from "@/components/plan/data";
 import { toStored } from "@/components/plan/PlanView";
@@ -182,6 +183,8 @@ export interface KcalToday {
   target: number | null;
   ratio: number;
   remaining: number | null;
+  /** where the missing data is typed in; only without a target */
+  missingHref?: string;
 }
 
 export interface FoodTodayData {
@@ -203,7 +206,7 @@ export function foodToday(day: DayData, model: DayModel): FoodTodayData {
   const eaten = model.eaten;
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
   return {
-    kcal: { eaten: eaten.kcal, target: target?.kcal ?? null, ratio: balance?.ratio ?? 0, remaining: balance?.remaining ?? null },
+    kcal: { eaten: eaten.kcal, target: target?.kcal ?? null, ratio: balance?.ratio ?? 0, remaining: balance?.remaining ?? null, ...(target ? {} : { missingHref: day.settings ? WELLNESS_HREF : FOOD_DATA_HREF }) },
     macros: target
       ? [
           { key: "protein", label: t("nutrition.macros.protein"), eaten: eaten.proteinG, target: target.macros.proteinG, targetText: fmt(target.macros.proteinG, 0) },
@@ -349,7 +352,7 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
             ? t("dashboard.tiles.kcal.left", { kcal: fmt(kcal.remaining, 0) })
             : t("dashboard.tiles.kcal.over", { kcal: fmt(-kcal.remaining, 0) }),
       fraction: kcal.target === null ? null : kcal.ratio,
-      href: "/app/zywienie",
+      href: kcal.missingHref ?? "/app/zywienie",
     });
   }
 

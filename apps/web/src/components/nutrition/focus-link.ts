@@ -20,6 +20,9 @@ export function mealFocusHref(search: string): string {
   return day === null ? MEAL_FOCUS_HREF : `${NUTRITION_PATH}?day=${day}&${MEAL_FOCUS_QUERY}`;
 }
 
+/** „Dane do wyliczeń” (sex, year of birth, height, weight), before they are filled in. */
+export const FOOD_DATA_HREF = "/app/zywienie#dane-do-wyliczen";
+
 /** Weight, sleep, resting heart rate and HRV of the day (`WellnessCard`). */
 export const WELLNESS_HREF = "/app/zywienie#wellness";
 

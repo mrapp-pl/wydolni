@@ -477,6 +477,26 @@ describe("przełączanie urządzenie ↔ konto", () => {
     expect(local.collections.wellness_days.map((d) => (d as Note).day)).toEqual(["2026-11-01"]);
   });
 
+  it("an id that is not a UUID (a mistyped address) means no such row; a dropped connection is still an error", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const repo = createActivitiesRepo(withRemote(memoryStore(), supabaseRemote(fake.client)));
+    fake.failNextRead("activities", "22P02");
+    fake.failNextRead("activity_streams", "22P02");
+    expect(await repo.get("not-an-id")).toBeNull();
+    expect(await repo.getStream("not-an-id")).toBeNull();
+    fake.failNextRead("activities");
+    await expect(repo.get("not-an-id")).rejects.toThrow(/connection lost/);
+  });
+
+  it("a malformed id also means no such row when the view is missing and the table is read instead", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const activities = supabaseCollection(fake.client, "activities", { userId: ME, readFrom: "activities_view" });
+    fake.failNextRead("activities_view", "PGRST205");
+    fake.failNextRead("activities", "22P02");
+    expect(await activities.get("not-an-id")).toBeNull();
+    expect(fake.reads.map((r) => r.table)).toEqual(["activities_view", "activities"]);
+  });
+
   it("backend trzyma jedną kolekcję na tabelę i nie obsługuje nieznanych nazw", () => {
     const backend = supabaseBackend(fakeSupabase({ userId: ME }).client, ME);
     expect(backend.collection("shoes")).toBe(backend.collection("shoes"));
