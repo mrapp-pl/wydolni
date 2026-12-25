@@ -38,7 +38,10 @@ describe("parseSets / parseRir", () => {
     expect(parseRir("RIR 3").parsed).toEqual({ kind: "rir", value: 3 });
     expect(parseRir("rir0").parsed).toEqual({ kind: "rir", value: 0 });
     expect(parseRir("").parsed).toEqual({ kind: "none" });
+    expect(parseRir("2")).toEqual({ raw: "2", parsed: { kind: "rir", value: 2 } });
     expect(parseRir("rir9").parsed).toBeNull();
+    expect(parseRir("9").parsed).toBeNull();
+    expect(parseRir("1-2").parsed).toBeNull();
   });
 });
 
@@ -105,6 +108,7 @@ describe("formatPrescription", () => {
   });
   it("skips empty parts and keeps raw text of invalid ones", () => {
     expect(formatPrescription({ repsText: "12", sets: "2", rir: "", tempo: "-", restText: "" })).toBe("2 × 12");
+    expect(formatPrescription({ repsText: "8", sets: 3, rir: "2" })).toBe("3 × 8 · RIR 2");
     expect(formatPrescription({ repsText: "do upadku", sets: 2, rir: "rir?" })).toBe("2 × do upadku · rir?");
     expect(formatPrescription({ repsText: "", sets: null })).toBe("");
   });

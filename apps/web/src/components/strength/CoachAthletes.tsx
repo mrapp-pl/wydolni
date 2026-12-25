@@ -3,19 +3,16 @@
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { isModuleOn } from "@wydolni/core/app-modules";
-import { countAwaitingReply } from "@wydolni/core/strength-execution";
 import type { StrengthAthleteLink } from "@wydolni/data/strength-coach";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
-import { readCoachSeenNotes } from "@/lib/strength-coach-seen";
+import { t } from "@wydolni/ui-tokens/i18n";
 import { useModules } from "@/lib/modules";
-import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
-import { athleteHref } from "@/components/coach/sections";
+import { athleteHref, athleteLabel } from "@/components/coach/sections";
 import { Loading } from "@/components/plan/ui";
 import { StrengthEditor } from "./StrengthEditor";
 import { StrengthExecution, type ExecutionSource } from "./StrengthExecution";
-import { coachEditorScope, coachExecutionSource, loadAthleteLogs, loadCoachAthletes } from "./coachAccess";
+import { coachEditorScope, coachExecutionSource, loadCoachAthletes } from "./coachAccess";
 import type { EditorScope } from "./editorSource";
 
 export const ATHLETES_HREF = "/app/trener/podopieczni";
@@ -32,19 +29,6 @@ export function useHasStrengthAthletes(): boolean | null {
     return () => { alive = false; };
   }, [enabled]);
   return enabled ? state : false;
-}
-
-/** Count of the athlete's notes and skip reasons with no reply that the coach has not opened on this device. */
-export function NewNotesBadge({ athleteId }: { athleteId: string }) {
-  const [count, setCount] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    void loadAthleteLogs(athleteId).then((logs) => {
-      if (alive && logs) setCount(countAwaitingReply(logs, readCoachSeenNotes()));
-    }, () => undefined);
-    return () => { alive = false; };
-  }, [athleteId]);
-  return count > 0 ? <Badge tone="accent">{tp("strength.athletes.newNotes", count)}</Badge> : null;
 }
 
 type LinkState = { kind: "loading" } | { kind: "error" } | { kind: "no-access" } | { kind: "ok"; link: StrengthAthleteLink };
@@ -71,9 +55,9 @@ function useStrengthLink(athleteId: string): { state: LinkState; retry: () => vo
 
 /** Whose plan this is, with the way back to that athlete (not to the whole list). */
 function AthleteHeading({ link }: { link: StrengthAthleteLink }) {
-  const name = link.displayName || t("coachHub.list.unnamed");
+  const name = athleteLabel(link);
   return (
-    <h2 className="text-xl font-semibold text-ink">
+    <h2 className="text-xl font-semibold text-ink [overflow-wrap:anywhere]">
       <Link href={athleteHref(link.athleteId, "strength")} aria-label={t("coachHub.strength.backLabel", { name })} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
         {name}
       </Link>

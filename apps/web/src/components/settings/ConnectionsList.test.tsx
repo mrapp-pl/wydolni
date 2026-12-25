@@ -1,5 +1,9 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+const account = vi.hoisted(() => ({ status: "signedOut" }));
+vi.mock("@/lib/account", () => ({ useAccount: () => account }));
+
 import { ConnectionsList, CONNECTION_ROWS } from "./ConnectionsList";
 
 describe("ConnectionsList", () => {
@@ -16,6 +20,15 @@ describe("ConnectionsList", () => {
     expect(html.match(/<a /g)).toHaveLength(CONNECTION_ROWS.filter((r) => r.href).length);
     expect(html).toContain("Wkrótce");
     expect(html).toContain("Niedostępne");
+  });
+
+  it("says where the copy comes from: the device, or the account after signing in", () => {
+    expect(renderToStaticMarkup(<ConnectionsList />)).toContain("zapisane w tym urządzeniu");
+    account.status = "signedIn";
+    const html = renderToStaticMarkup(<ConnectionsList />);
+    account.status = "signedOut";
+    expect(html).toContain("zapisane na Twoim koncie");
+    expect(html).not.toContain("w tym urządzeniu");
   });
 
   it("does not override the visible text of a link with an aria-label (WCAG 2.5.3)", () => {

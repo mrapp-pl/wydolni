@@ -13,9 +13,10 @@ import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { Notice } from "@/components/ui/Notice";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 
-type Failure = Extract<AddZonesResult, { ok: false }>["reason"] | "check";
+type Failure = Extract<AddZonesResult, { ok: false }>["reason"] | "check" | "same";
 const FAILURE_KEY = {
   check: "coachZones.form.check",
+  same: "coachZones.form.same",
   empty: "coachZones.form.empty",
   date: "coachZones.form.date",
   changed: "coachZones.form.changed",
@@ -28,7 +29,8 @@ const FAILURE_KEY = {
  * profile. Starts from the version in force; `onChanged` reloads it when the athlete saved another one meanwhile.
  */
 export function CoachZonesForm({ repo, current, onSaved, onChanged }: { repo: CoachZonesRepo; current: ZonesRow | null; onSaved: () => void; onChanged: () => void }) {
-  const [form, setForm] = useState(() => labFormFromZones(current, todayLocal()));
+  const [initial] = useState(() => labFormFromZones(current, todayLocal()));
+  const [form, setForm] = useState(initial);
   const [submitted, setSubmitted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -41,6 +43,8 @@ export function CoachZonesForm({ repo, current, onSaved, onChanged }: { repo: Co
       focusInvalidSoon(card.current);
       return setFailure("check");
     }
+    // Nothing touched: another version with the same results would only lengthen the history (it cannot be deleted here).
+    if (current && JSON.stringify(form) === JSON.stringify(initial)) return setFailure("same");
     setFailure(null);
     setBusy(true);
     const result = await repo.add(input, current?.id ?? null, todayLocal());

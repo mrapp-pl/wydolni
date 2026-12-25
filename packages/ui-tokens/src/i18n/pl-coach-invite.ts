@@ -23,6 +23,9 @@ export const plCoachInvite = {
   copied: "Skopiowano link",
   copyFailed: "Nie udało się skopiować. Zaznacz link i skopiuj go ręcznie.",
   noMail: "Wyślij go SMS-em, w komunikatorze albo e-mailem. Wydolni nie wysyła wiadomości.",
+  /** Quiet line for a person without a name in the profile. */
+  nameHint: "Druga osoba nie zobaczy Twojego imienia, bo nie ma go w Profilu.",
+  nameLink: "Dodaj imię",
   settings: {
     title: "Trener",
     lead: "Zaproś swojego trenera. Wybierz, co zobaczy — dostęp cofniesz w każdej chwili.",

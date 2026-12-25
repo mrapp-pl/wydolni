@@ -33,6 +33,7 @@ import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { readinessView } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
+import { LAST_HARD_SESSION_DAYS, lastHardSession } from "@wydolni/core/last-hard-session";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { MoodCard } from "@/components/plan/MoodCard";
 import { StepsWeekCard } from "@/components/plan/StepsWeekCard";
@@ -67,7 +68,7 @@ async function load(today: string) {
   // Readiness uses sleep / resting HR / HRV: health data, shown only with the health consent.
   const health = await consents.isGranted("health_data");
   const lastStart = lastWeekStart(today);
-  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday, wellnessRows, lastDays] = await Promise.all([
+  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday, wellnessRows, lastDays, sessions] = await Promise.all([
     loadAthlete(today),
     repos.plan.listRange(week[0]!, week[6]!),
     repos.plan.executed(week[0]!, week[6]!),
@@ -81,6 +82,8 @@ async function load(today: string) {
     // 67 dni: zakres HRV (60 dni przed oknem 7 dni, #2109) — wcześniej 45.
     health ? wellness.range(addDays(today, -(HRV_TREND.bandDays + HRV_TREND.days)), today) : Promise.resolve(null),
     repos.plan.listRange(lastStart, addDays(lastStart, 6)),
+    // Sessions of the last days for the "last hard session" line on the readiness card (health consent only, as the card).
+    health ? repos.plan.recentSessions(addDays(today, -LAST_HARD_SESSION_DAYS - 1)).catch(() => []) : Promise.resolve([]),
   ]);
   return {
     athlete,
@@ -94,6 +97,7 @@ async function load(today: string) {
     hasUpcomingPlan: futurePlan.length > 0,
     upcomingDays: futurePlan,
     wellnessRows,
+    lastHard: lastHardSession(sessions, new Date()),
     lastDays,
     kcalToday: mealsToday.reduce((sum, m) => sum + (m.kcal ?? 0), 0),
   };
@@ -269,7 +273,7 @@ export default function TodayScreen() {
       </View>
       {firstRun ? <FirstRunCard userType={mode} onDismiss={() => setFirstRunSkipped(true)} /> : null}
       {/* Order by moment (ux-kierunek §5.1, #2160, as on the web home #925): state, plan, food, then the rest. */}
-      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)} plannedToday={plannedToday} /> : null}
+      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)} plannedToday={plannedToday} lastHard={data.lastHard} /> : null}
       {/* Lifestyle mode: the meal is the primary action (decision 70), so food comes before the plan. */}
       {mode === "lifestyle" ? foodBlock : planBlock}
       {mode === "lifestyle" ? planBlock : foodBlock}

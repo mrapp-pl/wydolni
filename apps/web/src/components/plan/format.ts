@@ -3,6 +3,7 @@ import { isoWeekday } from "@wydolni/core/calendar";
 import { getUnit, unitPaces } from "@wydolni/core/catalog";
 import type { PaceZone } from "@wydolni/core/paces";
 import { planPacesText } from "@wydolni/core/plan-paces";
+import { ANY_RACE_SLOWEST_PACE, raceTimeFor } from "@wydolni/core/plan-levels";
 import { formatPaceRange } from "@wydolni/core/plan-week";
 import { approxDuration, parseDuration } from "@wydolni/core/time";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -59,6 +60,15 @@ export function parseTime(text: string): number | null {
   if (!v.includes(":")) return null;
   const s = parseDuration(v);
   return s !== null && s > 0 ? s : null;
+}
+
+/**
+ * Time of a race typed for its distance: "1:45" for a half marathon is 1 h 45 min, not 1 min 45 s. null = it cannot be
+ * read or cannot be right for the distance. Without a distance it is only read.
+ */
+export function parseRaceTime(text: string, km: number | null): number | null {
+  const s = parseTime(text);
+  return km !== null && km > 0 ? raceTimeFor(km, s, ANY_RACE_SLOWEST_PACE) : s;
 }
 
 /** Tempa jednostki z T10K profilu: "Q 4:05–4:12 · R 3:35–3:43". */

@@ -139,9 +139,9 @@ export async function exportAllData(store: KeyValueStore, options: AccountOption
   };
 }
 
-/** Nazwa pliku eksportu: `wydolni-dane-RRRR-MM-DD.json` (data w Europe/Warsaw). */
-export function exportFileName(data: Pick<DataExport, "exported_on">): string {
-  return `wydolni-dane-${data.exported_on}.json`;
+/** Nazwa pliku eksportu: `wydolni-dane-RRRR-MM-DD.json` z urządzenia, `wydolni-konto-…` z konta (data w Europe/Warsaw). */
+export function exportFileName(data: Pick<DataExport, "exported_on" | "mode">): string {
+  return `wydolni-${data.mode === "account" ? "konto" : "dane"}-${data.exported_on}.json`;
 }
 
 /** Eksport jako tekst pliku JSON (wcięcia — plik ma być czytelny także dla człowieka). */

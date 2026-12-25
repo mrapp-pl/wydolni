@@ -52,21 +52,23 @@ export interface AthleteNews {
   workouts: number;
   comments: number;
   planNotes: number;
+  /** Notes under strength exercises that wait for a reply (which count: strength-execution.ts). */
+  strengthNotes: number;
 }
 
 /**
  * What the coach has not seen of one athlete. Workouts and plan notes count from the coach's last visit: before the
- * first one there is no mark, and an athlete's whole history would be "new", so only comments are counted.
+ * first one there is no mark, and an athlete's whole history would be "new", so only comments and strength notes are counted.
  */
 export function athleteNews(
-  input: { workoutsAddedAt: readonly string[]; planNotesAt: readonly string[]; unreadComments: number },
+  input: { workoutsAddedAt: readonly string[]; planNotesAt: readonly string[]; unreadComments: number; strengthNotes: number },
   visitedAt: string | null | undefined,
 ): AthleteNews {
   const after = (times: readonly string[]) => (visitedAt ? times.filter((at) => at > visitedAt).length : 0);
-  return { workouts: after(input.workoutsAddedAt), comments: input.unreadComments, planNotes: after(input.planNotesAt) };
+  return { workouts: after(input.workoutsAddedAt), comments: input.unreadComments, planNotes: after(input.planNotesAt), strengthNotes: input.strengthNotes };
 }
 
-export const hasNews = (n: AthleteNews): boolean => n.workouts + n.comments + n.planNotes > 0;
+export const hasNews = (n: AthleteNews): boolean => n.workouts + n.comments + n.planNotes + n.strengthNotes > 0;
 
 /** First day (YYYY-MM-DD) that can still bring news. */
 export const newsSince = (today: string): string => addDays(today, -COACH_NEWS_DAYS);
