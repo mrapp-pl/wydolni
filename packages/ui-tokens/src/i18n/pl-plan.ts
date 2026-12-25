@@ -407,6 +407,13 @@ export const plPlan = {
   },
   profile: {
     lead: "Dane, z których liczę tempa, strefy tętna i plan. Zostają na tym urządzeniu.",
+    name: {
+      title: "Imię",
+      label: "Twoje imię",
+      hint: "Nieobowiązkowe. Zobaczy je tylko trener lub podopieczny połączony z Twoim kontem i osoba, której wyślesz zaproszenie.",
+      tooLong: "Za długie: najwyżej {max} znaków.",
+      save: "Zapisz imię",
+    },
     basics: "Podstawowe dane",
     birthYear: "Rok urodzenia",
     birthYearError: "Konto jest dla osób, które mają co najmniej 16 lat.",
