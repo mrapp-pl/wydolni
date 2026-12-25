@@ -102,7 +102,7 @@ select is((select count(*)::int from public.coach_invite_details(current_setting
 select throws_ok(format('select public.accept_invite_as_coach(%L, %L, %L)', current_setting('tests.full'), 'TRN-WARUNKI-002@0.1', repeat('a', 64)),
   '22023', null, 'inny adres e-mail nie przyjmie zaproszenia');
 select tests.authenticate_as('c@test.pl');
-select is((select count(*)::int from public.meals), 0, 'przed przyjęciem trener nie widzi diety');
+select is((select count(*)::int from public.linked_meals), 0, 'przed przyjęciem trener nie widzi diety');
 select is((select direction || ' ' || inviter_name || ' ' || cardinality(permissions) from public.coach_invite_details(current_setting('tests.full'))),
   'athlete_invites_coach a 9', 'zaproszony trener widzi kierunek, zapraszającego i zakres');
 select throws_ok(format('select public.accept_invite_as_coach(%L, %L, %L)', current_setting('tests.full'), '', repeat('a', 64)),
@@ -118,18 +118,18 @@ select throws_ok(format('select public.accept_invite_as_coach(%L, %L, %L)', curr
 -- 5. Trener z pełnym zakresem: wszystko A poza Stravą; nic z B.
 select is((select array_agg(title order by title)::text from public.activities), '{"A run"}',
   'trener widzi trening z tętnem, ale nie wiersz Stravy');
-select is((select count(*)::int from public.wellness_days where user_id = current_setting('tests.a')::uuid), 1, 'trener widzi regenerację A');
-select is((select count(*)::int from public.meals where user_id = current_setting('tests.a')::uuid), 1, 'trener widzi posiłki A');
+select is((select count(*)::int from public.linked_wellness_days where user_id = current_setting('tests.a')::uuid), 1, 'trener widzi regenerację A');
+select is((select count(*)::int from public.linked_meals where user_id = current_setting('tests.a')::uuid), 1, 'trener widzi posiłki A');
 select is((select count(*)::int from public.nutrition_days), 1, 'trener widzi ustawienia dnia żywienia A');
-select is((select count(*)::int from public.nutrition_settings), 1, 'trener widzi ustawienia żywienia A');
+select is((select count(*)::int from public.nutrition_settings), 0, 'ustawienia żywienia widzi tylko A');
 select is((select count(*)::int from public.water_days), 1, 'trener widzi wodę A');
-select is((select count(*)::int from public.races), 1, 'trener widzi starty A');
+select is((select count(*)::int from public.linked_races), 1, 'trener widzi starty A');
 select is((select count(*)::int from public.athlete_zones), 1, 'trener widzi strefy A');
 select is((select count(*)::int from public.strength_programs), 1, 'trener widzi plan siłowy A');
 select lives_ok(format($f$ insert into public.plan_days (user_id, day, title, coach_note) values (%L, '2026-12-23', 'Rytm', 'Lekko') $f$,
   current_setting('tests.a')), 'trener dopisuje dzień planu z notatką trenera');
 select is((select count(*)::int from public.plan_days), 2, 'trener widzi plan biegowy A');
-select is((select count(*)::int from public.meals where user_id = current_setting('tests.b')::uuid), 0, 'trener nie widzi diety B');
+select is((select count(*)::int from public.linked_meals where user_id = current_setting('tests.b')::uuid), 0, 'trener nie widzi diety B');
 select throws_ok(format($f$ insert into public.meals (user_id, day, meal_type, name) values (%L, '2026-12-21', 'snack', 'x') $f$,
   current_setting('tests.a')), '42501', null, 'dieta tylko do odczytu: trener nie dopisze posiłku');
 update public.water_days set ml = 1 where user_id = current_setting('tests.a')::uuid;
@@ -138,7 +138,7 @@ select is((select ml from public.water_days), 2000, 'trener nie zmieni wpisu wod
 
 -- 6. Trener bez zaproszenia nie widzi niczego.
 select tests.authenticate_as('n@test.pl');
-select is((select count(*)::int from public.meals) + (select count(*)::int from public.wellness_days)
+select is((select count(*)::int from public.linked_meals) + (select count(*)::int from public.linked_wellness_days)
   + (select count(*)::int from public.activities) + (select count(*)::int from public.water_days), 0,
   'trener bez zaproszenia nie widzi diety, regeneracji ani treningów');
 
@@ -149,13 +149,13 @@ select tests.authenticate_as('r@test.pl');
 select lives_ok(format('select public.accept_invite_as_coach(%L, %L, %L)', current_setting('tests.r'), 'TRN-WARUNKI-002@0.1', repeat('a', 64)),
   'trener R przyjmuje zakres bez diety');
 select is((select count(*)::int from public.activities), 1, 'R widzi treningi A');
-select is((select count(*)::int from public.meals) + (select count(*)::int from public.water_days)
+select is((select count(*)::int from public.linked_meals) + (select count(*)::int from public.water_days)
   + (select count(*)::int from public.nutrition_days) + (select count(*)::int from public.nutrition_settings), 0,
   'bez nutrition_read trener nie widzi diety');
 select tests.authenticate_as('a@test.pl');
 select lives_ok($$ update public.coach_links set status = 'revoked' where invited_email = 'r@test.pl' $$, 'A cofa dostęp R');
 select tests.authenticate_as('r@test.pl');
-select is((select count(*)::int from public.activities) + (select count(*)::int from public.wellness_days), 0,
+select is((select count(*)::int from public.activities) + (select count(*)::int from public.linked_wellness_days), 0,
   'po cofnięciu R nie widzi niczego');
 
 -- 8. Trener zaprasza sportowca: warunki przy tworzeniu, B wybiera zakres i wyraża zgodę przy przyjęciu.
@@ -192,8 +192,8 @@ select is((select permissions::text || ' ' || status::text || ' ' || (athlete_id
 select is((select document_hash || ' ' || (metadata -> 'permissions')::text from public.legal_events where event_type = 'coach_sharing_consented'),
   repeat('e', 64) || ' ["plan_read", "nutrition_read"]', 'zgoda B zapisana z zakresem');
 select tests.authenticate_as('c@test.pl');
-select is((select count(*)::int from public.meals where user_id = current_setting('tests.b')::uuid), 1, 'C widzi dietę B');
-select is((select count(*)::int from public.wellness_days where user_id = current_setting('tests.b')::uuid), 0,
+select is((select count(*)::int from public.linked_meals where user_id = current_setting('tests.b')::uuid), 1, 'C widzi dietę B');
+select is((select count(*)::int from public.linked_wellness_days where user_id = current_setting('tests.b')::uuid), 0,
   'C nie widzi regeneracji B (B jej nie udostępnił)');
 
 -- 9. Wygasły token: nie przyjmie i podgląd mówi „nieważne”.
@@ -211,7 +211,7 @@ select set_config('tests.narrow', (select token from public.invite_coach('c@test
 select tests.authenticate_as('c@test.pl');
 select lives_ok(format('select public.accept_invite_as_coach(%L, %L, %L)', current_setting('tests.narrow'), 'TRN-WARUNKI-002@0.1', repeat('a', 64)),
   'trener przyjmuje nowe, węższe zaproszenie');
-select is((select count(*)::int from public.meals where user_id = current_setting('tests.a')::uuid), 0,
+select is((select count(*)::int from public.linked_meals where user_id = current_setting('tests.a')::uuid), 0,
   'po zastąpieniu zakresu trener nie widzi diety A');
 select is((select count(*)::int from public.strength_programs where athlete_id = current_setting('tests.a')::uuid), 1,
   'po zastąpieniu zakresu trener dalej widzi plan siłowy A');
@@ -238,7 +238,7 @@ select throws_ok($$ update public.coach_links set permissions = '{plan_read,nutr
 select lives_ok($$ update public.coach_links set permissions = '{plan_read}' where invited_email = 'b@test.pl' $$,
   'sportowiec zawęża zakres aktywnego połączenia');
 select tests.authenticate_as('c@test.pl');
-select is((select count(*)::int from public.meals where user_id = current_setting('tests.b')::uuid), 0, 'po zawężeniu C nie widzi diety B');
+select is((select count(*)::int from public.linked_meals where user_id = current_setting('tests.b')::uuid), 0, 'po zawężeniu C nie widzi diety B');
 select throws_ok($$ update public.coach_links set permissions = '{plan_read,plan_write}' where invited_email = 'b@test.pl' $$,
   '42501', null, 'trener nie zmieni zakresu aktywnego połączenia');
 select set_config('tests.pendingToX', (select token from public.invite_athlete('pend@test.pl', '{plan_read,wellness_read}',
@@ -285,7 +285,7 @@ select throws_ok($$ select public.invite_coach(repeat('x', 250) || '@t.pl', '{ac
 select tests.authenticate_as('b@test.pl');
 select lives_ok($$ update public.coach_links set status = 'revoked' where invited_email = 'b@test.pl' $$, 'B cofa dostęp trenera');
 select tests.authenticate_as('c@test.pl');
-select is((select count(*)::int from public.meals where user_id = current_setting('tests.b')::uuid), 0, 'po cofnięciu C nie widzi diety B');
+select is((select count(*)::int from public.linked_meals where user_id = current_setting('tests.b')::uuid), 0, 'po cofnięciu C nie widzi diety B');
 
 select * from finish();
 rollback;

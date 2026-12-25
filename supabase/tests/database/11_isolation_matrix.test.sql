@@ -186,9 +186,8 @@ select throws_ok(
 -- 5. Trener z pełnym zakresem: widzi tylko dane treningowe i regenerację, nigdy żywienia, celów, butów ani dowodów.
 select tests.authenticate_as('full@test.pl');
 select set_eq($$ select tbl from pg_temp.visible(current_setting('tests.a')::uuid) where n > 0 $$,
-  array['coach_links', 'plan_days', 'races', 'race_results', 'activities', 'activity_streams',
-        'athlete_zones', 'wellness_days', 'comments'],
-  'trener z pełnym zakresem: tylko trening, starty, strefy, regeneracja i wątek aktywności');
+  array['coach_links', 'plan_days', 'activities', 'activity_streams', 'athlete_zones', 'comments'],
+  'trener z pełnym zakresem: z tabel tylko trening, strefy i wątek aktywności (starty i regeneracja przez widoki)');
 select set_eq($$ select tbl || ':' || op from pg_temp.writable(current_setting('tests.a')::uuid) where n > 0 $$,
   array['coach_links:update', 'plan_days:update'],
   'trener z pełnym zakresem: zmienia tylko plan, nie usuwa dnia startu (oraz odwołuje swoje zaproszenie)');

@@ -62,9 +62,9 @@ select is((select count(*)::int from public.linked_profiles where id = tests.use
 select is((select count(*)::int from public.activities), 1, 'trener widzi aktywności');
 select is((select count(*)::int from public.plan_days), 1, 'trener widzi plan');
 select is((select count(*)::int from public.athlete_zones), 1, 'trener widzi strefy');
-select is((select count(*)::int from public.races), 1, 'trener widzi starty');
-select is((select count(*)::int from public.wellness_days), 0, 'bez wellness_read regeneracja niewidoczna');
-select is((select count(*)::int from public.meals), 0, 'posiłków trener nie widzi nigdy');
+select is((select count(*)::int from public.linked_races), 1, 'trener widzi starty');
+select is((select count(*)::int from public.linked_wellness_days), 0, 'bez wellness_read regeneracja niewidoczna');
+select is((select count(*)::int from public.linked_meals), 0, 'bez nutrition_read posiłki niewidoczne');
 select is((select count(*)::int from public.shoes), 0, 'butów trener nie widzi');
 
 select lives_ok($$ update public.plan_days set coach_note = 'spokojnie' where title = 'A plan' $$,
@@ -129,7 +129,7 @@ update public.coach_links set permissions = permissions || '{plan_write}'::publi
 update public.coach_links set permissions = permissions || '{wellness_read}'::public.coach_permission[]
   where athlete_id = tests.user_id('a@test.pl');
 select tests.authenticate_as('c@test.pl');
-select is((select count(*)::int from public.wellness_days), 1, 'z wellness_read trener widzi regenerację');
+select is((select count(*)::int from public.linked_wellness_days), 1, 'z wellness_read trener widzi regenerację');
 
 -- 5. Trener nie widzi innych biegaczy.
 select tests.authenticate_as('d@test.pl');
