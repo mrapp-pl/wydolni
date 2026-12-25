@@ -10,7 +10,7 @@ import type { ActivityRow } from "@wydolni/data/activities";
 import { catalogCodeFromId, planDayKm, planDayName, planDayOwnText, type PlanDayRow } from "@wydolni/data/plan";
 import { createPlanLinks, type PlanLinks, type RunPlanView } from "@wydolni/data/plan-link";
 import type { ProfileRepo } from "@wydolni/data/profile";
-import { t } from "@wydolni/ui-tokens/i18n";
+import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { loadAthlete } from "@/components/plan/data";
 import { durationLabel } from "@/components/plan/format";
 import { getStore } from "@/lib/data";
@@ -114,8 +114,8 @@ export function repSentences(c: RepComparison): string[] {
   if (c.pace && (c.pace.faster > 0 || c.pace.slower > 0)) {
     out.push(
       c.pace.faster > 0 && c.pace.slower > 0
-        ? t("journal.plan.reps.outside", { faster: c.pace.faster, slower: c.pace.slower })
-        : t(c.pace.faster > 0 ? "journal.plan.reps.faster" : "journal.plan.reps.slower", { n: c.pace.faster || c.pace.slower }),
+        ? t("journal.plan.reps.outside", { faster: tp("journal.plan.reps.faster", c.pace.faster), slower: c.pace.slower })
+        : `${tp(c.pace.faster > 0 ? "journal.plan.reps.faster" : "journal.plan.reps.slower", c.pace.faster || c.pace.slower)}.`,
     );
   }
   if (c.done !== c.planned) out.push(t("journal.plan.reps.planned", { n: c.planned }));

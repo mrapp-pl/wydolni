@@ -2,6 +2,7 @@
 // limit tętna dnia ze stref, naruszenia reguł dla zapisanego tygodnia i plan vs wykonanie.
 
 import { type Level, getUnit } from "./catalog";
+import { addDays, startOfWeek } from "./calendar";
 import { WORK_SPECS } from "./generator";
 import type { HrZone } from "./zones";
 import { type PaceZone, PACE_ZONES, zonePace } from "./paces";
@@ -153,6 +154,23 @@ export function planWeekViolations(current: StoredPlanDay[], previous: StoredPla
   return validateBlock(weeks, level ? { level } : {}).filter((v) => v.week === n && v.code !== "SPECIFIC_TOO_MANY");
 }
 
+/**
+ * Usual km a week from the journal: the mean of the last four full weeks (Monday to Sunday), counted from the first of
+ * them with a run. Null with fewer than two such weeks: too little to say what is usual.
+ */
+export function usualWeeklyKm(done: readonly { date: string; distanceKm: number }[], today: string): number | null {
+  const monday = startOfWeek(today);
+  const weeks = [4, 3, 2, 1].map((back) => {
+    const from = addDays(monday, -7 * back);
+    const to = addDays(from, 6);
+    return done.filter((d) => d.date >= from && d.date <= to).reduce((s, d) => s + d.distanceKm, 0);
+  });
+  const first = weeks.findIndex((km) => km > 0);
+  if (first < 0 || first > 2) return null;
+  const counted = weeks.slice(first);
+  return Math.round(counted.reduce((s, km) => s + km, 0) / counted.length);
+}
+
 export interface WeekNumbers {
   plannedKm: number;
   doneKm: number;
@@ -170,7 +188,8 @@ export function weekNumbers(
   const active = days.filter((d) => d.status !== "skipped");
   const quality = active.filter((d) => {
     const u = d.unit ? getUnit(d.unit) : undefined;
-    return u?.quality === true && !u.long;
+    // hill repeats are a hard session too, although the catalog lists them with the hills
+    return (u?.quality === true && !u.long) || u?.code === "G2";
   }).length;
   const longKm = Math.max(0, ...active.filter((d) => (d.unit ? getUnit(d.unit)?.long : false)).map((d) => d.distanceKm));
   const doneDates = new Set(done.map((d) => d.date));
