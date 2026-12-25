@@ -101,3 +101,11 @@ it("strengthNotes: notes of the asked athletes that have no reply", async () => 
   const strength_exercise_logs = [row({}), row({ athlete_note: "" }), row({ coach_reply: "Zmniejsz" }), row({ athlete_id: "jan" })];
   expect(await strengthNotes(client({ strength_exercise_logs }), ["ola"])).toEqual([{ id: "g1", athleteId: "ola", athleteNote: "Za ciężko", coachReply: "" }]);
 });
+
+it("strengthNotes: when the answer is cut, the newest notes are still there", async () => {
+  const row = (id: string, updated_at: string) => ({ id, athlete_id: "ola", athlete_note: "Za ciężko", coach_reply: "", updated_at });
+  const old = Array.from({ length: MAX_ROWS }, (_, i) => row(`old-${i}`, "2026-12-01T08:00:00Z"));
+  const notes = await strengthNotes(client({ strength_exercise_logs: [...old, row("new", "2026-12-22T08:00:00Z")] }), ["ola"]);
+  expect(notes).toHaveLength(MAX_ROWS);
+  expect(notes[0]?.id).toBe("new");
+});

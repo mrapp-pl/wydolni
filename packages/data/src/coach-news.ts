@@ -92,11 +92,14 @@ export async function athletesActivity(client: WydolniClient, athleteIds: readon
   return out;
 }
 
-/** Notes under strength exercises without a reply, of every athlete who shares strength (which are new: core/strength-execution). */
+/**
+ * Notes under strength exercises without a reply, of every athlete who shares strength (which are new:
+ * core/strength-execution). Newest first: the server cuts an answer at 1000 rows, so only the oldest can be missing.
+ */
 export async function strengthNotes(client: WydolniClient, athleteIds: readonly string[]): Promise<(NoteLog & { athleteId: string })[]> {
   const db = client as unknown as SupabaseClient;
   const rows = rowsOf<{ id: string; athlete_id: string; athlete_note: string; coach_reply: string }>(
-    await db.from("strength_exercise_logs").select("id, athlete_id, athlete_note, coach_reply").in("athlete_id", [...athleteIds]).eq("coach_reply", "").neq("athlete_note", ""),
+    await db.from("strength_exercise_logs").select("id, athlete_id, athlete_note, coach_reply").in("athlete_id", [...athleteIds]).eq("coach_reply", "").neq("athlete_note", "").order("updated_at", { ascending: false }),
   );
   return rows.map((r) => ({ id: r.id, athleteId: r.athlete_id, athleteNote: r.athlete_note, coachReply: r.coach_reply }));
 }
