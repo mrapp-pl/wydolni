@@ -6,10 +6,10 @@ import { todayAdvice, type TodaySession } from "@wydolni/core/today-focus";
 import { ReadinessCard } from "./ReadinessCard";
 import { readinessView } from "./readiness-model";
 
-function card(days: readonly TrendDay[], over: { session?: TodaySession; longRun?: boolean; fromCoach?: boolean; easierPlanProposed?: boolean } = {}) {
+function card(days: readonly TrendDay[], over: { session?: TodaySession; longRun?: boolean; fromCoach?: boolean; easierPlanProposed?: boolean } = {}, plannedToday?: { kind: "run"; unit: string } | null) {
   const view = readinessView(days, TODAY);
   const advice = todayAdvice({ readiness: view.kind === "ready" ? view : null, session: "planned", ...over });
-  return renderToStaticMarkup(<ReadinessCard days={days} today={TODAY} advice={advice} />);
+  return renderToStaticMarkup(<ReadinessCard days={days} today={TODAY} advice={advice} plannedToday={plannedToday} />);
 }
 
 const TODAY = "2026-12-06";
@@ -117,5 +117,13 @@ describe("ReadinessCard — HRV 7-day trend line (#2109)", () => {
   it("no line without enough history", () => {
     const html = card(rows.slice(-10));
     expect(html).not.toContain("śr. 7 dni");
+  });
+
+  it("adds one short-sleep line before a planned quality run, and not before an easy run", () => {
+    const days = [...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 5.5 }];
+    const html = card(days, {}, { kind: "run", unit: "K3" });
+    expect(html).toContain(t("dashboard.readiness.shortSleepHard", { slept: "5,5", usual: "8" }));
+    expect(card(days, {}, { kind: "run", unit: "E4" })).not.toContain('data-testid="readiness-short-sleep"');
+    expect(card(days)).not.toContain('data-testid="readiness-short-sleep"');
   });
 });
