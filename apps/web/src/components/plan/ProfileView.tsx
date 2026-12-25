@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { isAllowedBirthYear, isAllowedHeightCm } from "@wydolni/core/athlete";
 import type { Level } from "@wydolni/core/catalog";
-import type { T10kSource } from "@wydolni/core/paces";
+import { DISTANCE_KM, type T10kSource } from "@wydolni/core/paces";
 import { trainingLevel } from "@wydolni/core/rules";
 import { formatDuration } from "@wydolni/core/time";
 import type { ProfileRow, StoredPaceZones, ZonesRow } from "@wydolni/data/profile";
@@ -15,7 +15,7 @@ import { Field } from "@/components/ui/Field";
 import { focusInvalidSoon, useFocusFirstError } from "@/components/ui/FormErrors";
 import { useSave } from "@/components/ui/useSave";
 import { loadAthlete, repos, useLocalData } from "./data";
-import { parseDecimal, parseIntOrNull, parseTime } from "./format";
+import { parseDecimal, parseIntOrNull, parseRaceTime } from "./format";
 import { labFormFromZones, labFormToZonesInput } from "./lab-form";
 import { LabFields, LabPreview } from "./LabFields";
 import { Checkbox, Loading, SectionTitle, Select } from "./ui";
@@ -180,7 +180,7 @@ export function ZonesForm({ current, today, onSaved }: { current: ZonesRow | nul
     set(value);
   };
 
-  const timeS = parseTime(time);
+  const timeS = parseRaceTime(time, kind === "none" || kind === "test30" ? null : DISTANCE_KM[kind]);
   const distKm = parseDecimal(distance);
   const basis: T10kSource | null =
     kind === "none"

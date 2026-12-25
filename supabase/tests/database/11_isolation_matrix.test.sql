@@ -175,7 +175,7 @@ select throws_ok($$ update public.coach_links set permissions = '{activities}' $
 -- 4. Trener z samym plan_read: profil, zaproszenie i plan; zapis tylko odwołanie własnego zaproszenia.
 select tests.authenticate_as('planonly@test.pl');
 select set_eq($$ select tbl from pg_temp.visible(current_setting('tests.a')::uuid) where n > 0 $$,
-  array['profiles', 'coach_links', 'plan_days'], 'trener plan_read: tylko profil, zaproszenie i plan');
+  array['coach_links', 'plan_days'], 'trener plan_read: tylko zaproszenie i plan');
 select set_eq($$ select tbl || ':' || op from pg_temp.writable(current_setting('tests.a')::uuid) where n > 0 $$,
   array['coach_links:update'], 'trener plan_read: nie zmieni planu ani innych danych');
 select throws_ok(
@@ -186,7 +186,7 @@ select throws_ok(
 -- 5. Trener z pełnym zakresem: widzi tylko dane treningowe i regenerację, nigdy żywienia, celów, butów ani dowodów.
 select tests.authenticate_as('full@test.pl');
 select set_eq($$ select tbl from pg_temp.visible(current_setting('tests.a')::uuid) where n > 0 $$,
-  array['profiles', 'coach_links', 'plan_days', 'races', 'race_results', 'activities', 'activity_streams',
+  array['coach_links', 'plan_days', 'races', 'race_results', 'activities', 'activity_streams',
         'athlete_zones', 'wellness_days', 'comments'],
   'trener z pełnym zakresem: tylko trening, starty, strefy, regeneracja i wątek aktywności');
 select set_eq($$ select tbl || ':' || op from pg_temp.writable(current_setting('tests.a')::uuid) where n > 0 $$,

@@ -151,7 +151,7 @@ export class AccountDataError extends Error {
 }
 
 /** The database refused an id that is not a UUID (a mistyped address): there is no such row. */
-const isMalformedId = (error: unknown) => error instanceof AccountDataError && error.code === "22P02";
+const isMalformedId = (error: unknown) => (error as { code?: string } | null)?.code === "22P02";
 
 /** Naruszenie unikalności (np. drugi wpis tego samego dnia) — migracja traktuje to jako „już jest”. */
 export const isUniqueViolation = (error: unknown) => error instanceof AccountDataError && error.code === "23505";
@@ -165,6 +165,8 @@ export interface SupabaseCollectionOptions {
   pageSize?: number;
   /** Columns to read, comma separated (default all). For a reader that needs only some fields of a row. */
   columns?: string;
+  /** Relation to read instead of the table (a view with the same rows). Until the database has it, the table is read. */
+  readFrom?: string;
   now?: () => number;
 }
 
@@ -178,6 +180,7 @@ export function supabaseCollection<T extends BaseRow>(
   const db = client as unknown as UntypedClient;
   const pageSize = options.pageSize ?? spec.pageSize ?? 1000;
   const columns = options.columns ?? "*";
+  let source: string = options.readFrom ?? table;
   const now = options.now ?? Date.now;
   // All three belong to one account: after a change of user neither kept rows nor a read in progress may be handed over.
   let cache: { userId: string; at: number; rows: T[] } | null = null;
@@ -237,11 +240,19 @@ export function supabaseCollection<T extends BaseRow>(
     return row as unknown as T;
   }
 
+  /** True once: the database does not have `readFrom` yet, so the caller reads again, from the table. */
+  function useTable(from: string, error: { code?: string }): boolean {
+    if (from === table || (error.code !== "PGRST205" && error.code !== "42P01")) return false;
+    source = table;
+    return true;
+  }
+
   /** Every matching row, page by page (PostgREST cuts one answer at 1000 rows without a word). */
   async function readPages(userId: string, field?: string, values?: readonly string[] | { from: string | null; to: string | null }): Promise<T[]> {
     const rows: T[] = [];
     for (let from = 0; ; from += pageSize) {
-      let query = db.from(table).select(columns).eq(spec.owner, userId);
+      const relation = source;
+      let query = db.from(relation).select(columns).eq(spec.owner, userId);
       if (field !== undefined && values !== undefined) {
         if ("from" in values) {
           if (values.from !== null) query = query.gte(field, values.from);
@@ -254,6 +265,7 @@ export function supabaseCollection<T extends BaseRow>(
         .order("created_at", { ascending: true })
         .order("id", { ascending: true })
         .range(from, from + pageSize - 1);
+      if (error && useTable(relation, error)) return readPages(userId, field, values);
       if (error) throw fail(error);
       const page = (data ?? []) as unknown as Row[];
       for (const raw of page) rows.push(fromDb(raw, userId));
@@ -302,11 +314,32 @@ export function supabaseCollection<T extends BaseRow>(
   }
 
   async function readRow(id: string, userId: string): Promise<T | null> {
-    const row = await single(db.from(table).select(columns).eq("id", id).eq(spec.owner, userId).maybeSingle()).catch((error: unknown) => {
-      if (isMalformedId(error)) return null;
-      throw error;
-    });
-    return row ? fromDb(row, userId) : null;
+    const relation = source;
+    const { data, error } = await db.from(relation).select(columns).eq("id", id).eq(spec.owner, userId).maybeSingle();
+    if (error && useTable(relation, error)) return readRow(id, userId);
+    if (isMalformedId(error)) return null;
+    if (error) throw fail(error);
+    return data ? fromDb(data as unknown as Row, userId) : null;
+  }
+
+  async function readColumn(field: string): Promise<string[]> {
+    const userId = await uid();
+    const values: string[] = [];
+    // Not `pageSize`: that one is small for tables with big rows, and only one short column is read here.
+    for (let from = 0; ; from += COLUMN_PAGE) {
+      const relation = source;
+      const { data, error } = await db
+        .from(relation)
+        .select(field)
+        .eq(spec.owner, userId)
+        .order("id", { ascending: true })
+        .range(from, from + COLUMN_PAGE - 1);
+      if (error && useTable(relation, error)) return readColumn(field);
+      if (error) throw fail(error);
+      const page = (data ?? []) as unknown as Row[];
+      for (const row of page) values.push(...textOf(row[field]));
+      if (page.length < COLUMN_PAGE) return values;
+    }
   }
 
   async function single(query: PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>) {
@@ -342,23 +375,7 @@ export function supabaseCollection<T extends BaseRow>(
       return rows.filter((r) => inDays(r, field, from, to) && (where?.(r) ?? true));
     },
 
-    async column(field) {
-      const userId = await uid();
-      const values: string[] = [];
-      // Not `pageSize`: that one is small for tables with big rows, and only one short column is read here.
-      for (let from = 0; ; from += COLUMN_PAGE) {
-        const { data, error } = await db
-          .from(table)
-          .select(field)
-          .eq(spec.owner, userId)
-          .order("id", { ascending: true })
-          .range(from, from + COLUMN_PAGE - 1);
-        if (error) throw fail(error);
-        const page = (data ?? []) as Row[];
-        for (const row of page) values.push(...textOf(row[field]));
-        if (page.length < COLUMN_PAGE) return values;
-      }
-    },
+    column: (field) => readColumn(field),
 
     async get(id) {
       const userId = await uid();

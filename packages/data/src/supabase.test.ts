@@ -488,6 +488,15 @@ describe("przełączanie urządzenie ↔ konto", () => {
     await expect(repo.get("not-an-id")).rejects.toThrow(/connection lost/);
   });
 
+  it("a malformed id also means no such row when the view is missing and the table is read instead", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const activities = supabaseCollection(fake.client, "activities", { userId: ME, readFrom: "activities_view" });
+    fake.failNextRead("activities_view", "PGRST205");
+    fake.failNextRead("activities", "22P02");
+    expect(await activities.get("not-an-id")).toBeNull();
+    expect(fake.reads.map((r) => r.table)).toEqual(["activities_view", "activities"]);
+  });
+
   it("backend trzyma jedną kolekcję na tabelę i nie obsługuje nieznanych nazw", () => {
     const backend = supabaseBackend(fakeSupabase({ userId: ME }).client, ME);
     expect(backend.collection("shoes")).toBe(backend.collection("shoes"));

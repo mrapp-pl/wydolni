@@ -58,7 +58,7 @@ select throws_ok(
 );
 
 -- 3. Trener z zaproszeniem widzi tylko dozwolone (domyślnie: aktywności, plan, strefy, starty).
-select is((select count(*)::int from public.profiles where id = tests.user_id('a@test.pl')), 1, 'trener widzi profil biegacza');
+select is((select count(*)::int from public.linked_profiles where id = tests.user_id('a@test.pl')), 1, 'trener widzi imię biegacza (linked_profiles)');
 select is((select count(*)::int from public.activities), 1, 'trener widzi aktywności');
 select is((select count(*)::int from public.plan_days), 1, 'trener widzi plan');
 select is((select count(*)::int from public.athlete_zones), 1, 'trener widzi strefy');
