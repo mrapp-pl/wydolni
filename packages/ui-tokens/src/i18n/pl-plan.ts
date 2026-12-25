@@ -441,7 +441,7 @@ export const plPlan = {
     basisNone: "Bez wyniku",
     basisTime: "Czas",
     basisTimeHint: "mm:ss albo g:mm:ss",
-    basisTimeError: "Wpisz czas, np. 42:30 albo 1:35:00.",
+    basisTimeError: "Wpisz czas pasujący do dystansu, np. 42:30 albo 1:35:00.",
     basisDistance: "Dystans w 30 min (km)",
     basisDistanceError: "Wpisz dystans, np. 6,8.",
     beginner: "Początkujący (+3% do tempa)",

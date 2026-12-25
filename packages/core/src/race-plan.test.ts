@@ -92,6 +92,8 @@ describe("po starcie", () => {
     expect(p.t10k).toBeCloseTo(234, 6);
     expect(p.deltaSecPerKm).toBeCloseTo(-6, 6);
     expect(proposeZonesFromRace({ distanceKm: 10, timeS: 2340 })!.deltaSecPerKm).toBeNull();
+    // "1:45" once saved as 1 min 45 s for a half marathon: no paces from it
+    expect(proposeZonesFromRace({ distanceKm: 21.0975, timeS: 105 })).toBeNull();
   });
 
   it("wynik względem prognozy", () => {
