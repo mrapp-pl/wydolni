@@ -296,24 +296,30 @@ export interface StrengthAthleteLink {
   athleteId: string;
   /** Imię widoczne dla trenera (z profilu przez `is_linked_with`); pusty tekst, gdy go brak. */
   displayName: string;
+  /** Address from the coach's own invitation (`invitedAthleteEmail`); empty when the athlete sent the invitation. */
+  email: string;
   /** `strength_write` pozwala układać plan; samo `strength_read` — tylko czytać i odpowiadać. */
   canEditPlan: boolean;
 }
 
+/** The athlete's address, known to the coach who typed it. In an athlete's invitation `invited_email` is the coach's own address. */
+export const invitedAthleteEmail = (link: { direction?: string | null; invited_email?: string | null }): string =>
+  link.direction === "coach_invites_athlete" ? (link.invited_email ?? "") : "";
+
 /**
  * Aktywni podopieczni zalogowanego trenera z uprawnieniem `strength_read` lub `strength_write`.
- * Bez linków (albo bez dostępu) wynik to pusta lista; trener nie dostaje nic poza imieniem z profilu.
+ * Bez linków (albo bez dostępu) wynik to pusta lista; z profilu trener dostaje tylko imię.
  */
 export async function listStrengthAthletes(client: WydolniClient, coachId: string): Promise<CoachResult<StrengthAthleteLink[]>> {
   const db = client as unknown as SupabaseClient;
   const { data, error } = await db
     .from("coach_links")
-    .select("id, athlete_id, permissions")
+    .select("id, athlete_id, permissions, direction, invited_email")
     .eq("coach_id", coachId)
     .eq("status", "active")
     .overlaps("permissions", ["strength_read", "strength_write"]);
   if (error) return fromError(error);
-  const links = (data ?? []) as { id: string; athlete_id: string; permissions: string[] }[];
+  const links = (data ?? []) as { id: string; athlete_id: string; permissions: string[]; direction: string; invited_email: string | null }[];
   if (links.length === 0) return ok([]);
   const { data: profiles, error: profileError } = await db
     .from("linked_profiles")
@@ -327,8 +333,9 @@ export async function listStrengthAthletes(client: WydolniClient, coachId: strin
         linkId: l.id,
         athleteId: l.athlete_id,
         displayName: (names.get(l.athlete_id) ?? "").trim(),
+        email: invitedAthleteEmail(l),
         canEditPlan: l.permissions.includes("strength_write"),
       }))
-      .sort((a, b) => a.displayName.localeCompare(b.displayName, "pl")),
+      .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email, "pl")),
   );
 }

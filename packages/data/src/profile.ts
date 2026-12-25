@@ -44,7 +44,14 @@ export function readPaceZones(value: Json | null | undefined): StoredPaceZones {
   return { basis, t10k: pos(value.t10k) ? value.t10k : null };
 }
 
+/** The limit of `profiles.display_name`. */
+export const DISPLAY_NAME_MAX_LENGTH = 80;
+
+/** Characters as the database counts them (an emoji is one, not two). */
+export const displayNameLength = (name: string): number => [...name].length;
+
 export interface ProfileInput {
+  /** Name shown to the other side of a coach link; saved trimmed, empty = no name (null). */
   displayName?: string | null;
   birthYear?: number | null;
   level?: AthleteLevel | null;
@@ -122,9 +129,11 @@ export function createProfileRepo(store: KeyValueStore, options: CollectionOptio
       if (input.heightCm !== undefined && input.heightCm !== null && !isAllowedHeightCm(input.heightCm)) {
         throw new RangeError("height_cm out of range (120-230)");
       }
+      const displayName = input.displayName?.trim() || null;
+      if (displayName !== null && displayNameLength(displayName) > DISPLAY_NAME_MAX_LENGTH) throw new RangeError("display_name too long");
       const existing = await profiles.get(LOCAL_USER_ID);
       const patch = {
-        ...(input.displayName !== undefined ? { display_name: input.displayName } : {}),
+        ...(input.displayName !== undefined ? { display_name: displayName } : {}),
         ...(input.birthYear !== undefined ? { birth_year: input.birthYear } : {}),
         ...(input.level !== undefined ? { level: input.level } : {}),
         ...(input.heightCm !== undefined ? { height_cm: input.heightCm } : {}),

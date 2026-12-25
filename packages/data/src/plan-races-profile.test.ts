@@ -271,6 +271,14 @@ describe("createProfileRepo", () => {
     expect(readPaceZones({ basis: { kind: "marathon", timeSeconds: 1 }, t10k: -5 })).toEqual({ basis: null, t10k: null });
     expect(readPaceZones("x")).toEqual({ basis: null, t10k: null });
   });
+
+  it("name: saved trimmed, empty = none, longer than the column is refused; other saves keep it", async () => {
+    const repo = createProfileRepo(memoryStore());
+    expect((await repo.save({ displayName: " Ola " })).display_name).toBe("Ola");
+    expect((await repo.save({ level: "B" })).display_name).toBe("Ola");
+    await expect(repo.save({ displayName: "a".repeat(81) })).rejects.toThrow(RangeError);
+    expect((await repo.save({ displayName: "  " })).display_name).toBeNull();
+  });
 });
 
 describe("planDayHeadline", () => {
