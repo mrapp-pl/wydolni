@@ -411,7 +411,7 @@ export const pl = {
     placeholderTime10k: "50:00",
     placeholderTimeHm: "1:45:00",
     placeholderTimeMarathon: "4:00:00",
-    loadErrorHint: "Dane na tym urządzeniu mogą być chwilowo niedostępne. Spróbuj ponownie.",
+    loadErrorHint: "Dane mogą być chwilowo niedostępne. Spróbuj ponownie.",
     retry: "Spróbuj ponownie",
     updatedNow: "Zaktualizowano przed chwilą",
     updatedMinutes: {

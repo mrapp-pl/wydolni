@@ -455,6 +455,7 @@ export function planDayOwnText(row: Pick<PlanDayRow, "race_id" | "catalog_unit_i
  * z katalogu („D1 11 km spokojnie” + „Wybieganie 16–18 km”): główny tekst to rozpiska na dziś, a nazwa katalogu
  * idzie do etykiety. Dzień z planu dopasowanego do poziomu ma własną rozpiskę, więc nazwy z katalogu („22 km z 8 km
  * @THM” przy 17 km z 3×2 km) nie pokazujemy wcale. Dzień dodany ręcznie (tytuł = nazwa jednostki) dostaje jako tekst same km.
+ * The same goes for repetitions ("8×1 km" next to today's 3×1 km) in any plan.
  * With its own description (`planDayOwnText`) a unit named after numbers ("5×2 km") shows its category ("Próg"):
  * the numbers in the description are the valid ones.
  */
@@ -472,7 +473,8 @@ export function planDayHeadline(
   const scaled = title !== null && title !== unit?.name;
   const unitName = unit && /\d/.test(unit.name) && planDayOwnText(row) !== null ? UNIT_CATEGORIES[unit.category].name : unit?.name;
   const text = scaled ? title : km > 0 ? kmText : (unitName ?? code ?? "");
-  const ownPlan = isFittedDay(row.intensity) && (scaled || /\d/.test(unit?.name ?? ""));
+  // "3×1 km" for this day next to the catalog's "8×1 km" would be two versions of one session
+  const ownPlan = isFittedDay(row.intensity) ? scaled || /\d/.test(unit?.name ?? "") : scaled && title.includes("×") && (unit?.name.includes("×") ?? false);
   const catalog = code ? { code, name: unitName && unitName !== text && !ownPlan ? unitName : null, slug: code.toLowerCase() } : null;
   return { ...withKm(text), catalog };
 }

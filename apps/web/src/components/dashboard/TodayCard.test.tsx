@@ -142,6 +142,13 @@ describe("Today card: valid description lists", () => {
     expect(html).toContain('role="progressbar"');
   });
 
+  it("without a target the food block links to the data it needs", () => {
+    const html = renderToStaticMarkup(
+      <FoodToday food={{ kcal: { eaten: 0, target: null, ratio: 0, remaining: null, missingHref: "/app/zywienie#dane-do-wyliczen" }, macros: [], meals: [], water: { ml: 0, target: 2000 } }} onAddWater={() => {}} />,
+    );
+    expect(html).toMatch(/<a [^>]*href="\/app\/zywienie#dane-do-wyliczen"[^>]*>Uzupełnij dane do wyliczeń<\/a>/);
+  });
+
   it("a session without any number has no empty list", () => {
     expect(groups(render([row({ title: "Joga", planned_distance_m: null })]))).toEqual([]);
     expect(groups(render([row({})]))[0]).toContain("DT DD");

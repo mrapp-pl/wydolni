@@ -85,6 +85,27 @@ describe("nutrition day", () => {
     expect(host.textContent).not.toContain("Nie udało się usunąć");
   });
 
+  it("names every meal that could not be deleted, and only on the day of those meals", async () => {
+    await open("/app/zywienie");
+    const buttons = () => [...host.querySelectorAll<HTMLElement>('[aria-label^="Usuń: "]')];
+    await until(() => buttons().length > 1);
+    const names = buttons().slice(0, 2).map((b) => b.getAttribute("aria-label")!.replace("Usuń: ", ""));
+    act(() => buttons()[0]!.click());
+    act(() => buttons()[0]!.click());
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("no connection");
+    });
+    act(() => void window.dispatchEvent(new Event("pagehide")));
+    await until(() => host.textContent?.includes(`Nie udało się usunąć: ${names.join(", ")}. Spróbuj ponownie.`));
+    setItem.mockRestore();
+    click("Poprzedni dzień");
+    await until(() => shownDay() === yesterday && document.getElementById("waga"));
+    expect(host.textContent).not.toContain("Nie udało się usunąć");
+    click("Następny dzień");
+    await until(() => shownDay() === today && document.getElementById("waga"));
+    expect(host.textContent).toContain("Nie udało się usunąć");
+  });
+
   it("the meal chip stays on a day picked on the screen, and going back to today really goes back", async () => {
     await open("/app/zywienie");
     click("Poprzedni dzień");

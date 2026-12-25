@@ -150,6 +150,9 @@ export class AccountDataError extends Error {
   }
 }
 
+/** The database refused an id that is not a UUID (a mistyped address): there is no such row. */
+const isMalformedId = (error: unknown) => (error as { code?: string } | null)?.code === "22P02";
+
 /** Naruszenie unikalności (np. drugi wpis tego samego dnia) — migracja traktuje to jako „już jest”. */
 export const isUniqueViolation = (error: unknown) => error instanceof AccountDataError && error.code === "23505";
 
@@ -314,6 +317,7 @@ export function supabaseCollection<T extends BaseRow>(
     const relation = source;
     const { data, error } = await db.from(relation).select(columns).eq("id", id).eq(spec.owner, userId).maybeSingle();
     if (error && useTable(relation, error)) return readRow(id, userId);
+    if (isMalformedId(error)) return null;
     if (error) throw fail(error);
     return data ? fromDb(data as unknown as Row, userId) : null;
   }
@@ -354,7 +358,13 @@ export function supabaseCollection<T extends BaseRow>(
       if (values.length === 0) return [];
       const userId = await uid();
       const rows: T[] = [];
-      for (const part of chunks([...new Set(values)], FILTER_CHUNK)) rows.push(...(await readPages(userId, field, part)));
+      for (const part of chunks([...new Set(values)], FILTER_CHUNK)) {
+        const found = await readPages(userId, field, part).catch((error: unknown) => {
+          if (part.length === 1 && isMalformedId(error)) return [];
+          throw error;
+        });
+        rows.push(...found);
+      }
       return rows.sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
     },
 
