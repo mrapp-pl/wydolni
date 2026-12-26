@@ -271,6 +271,14 @@ describe("createProfileRepo", () => {
     expect(readPaceZones({ basis: { kind: "marathon", timeSeconds: 1 }, t10k: -5 })).toEqual({ basis: null, t10k: null });
     expect(readPaceZones("x")).toEqual({ basis: null, t10k: null });
   });
+
+  it("name: saved trimmed, empty = none, longer than the column is refused; other saves keep it", async () => {
+    const repo = createProfileRepo(memoryStore());
+    expect((await repo.save({ displayName: " Ola " })).display_name).toBe("Ola");
+    expect((await repo.save({ level: "B" })).display_name).toBe("Ola");
+    await expect(repo.save({ displayName: "a".repeat(81) })).rejects.toThrow(RangeError);
+    expect((await repo.save({ displayName: "  " })).display_name).toBeNull();
+  });
 });
 
 describe("planDayHeadline", () => {
@@ -290,6 +298,10 @@ describe("planDayHeadline", () => {
     const p1 = planDayHeadline(day("P1", "15 min ciągiem", 9));
     expect(p1).toMatchObject({ text: "15 min ciągiem", km: 9, catalog: { code: "P1", slug: "p1" } });
     expect(p1.text).not.toContain(p1.catalog!.name!);
+  });
+
+  it("repetitions of the day do not stand next to the catalog's number of repetitions", () => {
+    expect(planDayHeadline(day("P3", "3×1 km", 9))).toEqual({ text: "3×1 km", km: 9, catalog: { code: "P3", name: null, slug: "p3" } });
   });
 
   it("dzień dodany ręcznie (tytuł = nazwa jednostki) → same km, nazwa w etykiecie", () => {
