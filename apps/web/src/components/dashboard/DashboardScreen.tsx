@@ -17,6 +17,7 @@ import { goalRepos, type GoalsData } from "@/components/goals/model";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
+import { useReloadOnConsentChange } from "@/components/legal/useReloadOnConsentChange";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
 import { AdherenceCard, BreakReturnCard } from "@/components/plan/AdaptPanel";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
@@ -158,6 +159,7 @@ export function DashboardScreen() {
   const strengthLoad = useStrengthLoad(28);
   const strength = useStrengthToday();
   const { states } = useConsents();
+  useReloadOnConsentChange(states, reload);
   const hour = useWarsawHour();
   const modules = useModules();
   const hiddenTiles = useHiddenTiles();
