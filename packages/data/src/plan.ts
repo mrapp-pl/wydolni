@@ -414,9 +414,24 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
         .sort((a, b) => a.date.localeCompare(b.date));
     },
 
+    /** Logged sessions that started on or after `from` (a local date), with the instant of the start: input for the "last hard session" line. */
+    async recentSessions(from: string): Promise<RecentSession[]> {
+      const rows = await activities.list((a) => a.user_id === LOCAL_USER_ID && a.local_date >= from);
+      return rows.map((a) => ({ startedAt: a.started_at, durationS: a.duration_s ?? null, distanceKm: a.distance_m == null ? null : a.distance_m / 1000, rpe: a.rpe ?? null, sport: a.sport }));
+    },
+
     exportAll: () => days.exportAll(),
     clear: () => days.clear(),
   };
+}
+
+/** One logged session with its start instant (see `lastHardSession` in core). */
+export interface RecentSession {
+  startedAt: string;
+  durationS: number | null;
+  distanceKm: number | null;
+  rpe: number | null;
+  sport: string;
 }
 
 export type PlanRepo = ReturnType<typeof createPlanRepo>;
