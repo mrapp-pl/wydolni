@@ -564,6 +564,8 @@ export const plNutrition = {
       source: "ze zdjęcia",
       save: "Zapisz",
       nothingToSave: "Zaznacz co najmniej jeden produkt z dopasowaniem.",
+      plateLabel: "Waga całego talerza (g)",
+      plateHint: "Zważ talerz raz — gramy rozdzielimy między zaznaczone produkty w ich proporcjach. Możesz potem poprawić każdy z osobna.",
       unavailable: "Rozpoznawanie ze zdjęcia jest teraz niedostępne. Wybierz posiłek z ostatnich albo wyszukaj produkt.",
     },
     offUnavailable: "Open Food Facts nie odpowiadało albo przekroczono limit wyszukiwań — część produktów może nie mieć kandydatów. Spróbuj za minutę.",

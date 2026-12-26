@@ -1,6 +1,7 @@
 // Review step of a recognised meal on the phone: one row per item with a ±10 g stepper, a range for the total and one
 // Save button that works without any change. Presentational only: the numbers come from `@wydolni/core/meal-review`.
 
+import { useState } from "react";
 import { View } from "react-native";
 import { reviewTotals, type ReviewRow } from "@wydolni/core/meal-review";
 import { space } from "@wydolni/ui-tokens";
@@ -9,6 +10,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { PortionStepper } from "@/components/ui/PortionStepper";
+import { Field } from "@/components/ui/Field";
 import { RangeValue } from "@/components/ui/RangeValue";
 
 export interface ReviewItem extends ReviewRow {
@@ -23,14 +25,24 @@ export function MealReviewStep({
   saving,
   onToggle,
   onGrams,
+  onPlateTotal,
+  plateTotal,
   onSave,
 }: {
   items: readonly ReviewItem[];
   saving: boolean;
   onToggle: (key: string, include: boolean) => void;
   onGrams: (key: string, grams: number) => void;
+  /** When given and two or more products are ticked, shows the "weigh the whole plate" field. */
+  onPlateTotal?: (grams: number) => void;
+  /** Current plate total (g) while the user is in whole-plate mode; the field follows it. */
+  plateTotal?: number | null;
   onSave: () => void;
 }) {
+  const [plateText, setPlateText] = useState("");
+  const [typing, setTyping] = useState(false);
+  const shownPlate = typing ? plateText : plateTotal ? String(plateTotal) : "";
+  const included = items.filter((i) => i.include && i.nutrients !== null).length;
   const totals = reviewTotals(items);
   return (
     <View style={{ gap: space.md }}>
@@ -60,6 +72,25 @@ export function MealReviewStep({
           ) : null}
         </View>
       ))}
+      {onPlateTotal && included >= 2 ? (
+        <Field
+          label={t("nutrition.ai.review.plateLabel")}
+          hint={t("nutrition.ai.review.plateHint")}
+          numeric
+          keyboardType="number-pad"
+          value={shownPlate}
+          onFocus={() => {
+            setPlateText(shownPlate);
+            setTyping(true);
+          }}
+          onChangeText={(v) => setPlateText(v.replace(/[^0-9]/g, "").slice(0, 5))}
+          onEndEditing={() => {
+            setTyping(false);
+            const g = Number(plateText);
+            if (Number.isFinite(g) && g > 0) onPlateTotal(g);
+          }}
+        />
+      ) : null}
       {totals.kcal ? (
         <View accessible accessibilityLiveRegion="polite">
           <RangeValue

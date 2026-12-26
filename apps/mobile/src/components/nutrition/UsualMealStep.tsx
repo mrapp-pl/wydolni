@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { usualStartGrams } from "@wydolni/core/meal-review";
+import { adjustPlateItem, splitPlateWeight } from "@wydolni/core/plate-weight";
 import { rangeFor, portionGramsFor, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { scaleFood } from "@wydolni/core/meals";
 import type { Food } from "@wydolni/data/nutrition";
@@ -31,6 +32,7 @@ export function UsualMealStep({
 }) {
   const [included, setIncluded] = useState<Record<string, boolean>>({});
   const [grams, setGrams] = useState<Record<string, number>>({});
+  const [plateTotal, setPlateTotal] = useState<number | null>(null);
 
   if (foods.length === 0) {
     return (
@@ -64,11 +66,40 @@ export function UsualMealStep({
     };
   });
 
+  const ticked = items.filter((i) => i.include);
+
+  /** Weighing the plate once: the total is split across the ticked items in their current proportions. */
+  function onPlateTotal(total: number) {
+    const parts = splitPlateWeight(
+      total,
+      ticked.map((i) => i.grams),
+    );
+    setPlateTotal(parts.reduce((a, b) => a + b, 0));
+    setGrams((prev) => ({ ...prev, ...Object.fromEntries(ticked.map((i, k) => [i.key, parts[k] ?? 0])) }));
+  }
+
+  /** One item changes: in plate mode the others rescale so the plate total stays; otherwise just that item. */
+  function onItemGrams(key: string, g: number) {
+    const idx = ticked.findIndex((i) => i.key === key);
+    if (plateTotal && idx >= 0) {
+      const next = adjustPlateItem(
+        ticked.map((i) => i.grams),
+        idx,
+        g,
+        "fixedTotal",
+      );
+      setGrams((prev) => ({ ...prev, ...Object.fromEntries(ticked.map((i, k) => [i.key, Math.max(1, next[k] ?? 1)])) }));
+      return;
+    }
+    setGrams((prev) => ({ ...prev, [key]: g }));
+  }
+
   async function save() {
     const lines = items.filter((i) => i.include).map((i) => ({ food: foods.find((f) => f.id === i.key)!, grams: i.grams }));
     if (await onConfirm(lines)) {
       setIncluded({});
       setGrams({});
+      setPlateTotal(null);
     }
   }
 
@@ -80,8 +111,13 @@ export function UsualMealStep({
       <MealReviewStep
         items={items}
         saving={saving}
-        onToggle={(key, on) => setIncluded((prev) => ({ ...prev, [key]: on }))}
-        onGrams={(key, g) => setGrams((prev) => ({ ...prev, [key]: g }))}
+        onToggle={(key, on) => {
+          setPlateTotal(null);
+          setIncluded((prev) => ({ ...prev, [key]: on }));
+        }}
+        plateTotal={plateTotal}
+        onPlateTotal={onPlateTotal}
+        onGrams={onItemGrams}
         onSave={() => void save()}
       />
       {failed ? (
