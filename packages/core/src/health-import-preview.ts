@@ -5,7 +5,9 @@ import { type AppleHealthParseResult, type AppleHealthSkipReason } from "./apple
 import { type FitbitSkip, type FitbitTakeoutFiles, groupFitbitFiles, parseFitbitTakeout } from "./fitbit-takeout";
 import { type GarminSkip, type GarminSkipReason, type GarminWellnessFiles, parseGarminWellnessExport } from "./garmin-wellness";
 import { type HealthRecord, type ImportedWellnessRow, type RatingKind, type RejectReason, mapHealthRecords } from "./health-import";
+import { parseOuraSleepCsv } from "./oura-export";
 import { type WellnessRow } from "./wellness";
+import { parseWithingsWeightCsv } from "./withings-export";
 import { parseWhoopCyclesCsv } from "./whoop-export";
 
 export type GarminFileKind = "sleep" | "summaries" | "hrv" | "biometrics";
@@ -205,6 +207,26 @@ export function previewFitbitTexts(
   const { grouped, unrecognized } = groupFitbitFiles(parsed);
   const result = parseFitbitTakeout(grouped as FitbitTakeoutFiles, weightUnit);
   return { preview: buildHealthImportPreview(result.records, result.skipped, existing), unreadable, unrecognized };
+}
+
+export interface CsvTextPreview {
+  preview: HealthImportPreview;
+  /** Set when the text is not the expected file (or is over the size limit); then the preview is empty. */
+  problem: string | null;
+  /** Body fat % per day — shown only, never saved (Withings). */
+  bodyFatPct: Record<string, number>;
+}
+
+/** Withings `weight.csv` text → one preview. Row errors count as skipped rows. */
+export function previewWithingsText(text: string, existing: readonly WellnessRow[]): CsvTextPreview {
+  const r = parseWithingsWeightCsv(text);
+  return { preview: buildHealthImportPreview(r.records, [], existing, r.rowErrors.length), problem: r.problem, bodyFatPct: r.bodyFatPct };
+}
+
+/** Oura daily sleep CSV text → one preview. Row errors count as skipped rows. */
+export function previewOuraText(text: string, existing: readonly WellnessRow[]): CsvTextPreview {
+  const r = parseOuraSleepCsv(text);
+  return { preview: buildHealthImportPreview(r.records, [], existing, r.rowErrors.length), problem: r.problem, bodyFatPct: {} };
 }
 
 export interface WhoopTextPreview {
