@@ -8,7 +8,7 @@ import { addDays } from "@wydolni/core/local-day";
 import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary } from "@wydolni/core/nutrition-calendar";
 import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
-import { useConsents } from "@/components/legal/useConsents";
+import { ConsentsProvider, useConsents } from "@/components/legal/useConsents";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -75,7 +75,8 @@ export function NutritionCalendar() {
   const pendingFocus = useRef<string | null>(null);
   const month = focus ? startOfMonth(focus) : null;
   const repos = useRepos();
-  const { states } = useConsents();
+  const consents = useConsents();
+  const { states } = consents;
   const health = states?.health_data.granted === true;
   const { data, error, retry, reload } = useMonthData(repos, month, states ? states.health_data.granted : null, today);
 
@@ -155,6 +156,7 @@ export function NutritionCalendar() {
 
   return (
     <PanelPage title={t("nutrition.calendar.title")} action={action} back={{ href: "/app/zywienie", label: t("panel.nutrition.title") }}>
+      <ConsentsProvider value={consents}>
       <ConsentGate purpose="nutrition_data">
         <Card>
           {!data ? (
@@ -281,6 +283,7 @@ export function NutritionCalendar() {
           {sheetCell ? <CalendarDay key={sheetCell.date} cell={sheetCell} repos={repos} health={health} today={today} onChanged={reload} /> : null}
         </DaySheet>
       </ConsentGate>
+      </ConsentsProvider>
     </PanelPage>
   );
 }
