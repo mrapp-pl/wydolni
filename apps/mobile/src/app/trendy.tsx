@@ -34,6 +34,8 @@ import { store } from "@/lib/data";
 import { useStrengthOn } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { useOpenTrendsSections } from "@/lib/trends-sections";
+import { readinessHistory, trendDaysToWellnessRows } from "@wydolni/core/readiness";
+import { ReadinessHistoryStrip } from "@/components/goals/ReadinessHistoryStrip";
 import { RunnerFormCards } from "@/components/goals/RunnerFormCards";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
 import { WeekLoadIntakeCard } from "@/components/goals/WeekLoadIntakeCard";
@@ -67,7 +69,7 @@ const TIME_KEYS = { run: "goals.trends.week.timeRun", strength: "goals.trends.we
 async function load(today: string, strengthOn: boolean) {
   const weekStart = startOfWeek(today);
   const monthFrom = monthWindows(today).previous.start;
-  const [trends, goal, runs, planRows, activities, monthRuns, strength, strengthHistory, races, hrZones, strengthMonth, strengthWeek] = await Promise.all([
+  const [trends, goal, runs, planRows, activities, monthRuns, strength, strengthHistory, races, hrZones, strengthMonth, strengthWeek, strengthLoadRows] = await Promise.all([
     goalRepos.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     goalRepos.goals.activeOf("weight"),
     planRepos.plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
@@ -87,6 +89,8 @@ async function load(today: string, strengthOn: boolean) {
     strengthOn ? strengthLoadIn(store, monthFrom, today).catch(() => null) : Promise.resolve(null),
     // Module sessions of this week for the training-time line; a failed read hides the line, not the screen.
     strengthOn ? strengthLoadIn(store, weekStart, today).catch(() => null) : [],
+    // Module sessions as load for the readiness strip: 14 shown days + the 28-day load window of the earliest (as the Today card).
+    strengthOn ? strengthLoadIn(store, addDays(today, -(14 + 27)), today).catch(() => null) : [],
   ]);
   const monthLift = strengthMonth
     ? monthStrength({
@@ -100,7 +104,7 @@ async function load(today: string, strengthOn: boolean) {
   const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
   const journal = activities.map((a) => ({ date: a.local_date, sport: a.sport, durationS: a.duration_s ?? 0 }));
   const weekTime = strengthWeek && weekTimeByKind(journal, strengthWeek, weekStart);
-  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, journal, weekTime, monthLift, raceDates: races.map((x) => x.race_date), hrZones, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, activities, monthRuns, strength, strengthDays, journal, weekTime, monthLift, raceDates: races.map((x) => x.race_date), hrZones, strengthLoadRows, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 function forecastText(f: WeightTrendCard["forecast"], today: string): string | null {
@@ -167,6 +171,7 @@ function TrendsScreen() {
     );
   }
   const days = consentScopedDays(data.days, grantedFrom(states));
+  const readinessDays = readinessHistory(trendDaysToWellnessRows(days), today, 14, data.monthRuns.map((r) => ({ date: r.date, durationS: r.durationS })), data.strengthLoadRows ?? []);
   const tdeePicture = energyPicture(days, data.body, today).tdee;
   const formula = tdeePicture.formula;
   const tdeeView = tdeeEstimateView(tdeePicture);
@@ -293,6 +298,7 @@ function TrendsScreen() {
           <RunnerFormCards form={form} />
         </CollapsibleSection>
       ) : null}
+      <ReadinessHistoryStrip history={readinessDays} />
       <CollapsibleSection title={t("goals.trends.sections.load")} open={openSections.includes("load")} onToggle={() => toggleSection("load")}>
         {loadLine ? (
           <Card testID="week-load-line">
