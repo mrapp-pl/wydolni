@@ -9,7 +9,7 @@ import { parsePastedRows, setsToNumber } from "@wydolni/core/strength-paste";
 import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, setSlots, slotLog, statusFromSets, type SetSlot } from "@wydolni/core/strength-session";
 import type { LibraryEntry } from "@wydolni/core/strength-library";
 import { sessionAsText } from "@wydolni/core/strength-session-text";
-import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
+import { isCoachProgram, programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Chips } from "@/components/nutrition/parts";
@@ -142,6 +142,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         ) : (
           <AppText variant="title">{program.title}</AppText>
         )}
+        {isCoachProgram(program) ? <AppText tone="muted">{t("strength.athlete.fromCoach")}</AppText> : null}
         {sessions.length > 1 ? (
           <Chips
             label={t("strength.athlete.sessions")}
