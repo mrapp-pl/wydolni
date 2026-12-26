@@ -8,6 +8,7 @@ import { type HealthRecord, type ImportedWellnessRow, type RatingKind, type Reje
 import { parseOuraSleepCsv } from "./oura-export";
 import { type WellnessRow } from "./wellness";
 import { parseWithingsWeightCsv } from "./withings-export";
+import { parseWhoopCyclesCsv } from "./whoop-export";
 
 export type GarminFileKind = "sleep" | "summaries" | "hrv" | "biometrics";
 
@@ -226,4 +227,16 @@ export function previewWithingsText(text: string, existing: readonly WellnessRow
 export function previewOuraText(text: string, existing: readonly WellnessRow[]): CsvTextPreview {
   const r = parseOuraSleepCsv(text);
   return { preview: buildHealthImportPreview(r.records, [], existing, r.rowErrors.length), problem: r.problem, bodyFatPct: {} };
+}
+
+export interface WhoopTextPreview {
+  preview: HealthImportPreview;
+  /** Set when the text is not the expected file (or is over the size limit); then the preview is empty. */
+  problem: string | null;
+}
+
+/** Whoop `physiological_cycles.csv` text → one preview. Row errors count as skipped rows. */
+export function previewWhoopText(text: string, existing: readonly WellnessRow[]): WhoopTextPreview {
+  const r = parseWhoopCyclesCsv(text);
+  return { preview: buildHealthImportPreview(r.records, [], existing, r.rowErrors.length), problem: r.problem };
 }
