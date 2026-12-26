@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { type LongRunPlannedSession, longRunDayHint } from "@wydolni/core/long-run-day-hint";
+import { shortSleepBeforeHard } from "@wydolni/core/sleep-balance";
 import { readiness, readinessBreakdown, readinessRuleView, readinessView } from "@wydolni/core/readiness";
 import { readinessInputsCheck } from "@wydolni/core/readiness-inputs";
 import { type HrvTrend, signalVsBaseline } from "@wydolni/core/signal-baseline";
@@ -34,6 +35,8 @@ export function ReadinessCard({ rows, today, recentLoad, plannedToday }: { rows:
   const hint = inputs.suggest === null ? null : inputs.allMissing ? "none" : inputs.suggest;
   // Long-run day hint (#1894): same core output as the web card; null unless today is a planned long run with enough data.
   const longRun = longRunDayHint(plannedToday ?? null, readiness(rows, today, recentLoad));
+  // Short sleep before a hard session: one calm line from core, from the user's own nights.
+  const shortSleep = shortSleepBeforeHard(plannedToday ?? null, rows.map((r) => ({ day: r.day, sleepHours: typeof r.sleep_minutes === "number" ? r.sleep_minutes / 60 : null })), today);
   const usual = signalVsBaseline(rows, today).filter((s) => s.state !== "noToday");
   return (
     <Card>
@@ -54,6 +57,7 @@ export function ReadinessCard({ rows, today, recentLoad, plannedToday }: { rows:
               })}
             </View>
           ) : null}
+          {shortSleep ? <AppText>{t("dashboard.readiness.shortSleepHard", { slept: formatDecimalTrim(shortSleep.sleptHours, 1), usual: formatDecimalTrim(shortSleep.usualHours, 1) })}</AppText> : null}
           {view.confidence === "low" ? <AppText tone="muted">{t("dashboard.readiness.lowConfidence")}</AppText> : null}
           {view.hrvTrend ? <AppText tone="muted">{hrvTrendLine(view.hrvTrend)}</AppText> : null}
           <Button label={t("dashboard.readiness.why")} variant="secondary" onPress={() => setOpen((v) => !v)} />

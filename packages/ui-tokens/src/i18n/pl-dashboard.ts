@@ -347,6 +347,7 @@ export const plDashboard = {
       considerMoving: "W planie masz dziś długie wybieganie. Rozważ przełożenie go na inny dzień.",
       considerShortening: "Dotyczy to też dzisiejszego długiego wybiegania: rozważ krótszy lub wolniejszy bieg.",
     },
+    shortSleepHard: "Krótki sen przed mocnym treningiem — rozważ spokojniejszą wersję. Ostatnia noc: {slept} h, zwykle {usual} h.",
     why: "Dlaczego?",
     noReasons: "Brak sygnałów odbiegających od Twojej normy.",
     reasons: {

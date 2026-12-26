@@ -3,6 +3,7 @@
 
 import { addDays } from "./calendar";
 import { round1 } from "./round";
+import { isLongDay, isQualityDay, type AdaptDay } from "./plan-adapt";
 import { mean } from "./stats";
 import { SLEEP_CONSISTENCY, type SleepDay } from "./sleep-consistency";
 
@@ -126,4 +127,38 @@ export function sleepBelowUsual(nights: readonly { day: string; sleepHours?: num
   const diffMin = Math.round((mean(base) - mean(recent)) * 60);
   if (diffMin < rules.shortMin) return null;
   return { avgHours: round1(mean(recent)), usualHours: round1(mean(base)), diffMin };
+}
+
+/** Short sleep before a hard session: last night this many hours under the user's own median (inclusive), over the nights before it. */
+export const SHORT_SLEEP_BEFORE_HARD = { diffHours: 1.5, windowNights: 14, minNights: 7 } as const;
+
+export interface ShortSleepBeforeHard {
+  /** last night, hours (one decimal) */
+  sleptHours: number;
+  /** the user's own median of the nights before, hours (one decimal) */
+  usualHours: number;
+}
+
+/**
+ * One calm hint for a planned quality or long run today when last night (wake-up day `today`) was clearly shorter than the
+ * user's own median of the 14 nights before it. `null` with thin data (< 7 logged nights), no sleep logged for last night,
+ * an easy or missing session, or a smaller gap. A single signal: never a "rest" verdict, only a hint to consider an easier version.
+ */
+export function shortSleepBeforeHard(
+  session: Pick<AdaptDay, "kind" | "unit"> | null | undefined,
+  nights: readonly SleepDay[],
+  today: string,
+): ShortSleepBeforeHard | null {
+  if (!session || !(isQualityDay(session) || isLongDay(session))) return null;
+  const C = SHORT_SLEEP_BEFORE_HARD;
+  const ok = (n: SleepDay): n is SleepDay & { sleepHours: number } => typeof n.sleepHours === "number" && Number.isFinite(n.sleepHours) && n.sleepHours > 0;
+  const last = nights.find((n) => n.day === today && ok(n));
+  if (!last || !ok(last)) return null;
+  const from = addDays(today, -C.windowNights);
+  const before = nights.filter((n): n is SleepDay & { sleepHours: number } => ok(n) && n.day >= from && n.day < today).map((n) => n.sleepHours);
+  if (before.length < C.minNights) return null;
+  const usual = median(before);
+  // compare in minutes so that exactly 1.5 h under counts and float noise does not
+  if (Math.round((usual - last.sleepHours) * 60) < C.diffHours * 60) return null;
+  return { sleptHours: round1(last.sleepHours), usualHours: round1(usual) };
 }
