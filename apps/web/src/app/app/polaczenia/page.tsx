@@ -7,7 +7,9 @@ import { AppleHealthImportCard } from "@/components/settings/AppleHealthImportCa
 import { FitbitImportCard } from "@/components/settings/FitbitImportCard";
 import { WellnessCsvImportCard } from "@/components/settings/WellnessCsvImportCard";
 import { ImportPicker } from "@/components/settings/ImportPicker";
+import { ConsentGate } from "@/components/legal/ConsentGate";
 import { PanelPage } from "@/components/panel/PanelPage";
+import { PANEL_STACK } from "@/components/ui/layout";
 
 export const metadata: Metadata = { title: t("settings.connections.title") };
 
@@ -17,10 +19,15 @@ export default function ConnectionsPage() {
       <ImportPicker />
       <ConnectionsList />
       <ImportedDataSummary />
-      <GarminImportCard />
-      <AppleHealthImportCard />
-      <FitbitImportCard />
-      <WellnessCsvImportCard />
+      {/* Sleep, heart rate, HRV and weight are health data (GDPR art. 9): the imports open after the same consent as the forms. */}
+      <div id="health-imports" className={PANEL_STACK}>
+        <ConsentGate purpose="health_data">
+          <GarminImportCard />
+          <AppleHealthImportCard />
+          <FitbitImportCard />
+          <WellnessCsvImportCard />
+        </ConsentGate>
+      </div>
     </PanelPage>
   );
 }

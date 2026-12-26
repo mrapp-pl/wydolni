@@ -28,7 +28,7 @@ describe("ImportedDataSummary", () => {
     document.body.append(host);
     await act(async () => createRoot(host).render(<ImportedDataSummary />));
     expect(host.textContent).toContain("Nic jeszcze nie zaimportowano");
-    const link = host.querySelector('a[href="#garmin-import-title"]');
+    const link = host.querySelector('a[href="#health-imports"]');
     expect(link?.textContent).toBe("Przejdź do wczytywania plików");
     // Touch target: a bare 20 px text link is too small to hit on a phone.
     expect(link?.className).toContain("pointer-coarse:min-h-11");
@@ -59,7 +59,7 @@ describe("ImportedDataSummary", () => {
     document.body.append(host);
     await act(async () => createRoot(host).render(<ImportedDataSummary />));
     expect(host.textContent).toContain("Wczytaj nowszy plik");
-    expect(host.querySelector('a[href="#garmin-import-title"]')?.className).toContain("pointer-coarse:min-h-11");
+    expect(host.querySelector('a[href="#health-imports"]')?.className).toContain("pointer-coarse:min-h-11");
     const btn = [...host.querySelectorAll("button")].find((b) => b.textContent === "Ukryj");
     expect(btn?.className).toContain("pointer-coarse:min-h-11");
     await act(async () => btn?.click());

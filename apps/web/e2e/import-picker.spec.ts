@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
+import { grantHealthConsent } from "./fixtures/consent";
 import { test } from "./fixtures/interactive";
 
 // "Czym mierzysz?" on Połączenia (#2190): device → steps → the right import. SHOTS=<directory> also saves screenshots.
@@ -27,7 +28,14 @@ for (const view of VIEWS) {
     await picker.getByRole("button", { name: "Garmin" }).click();
     await expect(picker.getByRole("listitem").filter({ hasText: "Export Your Data" })).toBeVisible();
     await shot("garmin");
-    await picker.getByRole("button", { name: "Przejdź do karty „Import z Garmin”" }).click();
+    // Sleep and heart rate are health data: the first click leads to the consent card in place of the import.
+    const toCard = picker.getByRole("button", { name: "Przejdź do karty „Import z Garmin”" });
+    await toCard.click();
+    await expect(page.getByRole("heading", { name: "Waga i regeneracja to Dane o zdrowiu" })).toBeFocused();
+    await page.waitForTimeout(800);
+    await shot("consent");
+    await grantHealthConsent(page);
+    await toCard.click();
     await expect(page.locator("#garmin-import-title")).toBeFocused();
     await expect(page.locator("#garmin-import-title")).toBeInViewport();
     await page.waitForTimeout(800);
