@@ -7,6 +7,8 @@ import { courseProfile, parseCourseGpx, type CourseProfile } from "@wydolni/core
 import type { FuelIntake } from "@wydolni/core/fueling";
 import { formatKm } from "@wydolni/core/plan-week";
 import { COURSE_VS_TRAINING, type CourseVsTraining } from "@wydolni/core/course-vs-training";
+import { searchWithHilly } from "@wydolni/core/activity-filter";
+import Link from "next/link";
 import { createRacesRepo, type RaceCourseData } from "@wydolni/data/races";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -128,7 +130,13 @@ export function CourseCard({
             avg: vsTraining.avgPerKm,
             max: vsTraining.maxPerKm,
             runs: vsTraining.runs,
-          })}
+          })}{" "}
+          <Link
+            href={`/app/dziennik${searchWithHilly("", true)}`}
+            className="inline-flex min-h-10 items-center font-semibold text-accent underline underline-offset-2 pointer-coarse:min-h-11"
+          >
+            {t("races.course.hillyRuns")}
+          </Link>
         </p>
       ) : null}
       <DropZone

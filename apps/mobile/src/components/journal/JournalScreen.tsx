@@ -1,9 +1,9 @@
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useMemo, useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { PENDING_DELETE_MS } from "@wydolni/core/pending-delete";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
-import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
+import { filterActivities, HILLY_URL_PARAM, hillyFromSearch, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { todayLocal } from "@wydolni/core/calendar";
 import { climbTotal, HILLY_MIN_CLIMB_PER_KM, isHilly, type ClimbRow } from "@wydolni/core/climb";
 import type { ActivityRow } from "@wydolni/data/activities";
@@ -142,7 +142,15 @@ export function JournalScreen() {
   const [query, setQuery] = useState("");
   const [sport, setSport] = useState<ActivitySport | null>(null);
   const [period, setPeriod] = useState<JournalPeriod>("all");
-  const [hilly, setHilly] = useState(false);
+  // A link with `teren=pagorkowate` (the race page, #2230) turns the filter on, also when the tab is already open.
+  const linkParams = useLocalSearchParams<Record<string, string | string[]>>();
+  const linkedHilly = hillyFromSearch(linkParams[HILLY_URL_PARAM]);
+  const [hilly, setHilly] = useState(linkedHilly);
+  const [seenLinkedHilly, setSeenLinkedHilly] = useState(linkedHilly);
+  if (linkedHilly !== seenLinkedHilly) {
+    setSeenLinkedHilly(linkedHilly);
+    if (linkedHilly) setHilly(true);
+  }
   const filterActive = sport !== null || period !== "all" || hilly || journalQuery(query) !== null;
   const matching = useMemo(
     () => (visibleRows ? filterActivities(visibleRows, { sports: sport ? [sport] : [], query, hilly, ...periodRange(period, todayLocal()) }) : null),

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
+import { filterActivities, hillyFromSearch, JOURNAL_PERIODS, journalQuery, periodRange, searchWithHilly, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import { HILLY_MIN_CLIMB_PER_KM, isHilly } from "@wydolni/core/climb";
@@ -103,7 +103,14 @@ export function JournalScreen() {
   const [sport, setSport] = useState<ActivitySport | null>(null);
   const [period, setPeriod] = useState<JournalPeriod>("all");
   const [query, setQuery] = useState("");
-  const [hilly, setHilly] = useState(false);
+  // `?teren=pagorkowate` (e.g. the race page link, #2230) turns the hilly filter on; a click overrides it and updates the URL.
+  const hillyLinked = useSyncExternalStore(noSubscription, () => hillyFromSearch(window.location.search), () => false);
+  const [hillyChoice, setHillyChoice] = useState<boolean | null>(null);
+  const hilly = hillyChoice ?? hillyLinked;
+  const setHilly = (on: boolean) => {
+    setHillyChoice(on);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${searchWithHilly(window.location.search, on)}${window.location.hash}`);
+  };
   const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], query, hilly, ...periodRange(period, todayLocal()) }) : [];
   const filterActive = sport !== null || period !== "all" || hilly || journalQuery(query) !== null;
   const allWeeks = rows ? groupByWeek(filtered) : [];
