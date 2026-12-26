@@ -23,6 +23,7 @@ import { strengthDatedSessions, strengthLoadIn } from "@wydolni/data/strength-ca
 import { strengthRepo } from "@/components/strength/data";
 import { intakeVsWeight } from "@wydolni/core/intake-weight";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
+import { restingHrBand } from "@wydolni/core/rhr-trend";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { volumeVsUsual } from "@wydolni/core/volume-vs-usual";
 import { tdeeConfidence } from "@wydolni/core/adaptive-tdee";
@@ -216,6 +217,9 @@ function TrendsScreen() {
   const records = show("monthRecords") ? monthRecords(data.monthRuns, today) : null;
   const best = records?.longestIsPersonalBest ? records.current : null;
   const sleep = sleepConsistency(days, today);
+  const rhrBand = restingHrBand(days, today);
+  const hasRhr = rhrBand.state !== "insufficient" || rhrBand.readings > 0 || rhrBand.latest !== undefined;
+  const rhrRange = { low: rhrBand.low ?? 0, high: rhrBand.high ?? 0 };
   const balance = sleepBalance(days, today);
   const loadRows = show("weekLoadIntake") ? weekLoadVsIntake(days, runDays, today) : [];
   const strengthWeeks = data.strength && loadRows[0] ? strengthWeeksTable(data.strength, data.journal, loadRows[0].weekStart, loadRows.length) : null;
@@ -440,6 +444,30 @@ function TrendsScreen() {
                 <TextLink label={t("goals.trends.sleepConsistency.emptyLink")} onPress={() => router.push("/kalendarz")} />
               </Card>
             )}
+            {hasRhr ? (
+              <Card testID="rhr-band">
+                <AppText variant="title">{t("goals.trends.rhrBand.title")}</AppText>
+                {rhrBand.state === "insufficient" ? (
+                  <AppText tone="muted">{tp("goals.trends.rhrBand.notEnough", rhrBand.missing)}</AppText>
+                ) : (
+                  <>
+                    <AppText>
+                      {rhrBand.state === "above"
+                        ? tp("goals.trends.rhrBand.above", rhrBand.daysAbove, rhrRange)
+                        : rhrBand.state === "below"
+                          ? tp("goals.trends.rhrBand.below", rhrBand.daysBelow, rhrRange)
+                          : t("goals.trends.rhrBand.within", rhrRange)}
+                    </AppText>
+                    {rhrBand.latest && rhrBand.usual !== undefined ? (
+                      <AppText>{t("goals.trends.rhrBand.latest", { bpm: rhrBand.latest.bpm, usual: rhrBand.usual })}</AppText>
+                    ) : null}
+                  </>
+                )}
+                <AppText variant="caption" tone="muted">
+                  {t("goals.trends.rhrBand.note")}
+                </AppText>
+              </Card>
+            ) : null}
           </CollapsibleSection>
           <CollapsibleSection title={t("goals.trends.sections.patterns")} open={openSections.includes("patterns")} onToggle={() => toggleSection("patterns")}>
             <Card>
