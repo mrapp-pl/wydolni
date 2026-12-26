@@ -13,6 +13,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/Card";
 import { useActivities } from "./useJournal";
 import { MonthBars } from "./MonthBars";
+import { FormPredictionsCard } from "./FormPredictionsCard";
 import { PrTimelineCard } from "./PrTimelineCard";
 import { YearRecordsCard } from "./YearRecordsCard";
 import { YearStats, monthName, yearImageStats } from "./YearStats";
@@ -107,6 +108,7 @@ export function YearScreen() {
           </Card>
 
           <YearRecordsCard records={yearRecords(rows, year)} />
+          <FormPredictionsCard activities={rows} today={today} />
           <PrTimelineCard activities={rows} />
 
           <Card className="flex flex-col gap-3">
