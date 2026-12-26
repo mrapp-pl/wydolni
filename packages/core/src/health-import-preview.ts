@@ -6,6 +6,7 @@ import { type FitbitSkip, type FitbitTakeoutFiles, groupFitbitFiles, parseFitbit
 import { type GarminSkip, type GarminSkipReason, type GarminWellnessFiles, parseGarminWellnessExport } from "./garmin-wellness";
 import { type HealthRecord, type ImportedWellnessRow, type RatingKind, type RejectReason, mapHealthRecords } from "./health-import";
 import { type WellnessRow } from "./wellness";
+import { parseWhoopCyclesCsv } from "./whoop-export";
 
 export type GarminFileKind = "sleep" | "summaries" | "hrv" | "biometrics";
 
@@ -204,4 +205,16 @@ export function previewFitbitTexts(
   const { grouped, unrecognized } = groupFitbitFiles(parsed);
   const result = parseFitbitTakeout(grouped as FitbitTakeoutFiles, weightUnit);
   return { preview: buildHealthImportPreview(result.records, result.skipped, existing), unreadable, unrecognized };
+}
+
+export interface WhoopTextPreview {
+  preview: HealthImportPreview;
+  /** Set when the text is not the expected file (or is over the size limit); then the preview is empty. */
+  problem: string | null;
+}
+
+/** Whoop `physiological_cycles.csv` text → one preview. Row errors count as skipped rows. */
+export function previewWhoopText(text: string, existing: readonly WellnessRow[]): WhoopTextPreview {
+  const r = parseWhoopCyclesCsv(text);
+  return { preview: buildHealthImportPreview(r.records, [], existing, r.rowErrors.length), problem: r.problem };
 }

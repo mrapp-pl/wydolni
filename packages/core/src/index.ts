@@ -50,6 +50,7 @@ export * from "./health-import";
 export * from "./health-json";
 export * from "./apple-health-parser";
 export * from "./garmin-wellness";
+export * from "./whoop-export";
 export * from "./health-import-preview";
 export * from "./wellness-csv";
 export * from "./volume-vs-usual";
