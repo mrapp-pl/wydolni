@@ -333,3 +333,27 @@ describe("toLoadActivity", () => {
     expect(a.rpe).toBeNull();
   });
 });
+
+describe("addSummary (Polar Flow export, #2150)", () => {
+  const session = {
+    externalId: "polar:2026-12-01T06:00:00.000Z",
+    sport: "run" as const,
+    startIso: "2026-12-01T06:00:00.000Z",
+    day: "2026-12-01",
+    durationS: 3013,
+    distanceM: 10012,
+    avgHr: 151,
+    maxHr: 172,
+    title: "Poranny bieg",
+  };
+
+  it("saves a summary row with the existing `health` source and no stream; a second save is a no-op", async () => {
+    const repo = createActivitiesRepo(memoryStore());
+    const a = await repo.addSummary(session);
+    expect(a).toMatchObject({ source: "health", external_id: session.externalId, sport: "run", duration_s: 3013, elapsed_s: 3013, distance_m: 10012, avg_hr: 151, max_hr: 172, local_date: "2026-12-01", title: "Poranny bieg" });
+    expect(await repo.getStream(a.id)).toBeNull();
+    const again = await repo.addSummary(session);
+    expect(again.id).toBe(a.id);
+    expect(await repo.list()).toHaveLength(1);
+  });
+});

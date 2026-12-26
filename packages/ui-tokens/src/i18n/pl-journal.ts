@@ -232,6 +232,7 @@ export const plJournal = {
     fit: "Plik FIT",
     gpx: "Plik GPX",
     manual: "Wpis ręczny",
+    health: "Import z pliku",
   },
   stat: {
     distance: "Dystans",

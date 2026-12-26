@@ -7,7 +7,7 @@ import { WELLNESS_DAY_RANGES, WELLNESS_RATING, type WellnessRow } from "./wellne
 import { sportFromKey } from "./sport-map";
 
 // Code-level tags of where a record came from; never stored (saved days use the existing `data_source` values).
-export const HEALTH_SOURCES = ["apple_health", "health_connect", "garmin_export", "csv_import", "fitbit_export", "whoop_export"] as const;
+export const HEALTH_SOURCES = ["apple_health", "health_connect", "garmin_export", "csv_import", "fitbit_export", "polar_export", "whoop_export"] as const;
 export type HealthSource = (typeof HEALTH_SOURCES)[number];
 
 export type HealthRecord =
