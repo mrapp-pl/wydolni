@@ -101,6 +101,14 @@ export const pl = {
       day: "Kalendarz: {date}",
       dayDescription: "Otwórz ten dzień w kalendarzu",
       none: "Nic nie pasuje. Spróbuj innego słowa albo daty.",
+      yearDescription: "Podsumowanie roku z dziennika",
+      keywords: {
+        nutrition: "żywienie dieta kalorie posiłki woda",
+        journal: "treningi aktywności biegi",
+        races: "zawody biegi wyścigi",
+        trends: "wykresy waga sen statystyki",
+        settings: "moduły eksport kopia konto zgody",
+      },
       close: "Zamknij",
     },
     footerMenu: "Na skróty",
@@ -284,6 +292,17 @@ export const pl = {
   },
   // Akcje w pustych stanach tylko wtedy, gdy prowadzą do czegoś, co już działa (bez martwych przycisków).
   panel: {
+    shortcuts: {
+      title: "Skróty klawiszowe",
+      meal: "Dodaj posiłek",
+      workout: "Dodaj trening",
+      weight: "Wpisz wagę i sen",
+      jump: "Szybkie przejście (jak Ctrl+K)",
+      help: "Ta lista",
+      note: "Skróty nie działają podczas pisania w polu tekstowym. Wszystko jest też dostępne z menu i klawiszem Tab.",
+      enabled: "Skróty włączone na tym urządzeniu",
+      close: "Zamknij",
+    },
     today: {
       title: "Dziś",
       empty: "Nie masz nic zaplanowanego na dziś.",
@@ -392,7 +411,7 @@ export const pl = {
     placeholderTime10k: "50:00",
     placeholderTimeHm: "1:45:00",
     placeholderTimeMarathon: "4:00:00",
-    loadErrorHint: "Dane na tym urządzeniu mogą być chwilowo niedostępne. Spróbuj ponownie.",
+    loadErrorHint: "Dane mogą być chwilowo niedostępne. Spróbuj ponownie.",
     retry: "Spróbuj ponownie",
     updatedNow: "Zaktualizowano przed chwilą",
     updatedMinutes: {

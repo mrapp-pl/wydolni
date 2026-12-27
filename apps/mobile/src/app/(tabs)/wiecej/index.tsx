@@ -6,6 +6,7 @@ import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
+import { useStrengthOn } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { useAppTheme } from "@/theme";
 
@@ -98,9 +99,12 @@ function MoreGroup({ label, items }: { label: MessageKey | null; items: MoreItem
 
 export default function MoreScreen() {
   const { modules } = useModules();
+  // A strength plan written by a coach opens the entry even when the module was never chosen.
+  const { on: strengthOn } = useStrengthOn();
+  const shown = (module?: AppModule) => (module === "strength" ? strengthOn : isModuleVisible(modules, module));
   // Wyłączony moduł tylko znika z menu (adresy działają, dane zostają); grupa bez pozycji znika razem z nimi.
   const visible = groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => isModuleVisible(modules, item.module)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => shown(item.module)) }))
     .filter((group) => group.items.length > 0);
   return (
     <Screen>

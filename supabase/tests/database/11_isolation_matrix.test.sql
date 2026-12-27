@@ -175,7 +175,7 @@ select throws_ok($$ update public.coach_links set permissions = '{activities}' $
 -- 4. Trener z samym plan_read: profil, zaproszenie i plan; zapis tylko odwołanie własnego zaproszenia.
 select tests.authenticate_as('planonly@test.pl');
 select set_eq($$ select tbl from pg_temp.visible(current_setting('tests.a')::uuid) where n > 0 $$,
-  array['profiles', 'coach_links', 'plan_days'], 'trener plan_read: tylko profil, zaproszenie i plan');
+  array['coach_links', 'plan_days'], 'trener plan_read: tylko zaproszenie i plan');
 select set_eq($$ select tbl || ':' || op from pg_temp.writable(current_setting('tests.a')::uuid) where n > 0 $$,
   array['coach_links:update'], 'trener plan_read: nie zmieni planu ani innych danych');
 select throws_ok(
@@ -186,12 +186,11 @@ select throws_ok(
 -- 5. Trener z pełnym zakresem: widzi tylko dane treningowe i regenerację, nigdy żywienia, celów, butów ani dowodów.
 select tests.authenticate_as('full@test.pl');
 select set_eq($$ select tbl from pg_temp.visible(current_setting('tests.a')::uuid) where n > 0 $$,
-  array['profiles', 'coach_links', 'plan_days', 'races', 'race_results', 'activities', 'activity_streams',
-        'athlete_zones', 'wellness_days', 'comments'],
-  'trener z pełnym zakresem: tylko trening, starty, strefy, regeneracja i wątek aktywności');
+  array['coach_links', 'plan_days', 'activities', 'activity_streams', 'athlete_zones', 'comments'],
+  'trener z pełnym zakresem: z tabel tylko trening, strefy i wątek aktywności (starty i regeneracja przez widoki)');
 select set_eq($$ select tbl || ':' || op from pg_temp.writable(current_setting('tests.a')::uuid) where n > 0 $$,
-  array['coach_links:update', 'plan_days:update', 'plan_days:delete'],
-  'trener z pełnym zakresem: zmienia i usuwa tylko plan (oraz odwołuje swoje zaproszenie)');
+  array['coach_links:update', 'plan_days:update'],
+  'trener z pełnym zakresem: zmienia tylko plan, nie usuwa dnia startu (oraz odwołuje swoje zaproszenie)');
 select is((select count(*)::int from public.coach_links), 1, 'trener nie widzi zaproszeń innych trenerów biegacza');
 select lives_ok(
   format('insert into public.athlete_zones (user_id, valid_from, source, hr_max) values (%L, current_date, %L, 188)',

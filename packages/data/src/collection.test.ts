@@ -20,6 +20,14 @@ function setup() {
 }
 
 describe("localCollection", () => {
+  it("listBetween keeps both ends of the range and the extra condition", async () => {
+    const days = localCollection<BaseRow & { day: string; kind: string }>(memoryStore(), "days");
+    const between = async (...args: Parameters<typeof days.listBetween>) => (await days.listBetween(...args)).map((d) => d.day).sort();
+    for (const [day, kind] of [["2026-12-01", "a"], ["2026-12-02", "b"], ["2026-12-03", "a"], ["2026-12-04", "a"]] as const) await days.insert({ day, kind });
+    expect(await between("day", "2026-12-02", "2026-12-03")).toEqual(["2026-12-02", "2026-12-03"]);
+    expect(await between("day", "2026-12-01", "2026-12-03", (d) => d.kind === "a")).toEqual(["2026-12-01", "2026-12-03"]);
+  });
+
   it("nadaje id i created_at, sortuje po [created_at, id]", async () => {
     const { shoes } = setup();
     const a = await shoes.insert({ user_id: "u1", name: "Pegasus", km: 280 });
@@ -53,6 +61,28 @@ describe("localCollection", () => {
     expect(await shoes.get(a.id)).toBeNull();
     await shoes.clear();
     expect(await shoes.exportAll()).toEqual([]);
+  });
+
+  it("listIn, insertMany and removeIn work on many rows at once", async () => {
+    const { shoes } = setup();
+    await shoes.insertMany(["A", "B", "C"].map((name, km) => ({ user_id: "u1", name, km })));
+    await shoes.insertMany([]);
+    expect((await shoes.listIn("name", ["C", "A", "none"])).map((s) => s.name)).toEqual(["A", "C"]);
+    expect(await shoes.listIn("name", [])).toEqual([]);
+    await shoes.removeIn("name", ["A", "B"]);
+    await shoes.removeIn("name", []);
+    expect((await shoes.list()).map((s) => s.name)).toEqual(["C"]);
+  });
+
+  it("removeSeen removes only the rows that did not change since they were read, and names the others", async () => {
+    const { shoes } = setup();
+    await shoes.insertMany(["A", "B", "C", "D"].map((name, km) => ({ user_id: "u1", name, km })));
+    const [a, b, c] = await shoes.list();
+    await shoes.update(b!.id, { km: 9 });
+    await shoes.remove(c!.id);
+    expect(await shoes.removeSeen([a!, b!, c!])).toEqual([b!.id, c!.id]);
+    expect((await shoes.list()).map((s) => s.name)).toEqual(["B", "D"]);
+    expect(await shoes.removeSeen([])).toEqual([]);
   });
 
   it("uszkodzony JSON w magazynie = pusta kolekcja", async () => {

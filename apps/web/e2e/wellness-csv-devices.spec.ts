@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Body-data CSV import recognises device exports (#2105): an Oura file shows "Rozpoznany plik: Oura" and the skipped
 // columns before anything is saved. Screenshots (light, dark, 390 px) go to test-results/wellness/ with SHOTS=1.
@@ -59,6 +60,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.screenshot({ path: join(dir, `fitbit-unit-${scheme}-390.png`) });
     }
     await page.getByRole("button", { name: /Zapisz 2 dni/ }).click();
+    await expect(page.getByText(/Zapisano 2 dni/)).toBeVisible();
     const saved = await page.evaluate(() => Object.values(localStorage).join(""));
     expect(saved).toContain("72.6");
     expect(saved).toContain("420");

@@ -8,9 +8,12 @@ import { raceIcsInput, type RaceRow } from "@wydolni/data/races";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { downloadBlob, safeFileName } from "../../lib/download";
 
-/** Start → wydarzenie: z godziną (Europe/Warsaw) i długością z prognozy, bez godziny — całodniowe. */
+/**
+ * Start → wydarzenie: z godziną (Europe/Warsaw) i orientacyjną długością dla dystansu, bez godziny — całodniowe.
+ * Zapisana dawniej prognoza czasu nie trafia do kalendarza.
+ */
 export function raceEvent(race: RaceRow): ICalEvent {
-  return userRaceToIcsEvent(raceIcsInput(race), { goal: (time) => t("races.ical.descriptionGoal", { time }), prediction: (range) => t("races.ical.descriptionPrediction", { range }) });
+  return userRaceToIcsEvent({ ...raceIcsInput(race), prediction: null, predictedTimeS: null }, { goal: (time) => t("races.ical.descriptionGoal", { time }), prediction: (range) => t("races.ical.descriptionPrediction", { range }) });
 }
 
 /** Generuje plik .ics w przeglądarce i pobiera go. Zwraca liczbę wpisów; przy zerze nie pobiera pustego pliku. */

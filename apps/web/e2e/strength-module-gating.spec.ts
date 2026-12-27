@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // #2061: with the strength module off, no strength entry point is shown (menu, dashboard, calendar day sheet);
 // switching it on shows them again and nothing is deleted. Local mode only: the choice lives in

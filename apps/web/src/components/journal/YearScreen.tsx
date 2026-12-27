@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { todayLocal } from "@wydolni/core/calendar";
-import { formPredictions } from "@wydolni/core/form-predictions";
 import { formatKm } from "@wydolni/core/plan-week";
 import { defaultReviewYear, reviewYears, yearRecords, yearReview } from "@wydolni/core/year-review";
 import { toYearActivity } from "@wydolni/data/year-activity";
@@ -15,7 +14,6 @@ import { Card } from "@/components/ui/Card";
 import { useActivities } from "./useJournal";
 import { MonthBars } from "./MonthBars";
 import { PrTimelineCard } from "./PrTimelineCard";
-import { FormPredictionsCard } from "./FormPredictionsCard";
 import { YearRecordsCard } from "./YearRecordsCard";
 import { YearStats, monthName, yearImageStats } from "./YearStats";
 import { shareImageFile } from "./shareImage";
@@ -109,7 +107,6 @@ export function YearScreen() {
           </Card>
 
           <YearRecordsCard records={yearRecords(rows, year)} />
-          <FormPredictionsCard predictions={formPredictions(rows, todayLocal())} />
           <PrTimelineCard activities={rows} />
 
           <Card className="flex flex-col gap-3">

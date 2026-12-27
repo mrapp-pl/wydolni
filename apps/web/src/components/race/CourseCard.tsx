@@ -17,6 +17,7 @@ import { getStore } from "@/lib/data";
 import { SectionTitle, Stat } from "@/components/plan/ui";
 import { ElevationChart } from "./ElevationChart";
 import { Notice } from "@/components/ui/Notice";
+import { attemptSave } from "@/components/ui/useSave";
 
 const MAX_COURSE_MB = 10;
 
@@ -26,7 +27,6 @@ export function CourseCard({
   distanceKm,
   course,
   profile,
-  courseS,
   intakes,
   aidStationsKm,
   intakeLabel,
@@ -38,8 +38,6 @@ export function CourseCard({
   course: RaceCourseData | undefined;
   /** profil przeskalowany do dystansu oficjalnego */
   profile: CourseProfile | null;
-  /** korekta czasu za teren (s) */
-  courseS: number | null;
   intakes: readonly FuelIntake[];
   aidStationsKm: readonly number[];
   intakeLabel: (intake: FuelIntake) => string;
@@ -96,8 +94,10 @@ export function CourseCard({
 
   async function remove() {
     setConfirmingRemove(false);
-    await createRacesRepo(getStore()).setDetails(raceId, { course: undefined, elevationGainM: undefined, elevationLossM: undefined });
-    onChanged();
+    setError(null);
+    const removed = await attemptSave(() => createRacesRepo(getStore()).setDetails(raceId, { course: undefined, elevationGainM: undefined, elevationLossM: undefined }));
+    if (removed) onChanged();
+    else setError(t("common.saveError"));
   }
 
   return (
@@ -115,9 +115,6 @@ export function CourseCard({
           <p className="text-sm text-muted">
             {course.name ? `${course.name} · ` : ""}
             {t("races.course.scaled", { km: formatKm(distanceKm, 2) })}
-            {courseS !== null && Math.round(courseS) !== 0
-              ? ` ${t("races.course.correction", { sign: courseS > 0 ? "+" : "−", s: Math.abs(Math.round(courseS)) })}`
-              : ""}
           </p>
         </>
       ) : (

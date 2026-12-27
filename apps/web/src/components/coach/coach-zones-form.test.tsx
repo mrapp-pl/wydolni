@@ -103,6 +103,21 @@ describe("trener dodaje wyniki badania i strefy", () => {
     expect(state.inserted[0]).toMatchObject({ hr_max: 189 });
   });
 
+  it("bez żadnej zmiany nie powstaje druga taka sama wersja; te same wyniki z inną datą badania już tak", async () => {
+    const { client, state } = fake([version("v1", addDays(TODAY, -60))]);
+    const host = await mount(client);
+    await save(host);
+    expect(state.inserted).toEqual([]);
+    expect(alertText(host)).toContain("Nic się nie zmieniło");
+    await type(host, "HRmax", "187");
+    await type(host, "HRmax", "186");
+    await save(host);
+    expect(state.inserted).toEqual([]);
+    await type(host, "Obowiązuje od", addDays(TODAY, -3));
+    await save(host);
+    expect(state.inserted[0]).toMatchObject({ valid_from: addDays(TODAY, -3), hr_max: 186 });
+  });
+
   it("błędne pole, data z przyszłości, brak wyników i cofnięta zgoda: komunikat zamiast zapisu", async () => {
     const { client, state } = fake([]);
     const host = await mount(client);

@@ -58,7 +58,7 @@ export function FitbitImportCard({ onSaved }: { onSaved?: () => void } = {}) {
     setState({ kind: "saving" });
     try {
       // 'health' is the existing data_source value for user-supplied health files (no schema change).
-      for (const row of preview.rows) await repo.saveDay(row.day, wellnessValuesFromRow(row), "health");
+      await repo.saveDays(preview.rows.map((row) => ({ day: row.day, values: wellnessValuesFromRow(row) })), "health");
       setState({ kind: "saved", days: preview.days });
       onSaved?.();
     } catch {
@@ -95,11 +95,6 @@ export function FitbitImportCard({ onSaved }: { onSaved?: () => void } = {}) {
             preview={state.preview}
             names={state.names}
             unrecognized={state.unrecognized}
-            fieldsLine={t(`${P}.fields` as MessageKey, {
-              sleep: state.preview.fieldCounts.sleep_minutes,
-              rhr: state.preview.fieldCounts.resting_hr,
-              weight: state.preview.fieldCounts.weight_kg,
-            })}
             onConfirm={() => void confirm(state.preview)}
             onCancel={() => setState({ kind: "idle" })}
           />

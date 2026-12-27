@@ -56,6 +56,15 @@ describe("StrengthExecution (#2021)", () => {
     expect(text).toContain("Notatki bez odpowiedzi: 1");
   });
 
+  it("ćwiczenie bez nazwy jest tylko w edytorze: tu nie czeka na wykonanie i nie liczy się do serii", async () => {
+    const { a } = await seed();
+    const repo = strengthRepo();
+    await repo.addPrescription(a.session_id, { exercise: "", reps_text: "10", sets: 5 });
+    const host = await render();
+    expect([...host.querySelectorAll("h3")].map((h) => h.textContent)).toEqual(["hip thrust", "przysiad", "wiosłowanie"]);
+    expect(host.textContent).toContain("0 z 6");
+  });
+
   it("odpowiedź trenera zapisuje się w danych lokalnych", async () => {
     const { b } = await seed();
     const repo = strengthRepo();

@@ -26,6 +26,7 @@ import {
 import { activeGoalEnergy, goalChangeOn } from "@wydolni/data/goal-energy";
 import { fuelHintForDay } from "@wydolni/data/fuel-hint";
 import { recoveryMealForDay } from "@wydolni/data/recovery-meal-hint";
+import { type TrainingMeals, trainingMealsForDay } from "@wydolni/data/training-meals";
 import type { RecoveryMealNote } from "@wydolni/core/recovery-meal";
 import type { FuelHint } from "@wydolni/core/fuel-check";
 import { type DeficitShift, type MealGroup, dayQualityOf, mealGroups, resolveNutritionDay } from "@wydolni/data/nutrition-day";
@@ -211,6 +212,8 @@ export interface DayModel {
   proteinSpread: ProteinDistribution | null;
   /** carbs and protein logged after a long or hard session today vs the recovery guideline (null = nothing to say) */
   recoveryNote: RecoveryMealNote | null;
+  /** long and hard sessions between the day's meals, and the carbs eaten before the latest one */
+  training: TrainingMeals;
 }
 
 /** Wszystkie wyliczenia dnia (cel, bilans, ocena, woda, trend wagi, regeneracja) — tylko przez @wydolni/core i data. */
@@ -248,6 +251,7 @@ export function computeDay(data: DayData): DayModel {
       data.day < localDay(),
     ),
     recoveryNote: recoveryMealForDay(data, r, data.meals),
+    training: trainingMealsForDay(data, data.meals),
   };
 }
 

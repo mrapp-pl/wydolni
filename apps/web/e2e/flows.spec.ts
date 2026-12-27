@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Ścieżki użytkownika na stronach publicznych — bez logowania i bez sieci.
 // Każdy scenariusz biegnie na telefonie (375 px) i na desktopie (1280 px).

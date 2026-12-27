@@ -4,8 +4,10 @@ import { SectionTitle } from "@/components/ui/SectionTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { compareReps } from "@wydolni/core/rep-plan";
 import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
 import { activityToGpx, canExportGpx } from "@wydolni/core/activity-gpx-export";
+import { isRunLike } from "@wydolni/core/activity-model";
 import type { ActivityRow, ActivityStreamRow } from "@wydolni/data/activities";
 import type { KeyValueStore } from "@wydolni/data";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -22,10 +24,13 @@ import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { H1_CLASS } from "@/components/ui/layout";
 import { downloadBlob, safeFileName } from "@/lib/download";
 import { createProfileRepo } from "@wydolni/data/profile";
+import { rememberMatchDismissed, repSentences, usePlannedReps, usePlanSession } from "./plan-session";
+import { PlanSessionLine } from "./PlanSessionLine";
 import { rememberRemoved } from "./removed-activity";
 import { HrZonesCard } from "./HrZonesCard";
 import { StepTestCard } from "./StepTestCard";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
+import { useAccount } from "@/lib/account";
 import { getStore } from "@/lib/data";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { RaceReviewCard } from "./RaceReviewCard";
@@ -46,7 +51,7 @@ import {
   formatPace,
   kmText,
   longDate,
-  paceText,
+  rate,
   sportLabel,
 } from "./format";
 import { Loading } from "@/components/plan/ui";
@@ -54,6 +59,7 @@ import { ScrollRegion } from "@/components/ui/ScrollRegion";
 import { useActivitiesRepo, useJournalShoes } from "./useJournal";
 import { useClimbHint } from "./useClimbHint";
 import { ActivityComments } from "./ActivityComments";
+import { LastMealLine } from "./LastMealLine";
 
 type Loaded = { activity: ActivityRow | null; stream: ActivityStreamRow | null };
 
@@ -120,6 +126,9 @@ export interface CoachActivityView {
 export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivityView }) {
   const router = useRouter();
   const repo = useActivitiesRepo(coach?.store);
+  const account = useAccount().status;
+  // Until the session is read, the fuller warning is the safe one.
+  const onAccount = account === "signedIn" || account === "loading";
   const [data, setData] = useState<Loaded | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -150,6 +159,8 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
   }, [repo, id, attempt]);
 
   const climbHint = useClimbHint(repo, data?.activity ?? null);
+  const { links, plan, reload: reloadPlan } = usePlanSession(data?.activity ?? null, coachStore);
+  const repPlan = usePlannedReps(plan?.session ?? null, data?.activity?.local_date ?? null, profileRepo);
   const samples = data?.stream?.samples;
   const watchLaps = data?.stream?.laps;
   const analysis = useMemo(() => {
@@ -259,15 +270,23 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
 
   async function remove() {
     const snapshot = { activity: a!, stream: data?.stream ?? null };
-    if (await del.run(() => repo.remove(snapshot.activity.id))) {
+    const removed = await del.run(async () => {
+      await repo.remove(snapshot.activity.id);
+      // The workout is gone either way; a plan that could not be written keeps its tick.
+      await links.release([snapshot.activity]).catch(() => undefined);
+    });
+    if (removed) {
       rememberRemoved(snapshot.activity, snapshot.stream);
       router.push("/app/dziennik");
     }
   }
 
+  const speed = rate(a);
+  const paceColumn = speed?.label ?? t("journal.detail.pace");
   const laps = watchLaps ?? [];
   const intervals = analysis?.intervals ?? null;
   const intervalsTitle = t(intervals?.source === "laps" ? "journal.detail.intervalsWatch" : "journal.detail.intervals");
+  const repFacts = intervals && repPlan ? compareReps(repPlan, intervals) : null;
   const drift = analysis?.drift ?? null;
   const restDrops = intervals?.rests.map((r) => r.hrDrop).filter((v): v is number => v !== null) ?? [];
   const avgDrop = restDrops.length ? restDrops.reduce((x, y) => x + y, 0) / restDrops.length : null;
@@ -280,11 +299,26 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
         lead={`${longDate(a.local_date, a.started_at)} · ${sportLabel(a.sport)} · ${t(`journal.source.${a.source}` as MessageKey)}`}
       />
 
+      <PlanSessionLine
+        activity={a}
+        plan={plan}
+        readOnly={Boolean(coach)}
+        onLink={async (row) => {
+          const updated = await links.change(a, row);
+          setData((d) => (d ? { ...d, activity: updated } : d));
+          reloadPlan();
+        }}
+        onDismiss={() => {
+          rememberMatchDismissed(a.id);
+          reloadPlan();
+        }}
+      />
+
       {coach ? null : (
         <>
           <SmallWinCard repo={repo} activityId={a.id} />
           <RecordShareCard repo={repo} activityId={a.id} />
-          <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} profile={profileRepo} />
+          <FitnessUpdateCard activityId={a.id} source={a.source} sport={a.sport} rpe={a.rpe} localDate={a.local_date} samples={samples} profile={profileRepo} />
         </>
       )}
 
@@ -292,7 +326,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
         <MetricList cols={4}>
           <Metric label={t("journal.stat.distance")} value={kmText(a.distance_m)} unit={t("journal.unitSuffix.km")} />
           <Metric label={t("journal.stat.duration")} value={durationText(a.duration_s)} />
-          <Metric label={t("journal.stat.pace")} value={paceText(a.duration_s, a.distance_m)} unit={t("journal.unitSuffix.pace")} />
+          <Metric label={paceColumn} value={speed?.value ?? null} unit={speed?.unit} />
           <Metric label={t("journal.stat.avgHr")} value={num(a.avg_hr)} unit={t("journal.unitSuffix.bpm")} />
           <Metric label={t("journal.stat.maxHr")} value={num(a.max_hr)} unit={t("journal.unitSuffix.bpm")} />
           <Metric label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} unit={t("journal.unitSuffix.meter")} hint={climbHint} />
@@ -302,12 +336,13 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
             <Metric label={t("journal.stat.elapsed")} value={durationText(a.elapsed_s)} />
           ) : null}
         </MetricList>
+        {coach ? null : <LastMealLine activity={a} />}
         {motifs}
       </Section>
 
       {analysis ? (
         <Section title={t("journal.detail.chart")}>
-          <ActivityChart points={analysis.chart} />
+          <ActivityChart points={analysis.chart} sport={a.sport} />
         </Section>
       ) : null}
 
@@ -315,10 +350,10 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
         <Section title={t("journal.detail.splits")} note={t("journal.detail.splitsNote")}>
           <Table
             label={t("journal.detail.splits")}
-            head={[t("journal.detail.km"), t("journal.detail.pace"), t("journal.detail.hr"), t("journal.detail.elevation")]}
+            head={[t("journal.detail.km"), paceColumn, t("journal.detail.hr"), t("journal.detail.elevation")]}
             rows={analysis.splits.map((s) => [
               s.partial ? t("journal.detail.partial", { m: Math.round(s.distanceM), time: formatDuration(s.durationS) }) : String(s.index),
-              formatPace(s.paceSPerKm),
+              rate({ sport: a.sport, duration_s: s.durationS, distance_m: s.distanceM })?.value ?? null,
               s.avgHr === null ? null : String(Math.round(s.avgHr)),
               signed(s.elevationDeltaM),
             ])}
@@ -329,7 +364,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
       <HrZonesCard samples={samples} profile={profileRepo} />
       <StepTestCard repo={repo} activity={a} samples={samples} profile={profileRepo} />
       <EfficiencyLineCard repo={repo} activity={a} />
-      <BestEffortsCard source={a.source} samples={samples} />
+      <BestEffortsCard source={a.source} sport={a.sport} samples={samples} />
       <CompareCard repo={repo} activity={a} samplesPresent={Boolean(samples?.length)} />
       {coach ? null : <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />}
 
@@ -362,6 +397,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
             })}
           />
           <div className="flex flex-col gap-1 text-md text-ink">
+            {repFacts ? <p className="font-semibold">{repSentences(repFacts).join(" ")}</p> : null}
             {intervals.spread.avgPaceSPerKm > 0 ? (
               <p>
                 <span className="font-semibold">{t("journal.detail.spreadTitle")}: </span>
@@ -370,7 +406,10 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
                   slow: formatPace(intervals.spread.slowestPaceSPerKm),
                   range: Math.round(intervals.spread.rangeSPerKm),
                 })}{" "}
-                {Math.round(intervals.spread.lastVsFirstSPerKm) < 0
+                {/* One sentence about the last repetition is enough. */}
+                {repFacts?.fastest
+                  ? null
+                  : Math.round(intervals.spread.lastVsFirstSPerKm) < 0
                   ? t("journal.detail.lastVsFirstFaster", { s: -Math.round(intervals.spread.lastVsFirstSPerKm) })
                   : Math.round(intervals.spread.lastVsFirstSPerKm) > 0
                     ? t("journal.detail.lastVsFirstSlower", { s: Math.round(intervals.spread.lastVsFirstSPerKm) })
@@ -405,14 +444,14 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
         <Section title={t("journal.detail.laps")} note={t("journal.detail.lapsNote")}>
           <Table
             label={t("journal.detail.laps")}
-            head={[t("journal.detail.lap"), t("journal.detail.distance"), t("journal.detail.split"), t("journal.detail.pace"), t("journal.detail.hr")]}
+            head={[t("journal.detail.lap"), t("journal.detail.distance"), t("journal.detail.split"), paceColumn, t("journal.detail.hr")]}
             rows={laps.map((lap, i) => {
               const time = lap.timerS ?? lap.elapsedS;
               return [
                 String(i + 1),
                 lap.distanceM === null ? null : `${formatKm(lap.distanceM)} km`,
                 formatDuration(time),
-                paceText(time, lap.distanceM),
+                rate({ sport: a.sport, duration_s: time, distance_m: lap.distanceM })?.value ?? null,
                 lap.avgHr === null ? null : String(Math.round(lap.avgHr)),
               ];
             })}
@@ -433,14 +472,17 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
         </Card>
       ) : (
       <Card className="flex flex-col gap-4">
-        <SelectField
-          label={t("journal.detail.unit")}
-          value={a.catalog_unit_code ?? ""}
-          onChange={(event) => void saveUnit(event.currentTarget.value)}
-        >
-          <CatalogUnitOptions />
-        </SelectField>
-        {shoes ? <ShoeSelect shoes={shoes} value={a.shoe_id} onChange={(id) => void saveShoe(id)} /> : null}
+        {/* Units and shoes are for training on foot; one already set on a ride stays visible so it can be removed. */}
+        {isRunLike(a.sport) || a.catalog_unit_code ? (
+          <SelectField
+            label={t("journal.detail.unit")}
+            value={a.catalog_unit_code ?? ""}
+            onChange={(event) => void saveUnit(event.currentTarget.value)}
+          >
+            <CatalogUnitOptions />
+          </SelectField>
+        ) : null}
+        {shoes && (isRunLike(a.sport) || a.shoe_id) ? <ShoeSelect shoes={shoes} value={a.shoe_id} onChange={(id) => void saveShoe(id)} /> : null}
         <RpePicker value={a.rpe} onChange={(v) => void saveRpe(v)} />
         <TextAreaField label={t("journal.detail.notes")} value={notes} onChange={(event) => setNotes(event.currentTarget.value)} maxLength={2000} />
         <div className="flex flex-wrap items-center gap-3">
@@ -487,7 +529,7 @@ export function ActivityDetail({ id, coach }: { id: string; coach?: CoachActivit
         {confirmDelete ? (
           <DangerPanel role="alertdialog" aria-labelledby="delete-q">
             <p id="delete-q" className="text-md text-ink">
-              {t("journal.detail.deleteConfirm")}
+              {t(onAccount ? "journal.detail.deleteConfirmAccount" : "journal.detail.deleteConfirm")}
             </p>
             <div className="flex flex-wrap gap-3">
               <Button variant="dangerSolid" onClick={() => void remove()}>

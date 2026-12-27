@@ -5,7 +5,8 @@ import { addDays, dayRange, daysBetween } from "./local-day";
 import { isWeightLossTooFast } from "./nutrition";
 import { type DailyReadings, type RecoveryAssessment, type RecoveryThresholds, assessRecovery } from "./recovery";
 import { mean } from "./stats";
-import { round1 } from "./round";
+import { round1, round2 } from "./round";
+import { parseSleepHours } from "./sleep-hours";
 
 export interface WellnessRow {
   day: string;
@@ -16,6 +17,9 @@ export interface WellnessRow {
   /** gotowość 1–10 (tak zapisuje baza) */
   readiness?: number | null;
   steps?: number | null;
+  /** własne oceny dnia w skali 1–5 */
+  mood?: number | null;
+  energy?: number | null;
 }
 
 const has = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
@@ -120,6 +124,9 @@ export const WELLNESS_DAY_RANGES = {
   steps: { min: 0, max: 100_000 },
 } as const;
 
+/** Scale of the daily self-ratings (mood, energy): 1–5, same as the `wellness_days` constraints. */
+export const WELLNESS_RATING = { min: 1, max: 5 } as const;
+
 export type WellnessDayField = keyof typeof WELLNESS_DAY_RANGES;
 export type WellnessDayError = "number" | "range";
 
@@ -141,6 +148,49 @@ export function parseWellnessDayInput(texts: Partial<Record<WellnessDayField, st
     if (Number.isNaN(n)) errors[field] = "number";
     else if (n < min || n > max) errors[field] = "range";
     else values[field] = field === "hrv_ms" ? round1(n) : Math.round(n);
+  }
+  return { values, errors };
+}
+
+/** Weight and sleep of one day as typed in the calendar day sheet. */
+export interface WeightSleepTexts {
+  weight: string;
+  sleep: string;
+}
+
+/** Allowed body weight, as in the `wellness_days` constraint. */
+export const WEIGHT_RANGE_KG = { min: 25, max: 300 } as const;
+
+/** Stored minutes as the field text "7:05": exact, and read back by `parseSleepHours`. */
+export function sleepFieldText(minutes: number | null | undefined): string {
+  if (!has(minutes) || minutes < 0) return "";
+  const m = Math.round(minutes);
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+}
+
+/**
+ * Typed weight and sleep → the values to save. Only fields that differ from `initial` (the prefilled text) are returned,
+ * so saving one field never rewrites the other one; an emptied field becomes null, which clears the stored value.
+ */
+export function parseWeightSleep(
+  texts: WeightSleepTexts,
+  initial: WeightSleepTexts,
+): { values: { weight_kg?: number | null; sleep_minutes?: number | null }; errors: { weight?: WellnessDayError; sleep?: "number" } } {
+  const values: { weight_kg?: number | null; sleep_minutes?: number | null } = {};
+  const errors: { weight?: WellnessDayError; sleep?: "number" } = {};
+  const weight = texts.weight.trim().replace(/\s/g, "").replace(",", ".");
+  if (texts.weight.trim() !== initial.weight.trim()) {
+    const kg = /^\d+(\.\d+)?$/.test(weight) ? Number(weight) : Number.NaN;
+    if (weight === "") values.weight_kg = null;
+    else if (Number.isNaN(kg)) errors.weight = "number";
+    else if (kg < WEIGHT_RANGE_KG.min || kg > WEIGHT_RANGE_KG.max) errors.weight = "range";
+    else values.weight_kg = round2(kg);
+  }
+  if (texts.sleep.trim() !== initial.sleep.trim()) {
+    const hours = parseSleepHours(texts.sleep);
+    if (texts.sleep.trim() === "") values.sleep_minutes = null;
+    else if (hours === null) errors.sleep = "number";
+    else values.sleep_minutes = Math.round(hours * 60);
   }
   return { values, errors };
 }

@@ -12,8 +12,7 @@ import { createTrendsReader, type TrendData } from "@wydolni/data/trends";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { getStore } from "@/lib/data";
 import type { RaceRow } from "@wydolni/data/races";
-import { loadAthlete, repos as planRepos } from "@/components/plan/data";
-import { athleteBasis, predictionFor } from "@/components/plan/race-logic";
+import { repos as planRepos } from "@/components/plan/data";
 
 /** Historia do trendu wagi i adaptacyjnego TDEE: 28 dni okna + 7 dni zapasu, 26 tygodni dla ekranu Trendy. */
 export const HISTORY_DAYS = GOAL_HISTORY_DAYS;
@@ -69,31 +68,28 @@ export interface GoalsData {
   habits: HabitStatus[];
   /** km z dziennika w bieżącym tygodniu */
   weekKm: number;
-  /** nadchodzące starty z prognozą (s; null = brak wyniku bazowego w profilu) */
-  races: { race: RaceRow; predictedS: number | null }[];
+  /** nadchodzące starty, najbliższy pierwszy */
+  races: RaceRow[];
 }
 
 export async function loadGoals(today: string): Promise<GoalsData> {
   const r = goalRepos();
   const monday = startOfWeek(today);
   const p = planRepos();
-  const [data, week, active, habits, executed, upcoming, history, athlete] = await Promise.all([
+  const [data, week, active, habits, executed, races] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     loadGoalWeek(getStore(), today),
     r.goals.active(),
     r.habits.statusFor(today, addDays(today, -365)),
     p.plan.executed(monday, addDays(monday, 6)),
     p.races.upcoming(today),
-    p.races.calibrationHistory(),
-    loadAthlete(today),
   ]);
-  const basis = athleteBasis(athlete.zonesRow);
   return {
     data,
     week,
     active,
     habits,
     weekKm: executed.reduce((sum, e) => sum + e.distanceKm, 0),
-    races: upcoming.map((race) => ({ race, predictedS: predictionFor(race, basis, history)?.targetS ?? null })),
+    races,
   };
 }

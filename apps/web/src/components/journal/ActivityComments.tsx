@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { COMMENT_MAX_LENGTH, commentAuthor, commentBody, lastCommentAt, linkifyComment } from "@wydolni/core/activity-comments";
+import { COMMENT_MAX_LENGTH, commentAuthor, commentBody, lastCommentAt } from "@wydolni/core/activity-comments";
 import { warsawLocalDate, warsawLocalTime } from "@wydolni/core/activity-model";
 import { formatDayLabel } from "@wydolni/core/calendar";
 import { createActivityCommentsRepo, type ActivityComment } from "@wydolni/data/activity-comments";
@@ -10,6 +10,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { LinkedText } from "@/components/ui/LinkedText";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 import { useSave } from "@/components/ui/useSave";
 import { markCommentsSeen, readSeenComments } from "@/lib/comments-seen";
@@ -18,7 +19,8 @@ import { TextAreaField } from "./controls";
 
 // Private athlete ↔ coach thread under one activity (public.comments, activity_id). Plain text with safe https links
 // (videos, shared analyses); no uploads. Needs an account: in local mode (no Supabase) nothing is shown.
-// The athlete sees the thread only when a coach with the `activities` permission exists or comments are already there.
+// The athlete sees the thread only when a coach with the `activities` permission exists or comments are already there;
+// without such a coach the comments stay readable, but there is nobody to write to, so there is no reply field.
 
 type Ready = {
   viewerId: string;
@@ -26,8 +28,10 @@ type Ready = {
   comments: ActivityComment[];
   /** "seen" mark from before this visit — comments after it get the "Nowy" marker while the view is open */
   seenBefore: string | null;
-  /** athlete without an activities coach and no comments: nothing to talk about, the card stays hidden */
-  hidden: boolean;
+  /** Is there a coach who can read this activity now? Without one and without comments the card stays hidden. */
+  coached: boolean;
+  /** Is the reply field shown? Also when the coach check failed: sending then says so itself. */
+  canReply: boolean;
 };
 
 type State = { kind: "loading" } | { kind: "off" } | { kind: "error" } | ({ kind: "ok" } & Ready);
@@ -36,20 +40,11 @@ function commentTime(iso: string): string {
   return `${formatDayLabel(warsawLocalDate(iso), "dayMonthShort")}, ${warsawLocalTime(iso)}`;
 }
 
-/** Comment body: text with https links opened in a new tab (never followed by search engines, no referrer). */
+/** Comment body: text with clickable https links. */
 export function CommentText({ body }: { body: string }) {
   return (
     <p className="whitespace-pre-line break-words text-md text-ink">
-      {linkifyComment(body).map((part, i) =>
-        part.kind === "link" ? (
-          <a key={i} href={part.href} target="_blank" rel="noopener noreferrer nofollow" className="font-medium text-accent underline underline-offset-2 hover:text-ink">
-            {part.text}
-            <span className="sr-only"> {t("common.newTab")}</span>
-          </a>
-        ) : (
-          <span key={i}>{part.text}</span>
-        ),
-      )}
+      <LinkedText text={body} />
     </p>
   );
 }
@@ -82,7 +77,7 @@ export function ActivityComments({ activityId, athleteId, athleteName = "" }: { 
       if (!list.ok) return list.reason === "no_access" ? { kind: "off" } : { kind: "error" };
       const seenBefore = readSeenComments()[activityId] ?? null;
       markCommentsSeen(activityId, lastCommentAt(list.data));
-      return { kind: "ok", viewerId, athleteId: owner, comments: list.data, seenBefore, hidden: !coached && list.data.length === 0 };
+      return { kind: "ok", viewerId, athleteId: owner, comments: list.data, seenBefore, coached: coached === true, canReply: coached !== false };
     })().then(
       (next) => {
         if (alive) setState(next);
@@ -101,7 +96,7 @@ export function ActivityComments({ activityId, athleteId, athleteName = "" }: { 
     setTick((n) => n + 1);
   }, []);
 
-  if (!repo || state.kind === "off" || (state.kind === "ok" && state.hidden)) return null;
+  if (!repo || state.kind === "off" || (state.kind === "ok" && !state.coached && state.comments.length === 0)) return null;
   const isCoach = athleteId !== null;
   const title = isCoach ? t("coachHub.comments.titleCoach") : t("coachHub.comments.titleAthlete");
 
@@ -189,34 +184,36 @@ export function ActivityComments({ activityId, athleteId, athleteName = "" }: { 
         </ol>
       )}
       {remove.error ? <p role="alert" className="text-sm text-bad">{t("coachHub.comments.removeError")}</p> : null}
-      <form
-        className="flex flex-col gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit();
-        }}
-      >
-        <TextAreaField
-          label={t("coachHub.comments.label")}
-          value={text}
-          maxLength={COMMENT_MAX_LENGTH}
-          onChange={(event) => {
-            setText(event.currentTarget.value);
-            setSentNote(null);
+      {ready.canReply ? (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit();
           }}
-        />
-        <p className="text-sm text-muted">{tooLong ? t("coachHub.comments.tooLong", { max: COMMENT_MAX_LENGTH }) : t("coachHub.comments.hint")}</p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={body === null || send.busy}>
-            {send.busy ? t("coachHub.comments.sending") : t("coachHub.comments.send")}
-          </Button>
-          {send.error ? (
-            <p role="alert" className="text-sm text-bad">{t("coachHub.comments.sendError")}</p>
-          ) : (
-            <p className="text-sm text-muted" aria-live="polite">{sentNote}</p>
-          )}
-        </div>
-      </form>
+        >
+          <TextAreaField
+            label={t("coachHub.comments.label")}
+            value={text}
+            maxLength={COMMENT_MAX_LENGTH}
+            onChange={(event) => {
+              setText(event.currentTarget.value);
+              setSentNote(null);
+            }}
+          />
+          <p className="text-sm text-muted">{tooLong ? t("coachHub.comments.tooLong", { max: COMMENT_MAX_LENGTH }) : t("coachHub.comments.hint")}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={body === null || send.busy}>
+              {send.busy ? t("coachHub.comments.sending") : t("coachHub.comments.send")}
+            </Button>
+            {send.error ? (
+              <p role="alert" className="text-sm text-bad">{t("coachHub.comments.sendError")}</p>
+            ) : (
+              <p className="text-sm text-muted" aria-live="polite">{sentNote}</p>
+            )}
+          </div>
+        </form>
+      ) : null}
     </Card>
   );
 }

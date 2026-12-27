@@ -25,7 +25,7 @@ describe("EfficiencyLineCard (#1616)", () => {
   it("shows a higher-than-recent line", async () => {
     const cur = row("n", "2026-12-01", 140);
     const host = await mount(cur, [cur, ...peers]);
-    expect(host.textContent).toContain("Wyższa niż w Twoich ostatnich biegach");
+    expect(host.textContent).toContain("Wyższa niż w ostatnich biegach");
   });
   it("is hidden without heart rate, for Strava rows and with too few peers", async () => {
     const noHr = row("n", "2026-12-01", null);

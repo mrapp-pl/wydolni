@@ -6,6 +6,8 @@ import { memoryStore } from "./store";
 import type { Tables } from "@wydolni/db";
 import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { createActivitiesRepo } from "./activities";
+import { createRacesRepo } from "./races";
+import { createShoesRepo } from "./shoes";
 import { createStrengthRepo } from "./strength";
 
 describe("loadCsvExport", () => {
@@ -75,5 +77,41 @@ describe("loadCsvExport", () => {
     });
     const out = await loadCsvExport(store, "training", "2026-12-07");
     expect(out?.text).toBe(activitiesToCsv(await repo.list()));
+  });
+});
+
+describe("loadCsvExport — shoes in the journal CSV (#2247)", () => {
+  it("writes the pair's name (retired pairs too); empty without a pair", async () => {
+    const store = memoryStore();
+    const shoes = createShoesRepo(store);
+    const named = await shoes.add({ brand: "Marka", model: "Model A", nickname: "Szybkie" });
+    const retired = await shoes.add({ brand: "Marka", model: "Model B" });
+    await shoes.retire(retired.id, "2026-12-01");
+    const repo = createActivitiesRepo(store);
+    const run = (day: string, shoe_id: string | null) => repo.addManual({ started_at: `${day}T07:00:00.000Z`, local_date: day, distance_m: 10000, duration_s: 3000, shoe_id });
+    await run("2026-12-01", named.id);
+    await run("2026-12-02", retired.id);
+    await run("2026-12-03", null);
+    const out = await loadCsvExport(store, "training", "2026-12-07");
+    const cells = out!.text.trimEnd().split("\r\n").map((l) => l.split(";").at(-1));
+    expect(cells).toEqual(["buty", "Szybkie", "Marka Model B", ""]);
+  });
+});
+
+describe("loadCsvExport — races (#2191)", () => {
+  it("null without races; otherwise one row per race with its result", async () => {
+    const store = memoryStore();
+    expect(await loadCsvExport(store, "races", "2026-12-16")).toBeNull();
+    const races = createRacesRepo(store);
+    const r = await races.add({ name: "Dycha", raceDate: "2026-10-18", distanceKm: 10, priority: "B" });
+    await races.setResult(r.id, { officialTimeS: 2400 });
+    await races.add({ name: "Półmaraton", raceDate: "2027-03-29", distanceKm: 21.0975, priority: "A" });
+    const out = await loadCsvExport(store, "races", "2026-12-16");
+    expect(out?.name).toBe("wydolni-starty-2026-12-16.csv");
+    const rows = out!.text.replace(/^\uFEFF/, "").trimEnd().split("\r\n");
+    expect(rows).toHaveLength(3);
+    expect(rows[1]).toContain("2026-10-18;Dycha;");
+    expect(rows[1]).toContain(";40:00;4:00;");
+    expect(rows[2]).toContain("2027-03-29;Półmaraton;;21,098;A;zaplanowany");
   });
 });

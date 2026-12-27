@@ -5,11 +5,11 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Screen } from "@/components/ui/Screen";
-import { useModuleOn } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 
 /** Ekrany siłowni: z wyłączonym modułem bezpośredni link pokazuje krótką wskazówkę zamiast planu (nic nie jest kasowane). */
 export function StrengthModuleGate({ children }: { children: ReactNode }) {
-  const { on, ready } = useModuleOn("strength");
+  const { on, ready } = useStrengthOn();
   if (!ready) return <Screen><LoadingState label={t("strength.athlete.loading")} /></Screen>;
   if (!on) {
     return (

@@ -9,6 +9,9 @@ import { localCollection, type CollectionOptions } from "./collection";
 import type { KeyValueStore } from "./store";
 import { LOCAL_USER_ID } from "./index";
 
+/** Key of a recording; the account adapter puts the real user id in front and requires the id of its own run. */
+const streamPath = (activityId: string) => `${LOCAL_USER_ID}/${activityId}/stream.json`;
+
 /** Źródła, które dziennik zapisuje w trybie lokalnym (Garmin/Strava/Health dojdą z integracjami). */
 export type JournalSource = "fit" | "gpx" | "manual";
 
@@ -108,9 +111,58 @@ const byStartDesc = (a: ActivityRow, b: ActivityRow) =>
 /** Tolerancja przy szukaniu duplikatu importu (ten sam trening z dwóch plików / dwa razy ten sam plik). */
 export const DUPLICATE_TOLERANCE_S = 60;
 
+/**
+ * Saved from the user's own file. A hand-written entry is not the same record, and a row synced from Strava expires
+ * after 7 days, so neither may stop the file from being saved.
+ */
+export const isOwnFile = (a: Pick<ActivityRow, "source">): boolean => a.source !== "manual" && a.source !== "strava";
+
+/** The columns that come from the file's measurements. */
+const measured = ({ totals: t }: ActivityImport) => ({
+  duration_s: t.durationS,
+  elapsed_s: t.elapsedS,
+  distance_m: t.distanceM,
+  elevation_gain_m: t.elevationGainM,
+  elevation_loss_m: t.elevationLossM,
+  avg_hr: t.avgHr,
+  max_hr: t.maxHr,
+  avg_power: t.avgPower,
+  avg_cadence: t.avgCadence,
+});
+
+/**
+ * Undo of a deletion that has not succeeded yet: id of the deleted workout → ids of the workouts with the same start
+ * before the first try. Outside the repository, because a screen may create a new one between two tries.
+ */
+const restoreTries = new Map<string, ReadonlySet<string>>();
+
+/** What the user may have added to a workout; kept when two copies of it become one. */
+const USER_FIELDS = ["title", "rpe", "notes", "shoe_id", "plan_day_id", "catalog_unit_code"] as const;
+
 export function createActivitiesRepo(store: KeyValueStore, options: CollectionOptions = {}) {
   const activities = localCollection<ActivityRow>(store, "activities", options);
   const streams = localCollection<ActivityStreamRow>(store, "activity_streams", options);
+
+  const insertStream = (activityId: string, data: ActivityImport): Promise<ActivityStreamRow> =>
+    streams.insert({
+      user_id: LOCAL_USER_ID,
+      activity_id: activityId,
+      format: "json",
+      source_format: data.format,
+      storage_bucket: "local",
+      storage_path: streamPath(activityId),
+      size_bytes: null,
+      sha256: null,
+      sample_count: data.samples.length,
+      has_gps: data.hasGps,
+      has_hr: data.hasHr,
+      has_power: data.hasPower,
+      laps: data.laps,
+      samples: data.samples,
+      step_s: data.stepS,
+      route_endpoints: data.endpoints,
+      privacy_zone_pending: data.endpoints !== null,
+    });
 
   const repo = {
     activities,
@@ -124,14 +176,22 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
     get: (id: string) => activities.get(id),
 
     async getStream(activityId: string): Promise<ActivityStreamRow | null> {
-      return (await streams.list((s) => s.activity_id === activityId))[0] ?? null;
+      // Filtered by the database: reading every stream to find one is tens of megabytes for a long history.
+      return (await streams.listIn("activity_id", [activityId]))[0] ?? null;
+    },
+
+    /** Streams of several activities in one read; activities without a stream are missing from the map. */
+    async getStreams(activityIds: readonly string[]): Promise<Map<string, ActivityStreamRow>> {
+      const found = new Map<string, ActivityStreamRow>();
+      for (const s of await streams.listIn("activity_id", activityIds)) if (!found.has(s.activity_id)) found.set(s.activity_id, s);
+      return found;
     },
 
     /** Aktywność z pliku, która zaczęła się (prawie) w tej samej chwili — zapobiega podwójnemu importowi. */
     async findDuplicate(startedAt: string, toleranceS = DUPLICATE_TOLERANCE_S): Promise<ActivityRow | null> {
       const ms = Date.parse(startedAt);
       const rows = await activities.list(
-        (a) => a.source !== "manual" && Math.abs(Date.parse(a.started_at) - ms) <= toleranceS * 1000,
+        (a) => isOwnFile(a) && Math.abs(Date.parse(a.started_at) - ms) <= toleranceS * 1000,
       );
       return rows[0] ?? null;
     },
@@ -156,48 +216,68 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
 
     /** Zapis wyniku importu (z core `prepareImport`): wiersz aktywności + zredukowany strumień. */
     async addImported(data: ActivityImport): Promise<{ activity: ActivityRow; stream: ActivityStreamRow }> {
-      const t = data.totals;
       const activity = await activities.insert({
         ...baseRow(importSource(data.format), data.startedAt, data.localDate),
         sport: data.sport,
         title: data.title,
         rpe: data.rpe,
-        duration_s: t.durationS,
-        elapsed_s: t.elapsedS,
-        distance_m: t.distanceM,
-        elevation_gain_m: t.elevationGainM,
-        elevation_loss_m: t.elevationLossM,
-        avg_hr: t.avgHr,
-        max_hr: t.maxHr,
-        avg_power: t.avgPower,
-        avg_cadence: t.avgCadence,
+        ...measured(data),
       });
       try {
-        const stream = await streams.insert({
-          user_id: LOCAL_USER_ID,
-          activity_id: activity.id,
-          format: "json",
-          source_format: data.format,
-          storage_bucket: "local",
-          storage_path: `${LOCAL_USER_ID}/${activity.id}/stream.json`,
-          size_bytes: null,
-          sha256: null,
-          sample_count: data.samples.length,
-          has_gps: data.hasGps,
-          has_hr: data.hasHr,
-          has_power: data.hasPower,
-          laps: data.laps,
-          samples: data.samples,
-          step_s: data.stepS,
-          route_endpoints: data.endpoints,
-          privacy_zone_pending: data.endpoints !== null,
-        });
+        const stream = await insertStream(activity.id, data);
         return { activity, stream };
       } catch (error) {
         // bez strumienia nie zostawiamy połowy importu
         await activities.remove(activity.id);
         throw error;
       }
+    },
+
+    /** Workouts from files that have no samples: the connection was lost between the two writes (and before the cleanup). */
+    async unfinishedImports(): Promise<ActivityRow[]> {
+      const rows = await activities.list((a) => a.source === "fit" || a.source === "gpx");
+      if (rows.length === 0) return [];
+      const whole = new Set(await streams.column("activity_id"));
+      return rows.filter((a) => !whole.has(a.id));
+    },
+
+    /**
+     * Gives an unfinished import its samples and the matching measurements. The row stays, with its id and everything the
+     * user has added since. Safe to repeat after a lost connection. A row deleted meanwhile is saved as a new workout.
+     */
+    async completeImport(id: string, data: ActivityImport): Promise<{ activity: ActivityRow; stream: ActivityStreamRow }> {
+      const row = await activities.get(id);
+      if (!row) return repo.addImported(data);
+      await streams.removeIn("activity_id", [id]);
+      const stream = await insertStream(id, data);
+      const activity = await activities.update(id, {
+        ...measured(data),
+        started_at: data.startedAt,
+        local_date: data.localDate,
+        title: row.title ?? data.title,
+        rpe: row.rpe ?? data.rpe,
+      });
+      return { activity, stream };
+    },
+
+    /** Removes an unfinished import whose workout is also saved whole; what the user has added to it fills blanks there. */
+    async mergeUnfinished(unfinishedId: string, wholeId: string): Promise<void> {
+      const [half, whole] = await Promise.all([activities.get(unfinishedId), activities.get(wholeId)]);
+      if (!half || !whole || half.id === whole.id) return;
+      const patch = Object.fromEntries(USER_FIELDS.filter((f) => whole[f] === null && half[f] !== null).map((f) => [f, half[f]])) as ActivityPatch;
+      if (Object.keys(patch).length > 0) await activities.update(wholeId, patch);
+      await repo.removeMany([unfinishedId]);
+    },
+
+    /**
+     * `addImported` once more after a lost connection: the first try may have reached the database without the answer
+     * reaching us, so a row with this exact start and distance is cleared first (the caller has checked that no such
+     * workout was saved before; another workout with the same start stays).
+     */
+    async addImportedAgain(data: ActivityImport): Promise<{ activity: ActivityRow; stream: ActivityStreamRow }> {
+      const half = (await activities.listIn("started_at", [data.startedAt])).filter((a) => isOwnFile(a) && Math.abs((a.distance_m ?? 0) - (data.totals.distanceM ?? 0)) < 1);
+      await repo.removeMany(half.map((a) => a.id));
+      return repo.addImported(data);
     },
 
     /** Import z kontrolą duplikatu: ten sam trening (±60 s) nie trafia do dziennika drugi raz. */
@@ -214,22 +294,41 @@ export function createActivitiesRepo(store: KeyValueStore, options: CollectionOp
 
     /** Usuwa aktywność razem z jej strumieniem. */
     async remove(id: string): Promise<void> {
-      const own = await streams.list((s) => s.activity_id === id);
-      for (const s of own) await streams.remove(s.id);
-      await activities.remove(id);
+      await repo.removeMany([id]);
+    },
+
+    /** Usuwa wiele aktywności naraz (cofnięcie importu całej historii), razem ze strumieniami. */
+    async removeMany(ids: readonly string[]): Promise<void> {
+      await streams.removeIn("activity_id", ids);
+      await activities.removeIn("id", ids);
     },
 
     /**
      * Cofnięcie usunięcia: zapisuje z powrotem treść aktywności i jej strumienia (to samo, co było przed `remove`).
      * Warstwa danych nadaje nowe `id` i `created_at` — wszystko inne (w tym `shoe_id` i `catalog_unit_code`) zostaje.
+     * Safe to repeat after a failure: a copy that an earlier try left behind (the connection was lost after the write) is
+     * cleared first. Workouts with this start that were there before the first try stay.
      */
     async restore(activity: ActivityRow, stream: ActivityStreamRow | null): Promise<{ activity: ActivityRow; stream: ActivityStreamRow | null }> {
       const { id: _id, created_at: _created, updated_at: _updated, ...activityFields } = activity;
+      const sameStart = await activities.listIn("started_at", [activity.started_at]);
+      const before = restoreTries.get(activity.id);
+      if (before) {
+        const left = sameStart.filter((a) => !before.has(a.id) && a.source === activity.source && Math.abs((a.distance_m ?? 0) - (activity.distance_m ?? 0)) < 1);
+        await repo.removeMany(left.map((a) => a.id));
+      } else {
+        restoreTries.set(activity.id, new Set(sameStart.map((a) => a.id)));
+      }
       const restored = await activities.insert(activityFields);
-      if (!stream) return { activity: restored, stream: null };
+      if (!stream) {
+        restoreTries.delete(activity.id);
+        return { activity: restored, stream: null };
+      }
       try {
         const { id: _sid, created_at: _sc, updated_at: _su, ...streamFields } = stream;
-        const restoredStream = await streams.insert({ ...streamFields, activity_id: restored.id });
+        // The path carries the id of the run, and the account refuses a recording whose path names another run.
+        const restoredStream = await streams.insert({ ...streamFields, activity_id: restored.id, storage_path: streamPath(restored.id) });
+        restoreTries.delete(activity.id);
         return { activity: restored, stream: restoredStream };
       } catch (error) {
         // bez strumienia nie zostawiamy połowy aktywności

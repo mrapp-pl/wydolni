@@ -1,12 +1,10 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import {
-  countAwaitingReply, executionRows, formatKg, formatLoad, formatPrescription, isNoteUnseen, lighterWeeks, markNotesSeen, tonnageByWeek,
-  weekExecutionSummary, weekStripUnit,
-  type CoachSeenNotes, type ExecutionRow, type ExecutionTone, type StrengthProgram, type StrengthSetLog,
-} from "@wydolni/core";
-import type { LoadedProgram } from "@wydolni/data/strength";
+import { countAwaitingReply, executionRows, isNoteUnseen, lighterWeeks, markNotesSeen, tonnageByWeek, weekExecutionSummary, weekStripUnit, type CoachSeenNotes, type ExecutionRow, type ExecutionTone } from "@wydolni/core/strength-execution";
+import { formatKg, formatLoad, formatPrescription } from "@wydolni/core/strength-notation";
+import type { StrengthProgram, StrengthSetLog } from "@wydolni/core/strength";
+import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
@@ -56,7 +54,9 @@ interface Loaded {
 async function loadAll(source: ExecutionSource, programId: string | null): Promise<Loaded> {
   const programs = await source.listPrograms();
   const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
-  return { programs, program: id ? await source.load(id) : null };
+  const program = id ? await source.load(id) : null;
+  // The same plan the athlete trains from: a row without a name yet is only in the editor, nobody will tick it off.
+  return { programs, program: program && programForAthlete(program) };
 }
 
 const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim());

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dateParts, dayDotMonth, formatDecimal, formatKm, parseDecimal, parseManualDuration, parseWholeNumber } from "./activity-format";
+import { activityRate, dateParts, dayDotMonth, formatDecimal, formatKm, parseDecimal, parseManualDuration, parseWholeNumber } from "./activity-format";
 
 describe("activity-format", () => {
   it("liczby z przecinkiem", () => {
@@ -84,5 +84,17 @@ describe("parseWholeNumber", () => {
     for (const bad of ["1e2", "0x50", "8.5", "8,5", "-5", "+5", "1000", "", "  ", "abc"]) {
       expect(parseWholeNumber(bad), bad).toBeNull();
     }
+  });
+});
+
+describe("activityRate", () => {
+  it("runs show pace, rides speed, swims time per 100 m", () => {
+    expect(activityRate("run", 3000, 10000)).toEqual({ kind: "pace", text: "5:00" });
+    expect(activityRate("ride", 3600, 24300)).toEqual({ kind: "speed", text: "24,3" });
+    expect(activityRate("swim", 1200, 1000)).toEqual({ kind: "pace100", text: "2:00" });
+  });
+  it("is null without time or distance", () => {
+    expect(activityRate("ride", null, 100)).toBeNull();
+    expect(activityRate("run", 100, 0)).toBeNull();
   });
 });

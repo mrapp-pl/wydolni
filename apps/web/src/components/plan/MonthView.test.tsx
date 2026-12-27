@@ -11,7 +11,11 @@ describe("MonthView a11y (#1170)", () => {
 
   it("tylko dzisiejszy dzień ma aria-current=date", () => {
     expect(html.match(/aria-current="date"/g)?.length).toBe(1);
-    expect(html).toMatch(/aria-label="3 grudnia[^"]*"[^>]*aria-current="date"/);
+    expect(html).toMatch(/aria-current="date"[^>]*><span[^>]*>3<\/span><span class="sr-only">; 3 grudnia<\/span>/);
+  });
+
+  it("nazwa dnia zaczyna się od widocznego tekstu (WCAG 2.5.3): bez aria-label na przycisku", () => {
+    expect(html).not.toMatch(/<button[^>]*aria-label/);
   });
 
   it("dni spoza miesiąca nie są przyciemniane przez opacity (kontrast tekstu)", () => {

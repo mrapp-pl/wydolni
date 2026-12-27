@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Alert, Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { dayRange } from "@wydolni/core/calendar";
+import { withoutOpenDay } from "@wydolni/core/local-day";
 import { HEALTH_GOAL_KINDS } from "@wydolni/core/consent-scope";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { weightGoalPlanForWeek } from "@wydolni/data/goal-energy";
@@ -245,7 +246,7 @@ function SimpleGoalsCard({ goals, today, reload, health }: { goals: GoalsData; t
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
   const week = new Set(dayRange(today, 7));
-  const recent = goals.data.days.filter((d) => week.has(d.day));
+  const recent = withoutOpenDay(goals.data.days.filter((d) => week.has(d.day)), today);
 
   async function save(kind: SimpleKind) {
     const target = parseDecimal(value) ?? Number.NaN;

@@ -1,9 +1,7 @@
 // Readiness card model for the Today screen: maps the user's own recent wellness days to the verdict from
 // `@wydolni/core/readiness` plus up to three reasons with their numbers. No new maths here — only mapping.
 
-import { type LongRunDayHint, type LongRunPlannedSession, longRunDayHint } from "@wydolni/core/long-run-day-hint";
 import {
-  readiness as coreReadiness,
   readinessBreakdown as coreReadinessBreakdown,
   readinessRuleView as coreReadinessRuleView,
   type ReadinessRuleView,
@@ -57,11 +55,4 @@ export function readinessInputsHint(days: readonly TrendDay[], today: string): "
 /** The easy / rest thresholds and how many signals were counted today; null without an entry for today. */
 export function readinessRule(days: readonly TrendDay[], today: string, recentLoad?: LoadStatus | null): ReadinessRuleView | null {
   return coreReadinessRuleView(toWellnessRows(days), today, recentLoad);
-}
-
-export type { LongRunDayHint };
-
-/** Hint for a planned long run; null when today is not one or the readiness has too little data. Mapping only. */
-export function longRunHint(days: readonly TrendDay[], today: string, recentLoad: LoadStatus | null | undefined, session: LongRunPlannedSession | null): LongRunDayHint | null {
-  return longRunDayHint(session, coreReadiness(toWellnessRows(days), today, recentLoad));
 }

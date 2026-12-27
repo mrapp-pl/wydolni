@@ -2,12 +2,11 @@
 
 import { DAY_QUALITY } from "@wydolni/core/meal-score";
 import { t } from "@wydolni/ui-tokens/i18n";
-import { Card } from "@/components/ui/Card";
+import { FoldCard } from "@/components/ui/FoldCard";
 import { Icon } from "@/components/ui/Icon";
 import { fmt } from "./format";
 import type { DayModel } from "./model";
 import { ProteinSpreadLine } from "./ProteinSpreadLine";
-import { SectionTitle } from "./ui";
 
 type Tone = "ok" | "warn" | "bad" | "info";
 
@@ -45,53 +44,47 @@ export function QualityCard({ model }: { model: DayModel }) {
   const fiberLeft = Math.max(0, DAY_QUALITY.fiberTargetG - quality.fiberG.value);
 
   return (
-    <Card className="flex flex-col gap-3" aria-labelledby="quality-title">
-      <SectionTitle id="quality-title">{t("nutrition.quality.title")}</SectionTitle>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <span className="text-sm text-ink">{t("nutrition.quality.dayScore")}</span>
-        {dayScore !== null ? (
-          <span className="text-xl font-semibold whitespace-nowrap text-ink">{t("nutrition.quality.dayScoreValue", { value: fmt(dayScore) })}</span>
-        ) : (
-          <span className="text-sm text-muted">{t("nutrition.quality.noScore")}</span>
-        )}
+    <FoldCard title={t("nutrition.quality.title")} summary={dayScore !== null ? t("nutrition.quality.dayScoreValue", { value: fmt(dayScore) }) : t("nutrition.quality.noScoreShort")}>
+      <div className="flex flex-col gap-3">
+        {dayScore === null ? <p className="text-sm text-muted">{t("nutrition.quality.noScore")}</p> : null}
+        {!empty ? (
+          <ul className="flex flex-col">
+            {/* Bez żadnej wartości w posiłkach dnia: „brak danych” zamiast 0 i „w normie”. */}
+            {quality.sodiumMg.known === 0 ? (
+              <Row label={t("nutrition.quality.sodium")} value="—" status={t("nutrition.quality.noData")} tone="info" />
+            ) : (
+              <Row
+                label={t("nutrition.quality.sodium")}
+                value={t("nutrition.quality.mg", { value: fmt(quality.sodiumMg.value, 0) })}
+                status={t(quality.sodiumMg.status === "alert" ? "nutrition.quality.sodiumAlert" : quality.sodiumMg.status === "warning" ? "nutrition.quality.sodiumWarning" : "nutrition.quality.sodiumOk")}
+                tone={sodiumTone}
+              />
+            )}
+            {quality.sugarG.known === 0 ? (
+              <Row label={t("nutrition.quality.sugar")} value="—" status={t("nutrition.quality.noData")} tone="info" />
+            ) : (
+              <Row
+                label={t("nutrition.quality.sugar")}
+                value={t("nutrition.quality.g", { value: fmt(quality.sugarG.value, 0) })}
+                status={t(quality.sugarG.status === "alert" ? "nutrition.quality.sugarAlert" : quality.sugarG.status === "warning" ? "nutrition.quality.sugarWarning" : "nutrition.quality.sugarOk")}
+                tone={sugarTone}
+              />
+            )}
+            <Row
+              label={t("nutrition.quality.fiber")}
+              value={t("nutrition.quality.fiberValue", { value: fmt(quality.fiberG.value, 0), target: DAY_QUALITY.fiberTargetG })}
+              status={quality.fiberG.status === "ok" ? t("nutrition.quality.fiberOk") : t("nutrition.quality.fiberLow", { value: fmt(fiberLeft, 0) })}
+              tone={quality.fiberG.status === "ok" ? "ok" : "info"}
+            />
+          </ul>
+        ) : null}
+        {!empty ? <ProteinSpreadLine spread={model.proteinSpread} /> : null}
+        {!empty && missing > 0 ? <p className="text-sm text-muted">{t("nutrition.quality.missing", { count: missing })}</p> : null}
+        <details className="text-sm text-muted">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t("nutrition.quality.noteTitle")}</summary>
+          <p className="pt-1">{t("nutrition.quality.note")}</p>
+        </details>
       </div>
-      {!empty ? (
-        <ul className="flex flex-col">
-          {/* Bez żadnej wartości w posiłkach dnia: „brak danych” zamiast 0 i „w normie”. */}
-          {quality.sodiumMg.known === 0 ? (
-            <Row label={t("nutrition.quality.sodium")} value="—" status={t("nutrition.quality.noData")} tone="info" />
-          ) : (
-            <Row
-              label={t("nutrition.quality.sodium")}
-              value={t("nutrition.quality.mg", { value: fmt(quality.sodiumMg.value, 0) })}
-              status={t(quality.sodiumMg.status === "alert" ? "nutrition.quality.sodiumAlert" : quality.sodiumMg.status === "warning" ? "nutrition.quality.sodiumWarning" : "nutrition.quality.sodiumOk")}
-              tone={sodiumTone}
-            />
-          )}
-          {quality.sugarG.known === 0 ? (
-            <Row label={t("nutrition.quality.sugar")} value="—" status={t("nutrition.quality.noData")} tone="info" />
-          ) : (
-            <Row
-              label={t("nutrition.quality.sugar")}
-              value={t("nutrition.quality.g", { value: fmt(quality.sugarG.value, 0) })}
-              status={t(quality.sugarG.status === "alert" ? "nutrition.quality.sugarAlert" : quality.sugarG.status === "warning" ? "nutrition.quality.sugarWarning" : "nutrition.quality.sugarOk")}
-              tone={sugarTone}
-            />
-          )}
-          <Row
-            label={t("nutrition.quality.fiber")}
-            value={t("nutrition.quality.fiberValue", { value: fmt(quality.fiberG.value, 0), target: DAY_QUALITY.fiberTargetG })}
-            status={quality.fiberG.status === "ok" ? t("nutrition.quality.fiberOk") : t("nutrition.quality.fiberLow", { value: fmt(fiberLeft, 0) })}
-            tone={quality.fiberG.status === "ok" ? "ok" : "info"}
-          />
-        </ul>
-      ) : null}
-      {!empty ? <ProteinSpreadLine spread={model.proteinSpread} /> : null}
-      {!empty && missing > 0 ? <p className="text-sm text-muted">{t("nutrition.quality.missing", { count: missing })}</p> : null}
-      <details className="text-sm text-muted">
-        <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t("nutrition.quality.noteTitle")}</summary>
-        <p className="pt-1">{t("nutrition.quality.note")}</p>
-      </details>
-    </Card>
+    </FoldCard>
   );
 }

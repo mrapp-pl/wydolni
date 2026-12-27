@@ -85,6 +85,18 @@ describe("panelNav", () => {
   });
 });
 
+describe("strength plan written by a coach", () => {
+  it("puts “Siłownia” in the menu even when the module is off or was never chosen", () => {
+    const has = (nav: ReturnType<typeof panelNav>) => nav.more.some((i) => i.href === "/app/silownia");
+    for (const type of types) {
+      expect(has(panelNav(type))).toBe(false);
+      expect(has(panelNav(type, { strength: true }))).toBe(true);
+      expect(has(panelNav(type, { modules: ["running"] }))).toBe(false);
+      expect(has(panelNav(type, { modules: ["running"], strength: true }))).toBe(true);
+    }
+  });
+});
+
 describe("Podopieczni (prowadzenie, nie karty AI)", () => {
   it("modułu trenera albo aktywny link dodaje „Podopieczni” bez asystenta", () => {
     for (const type of types) {

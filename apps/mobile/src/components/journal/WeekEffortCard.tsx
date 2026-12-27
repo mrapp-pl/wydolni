@@ -32,8 +32,8 @@ export function WeekEffortCard({ rows, today }: { rows: readonly ActivityRow[]; 
       try {
         const zonesRow = await profileRepo.current(today);
         const set = athleteZones(zonesRow ? (athleteInputFromZones(zonesRow) ?? {}) : {}).hr;
-        const streams = await Promise.all(mine.map((a) => activitiesRepo.getStream(a.id)));
-        const result = weekEffortShare(streams.map((s) => (s ? timeInHrBands(s.samples, set) : null)));
+        const streams = await activitiesRepo.getStreams(mine.map((a) => a.id));
+        const result = weekEffortShare(mine.map((a) => timeInHrBands(streams.get(a.id)?.samples ?? [], set)));
         if (alive) setWeek(result);
       } catch {
         if (alive) setWeek(null);

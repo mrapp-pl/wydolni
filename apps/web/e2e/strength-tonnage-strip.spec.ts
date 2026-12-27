@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Weekly tonnage strip on the athlete screen after one set is done as planned (#2225).
 // Screenshots (light/dark/390/desktop) go to test-results/strength/ when STRENGTH_SHOTS=1.

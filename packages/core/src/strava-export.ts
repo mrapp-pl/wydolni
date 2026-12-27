@@ -164,11 +164,12 @@ export function findStravaActivitiesCsv(entries: readonly ZipEntry[]): ZipEntry 
 }
 
 /**
- * Title and sport of an imported file with the Strava archive row applied: the Strava name replaces the file's (or the
+ * Title and sport of an imported file with the row of the account archive applied (Strava, or Garmin's activity list —
+ * same rules): the name given there replaces the file's (or the
  * missing) title; the Strava type replaces the file's sport, except a plain "Run" does not undo a more precise run
  * kind read from the device (treadmill, trail).
  */
-export function applyStravaMeta<T extends { title: string | null; sport: ActivitySport }>(activity: T, meta: StravaActivityMeta | null | undefined): T {
+export function applyStravaMeta<T extends { title: string | null; sport: ActivitySport }>(activity: T, meta: Pick<StravaActivityMeta, "name" | "sport"> | null | undefined): T {
   if (!meta) return activity;
   const title = meta.name ?? activity.title;
   let sport = activity.sport;

@@ -12,11 +12,12 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseCoachPermissions, type CoachPermission } from "@wydolni/core/coach-hub";
-import type { BaseRow, Collection } from "./collection";
+import { inDays, textOf, type BaseRow, type Collection } from "./collection";
+import { LOCAL_USER_ID } from "./index";
 import type { CollectionBackend } from "./remote";
 import { withRemote } from "./remote";
 import { memoryStore, type KeyValueStore } from "./store";
-import { coachErrorResult, type CoachResult } from "./strength-coach";
+import { coachErrorResult, invitedAthleteEmail, type CoachResult } from "./strength-coach";
 import { supabaseCollection, type AccountTable, type WydolniClient } from "./supabase";
 
 export interface CoachAthleteLink {
@@ -24,18 +25,20 @@ export interface CoachAthleteLink {
   athleteId: string;
   /** Name from the athlete's profile (visible through `is_linked_with`); empty when missing. */
   displayName: string;
+  /** Address from the coach's own invitation; empty when the athlete sent the invitation. */
+  email: string;
   /** What the athlete shared (known values only). */
   permissions: CoachPermission[];
 }
 
-/** Active links of the signed-in coach with any permission, sorted by name. No links (or no access) = empty list. */
+/** Active links of the signed-in coach with any permission, sorted by what the coach reads (name, else address). No links (or no access) = empty list. */
 export async function listCoachAthletes(client: WydolniClient, coachId: string): Promise<CoachResult<CoachAthleteLink[]>> {
   const db = client as unknown as SupabaseClient;
-  const { data, error } = await db.from("coach_links").select("id, athlete_id, permissions").eq("coach_id", coachId).eq("status", "active");
+  const { data, error } = await db.from("coach_links").select("id, athlete_id, permissions, direction, invited_email").eq("coach_id", coachId).eq("status", "active");
   if (error) return coachErrorResult(error);
-  const links = (data ?? []) as { id: string; athlete_id: string; permissions: unknown }[];
+  const links = (data ?? []) as { id: string; athlete_id: string; permissions: unknown; direction: string; invited_email: string | null }[];
   if (links.length === 0) return { ok: true, data: [] };
-  const { data: profiles, error: profileError } = await db.from("profiles").select("id, display_name").in("id", links.map((l) => l.athlete_id));
+  const { data: profiles, error: profileError } = await db.from("linked_profiles").select("id, display_name").in("id", links.map((l) => l.athlete_id));
   if (profileError) return coachErrorResult(profileError);
   const names = new Map(((profiles ?? []) as { id: string; display_name: string | null }[]).map((p) => [p.id, p.display_name ?? ""]));
   return {
@@ -45,9 +48,10 @@ export async function listCoachAthletes(client: WydolniClient, coachId: string):
         linkId: l.id,
         athleteId: l.athlete_id,
         displayName: (names.get(l.athlete_id) ?? "").trim(),
+        email: invitedAthleteEmail(l),
         permissions: parseCoachPermissions(l.permissions),
       }))
-      .sort((a, b) => a.displayName.localeCompare(b.displayName, "pl")),
+      .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email, "pl")),
   };
 }
 
@@ -58,8 +62,8 @@ export async function hasActiveAthletes(client: WydolniClient, coachId: string):
   return !error && Array.isArray(data) && data.length > 0;
 }
 
-/** Does the athlete have an active coach who may read activities (so the activity thread has someone to talk to)? */
-export async function hasActivityCoach(client: WydolniClient, athleteId: string): Promise<boolean> {
+/** Does the athlete have an active coach who may read activities (so the activity thread has someone to talk to)? null = the check failed. */
+export async function hasActivityCoach(client: WydolniClient, athleteId: string): Promise<boolean | null> {
   const db = client as unknown as SupabaseClient;
   const { data, error } = await db
     .from("coach_links")
@@ -68,7 +72,7 @@ export async function hasActivityCoach(client: WydolniClient, athleteId: string)
     .eq("status", "active")
     .contains("permissions", ["activities"])
     .limit(1);
-  return !error && Array.isArray(data) && data.length > 0;
+  return error ? null : Array.isArray(data) && data.length > 0;
 }
 
 /** Tables a coach permission can open; the athlete store reads only these. */
@@ -90,17 +94,67 @@ export const COACH_READABLE_TABLES = [
 type ReadableTable = (typeof COACH_READABLE_TABLES)[number];
 const isReadable = (name: string): name is ReadableTable => (COACH_READABLE_TABLES as readonly string[]).includes(name);
 
+/**
+ * Tables read with a fixed list: only the fields the coach's screens show or calculate from (plus the keys the
+ * repositories need). `from` is the view with the same columns.
+ */
+export const COACH_READ_COLUMNS: Partial<Record<ReadableTable, { from?: string; columns: string }>> = {
+  races: { from: "linked_races", columns: "id, user_id, name, race_date, distance_m, priority, status, goal_time_s, created_at, updated_at" },
+  race_results: { from: "linked_race_results", columns: "id, user_id, race_id, official_time_s, created_at, updated_at" },
+  wellness_days: { from: "linked_wellness_days", columns: "id, user_id, day, source, weight_kg, sleep_minutes, resting_hr, hrv_ms, steps, created_at, updated_at" },
+  meals: {
+    from: "linked_meals",
+    columns:
+      "id, user_id, day, meal_type, eaten_at, food_id, recipe_id, name, grams, servings, amount_unit, kcal, protein_g, carbs_g, fat_g, sugar_g, fiber_g, sodium_mg, created_at, updated_at",
+  },
+  nutrition_settings: { columns: "id, user_id, sex, birth_year, height_cm, weight_kg, deficit_per_day, created_at, updated_at" },
+};
+
 const readOnlyError = (table: string) => Promise.reject(new Error(`${table}: read-only for the coach`));
 
 function readOnly<T extends BaseRow>(table: string, inner: Collection<T>): Collection<T> {
   return {
     list: (where) => inner.list(where),
+    listIn: (field, values) => inner.listIn(field, values),
+    listBetween: (field, from, to, where) => inner.listBetween(field, from, to, where),
+    column: (field) => inner.column(field),
     get: (id) => inner.get(id),
     exportAll: () => inner.exportAll(),
     insert: () => readOnlyError(table),
+    insertMany: () => readOnlyError(table),
     update: () => readOnlyError(table),
     remove: () => readOnlyError(table),
+    removeIn: () => readOnlyError(table),
+    removeSeen: () => readOnlyError(table),
     clear: () => readOnlyError(table),
+  };
+}
+
+/**
+ * The athlete's profile for the coach: name and level only (`linked_profiles`), under the id the repositories use for
+ * "me". The rest of the profile (birth year, height, goal, bio) stays with the athlete.
+ */
+function linkedProfile<T extends BaseRow>(client: WydolniClient, athleteId: string): Collection<T> {
+  const db = client as unknown as SupabaseClient;
+  const read = async (): Promise<T[]> => {
+    const { data, error } = await db.from("linked_profiles").select("id, display_name, level").eq("id", athleteId).maybeSingle();
+    if (error) throw new Error(`linked_profiles: ${error.code ?? "error"}`);
+    return data ? [{ ...(data as object), id: LOCAL_USER_ID } as unknown as T] : [];
+  };
+  return {
+    list: async (where) => (await read()).filter((row) => !where || where(row)),
+    listIn: async (field, values) => (await read()).filter((row) => values.some((v) => v === row[field])),
+    listBetween: async (field, from, to, where) => (await read()).filter((row) => inDays(row, field, from, to) && (where?.(row) ?? true)),
+    column: async (field) => (await read()).flatMap((row) => textOf(row[field])),
+    get: async (id) => (await read()).find((row) => row.id === id) ?? null,
+    exportAll: read,
+    insert: () => readOnlyError("profiles"),
+    insertMany: () => readOnlyError("profiles"),
+    update: () => readOnlyError("profiles"),
+    remove: () => readOnlyError("profiles"),
+    removeIn: () => readOnlyError("profiles"),
+    removeSeen: () => readOnlyError("profiles"),
+    clear: () => readOnlyError("profiles"),
   };
 }
 
@@ -128,7 +182,10 @@ export function athleteStore(client: WydolniClient, athleteId: string, options: 
       if (!isReadable(name)) return null;
       let collection = collections.get(name);
       if (!collection) {
-        collection = readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000 }));
+        collection =
+          name === "profiles"
+            ? linkedProfile<BaseRow>(client, athleteId)
+            : readOnly(name, supabaseCollection<BaseRow>(client, name, { userId: athleteId, cacheMs: options.cacheMs ?? 60_000, columns: COACH_READ_COLUMNS[name]?.columns, readFrom: COACH_READ_COLUMNS[name]?.from }));
         collections.set(name, collection);
       }
       return collection as unknown as Collection<T>;

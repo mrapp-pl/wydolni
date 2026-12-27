@@ -1,6 +1,7 @@
 import { isoWeekday } from "@wydolni/core/calendar";
 import { getUnit, unitPaces } from "@wydolni/core/catalog";
 import type { PaceZone } from "@wydolni/core/paces";
+import { planPacesText } from "@wydolni/core/plan-paces";
 import { formatPaceRange } from "@wydolni/core/plan-week";
 import { approxDuration, parseDuration } from "@wydolni/core/time";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -31,6 +32,10 @@ export function parseTime(text: string): number | null {
   const s = parseDuration(v);
   return s !== null && s > 0 ? s : null;
 }
+
+/** Paces of a plan day: the ones saved with the day (level-based plan), otherwise counted from the profile. */
+export const dayPaceText = (intensity: string | null | undefined, code: string | null | undefined, t10k: number | null): string | null =>
+  planPacesText(intensity) ?? unitPaceText(code, t10k);
 
 export function unitPaceText(code: string | null | undefined, t10k: number | null): string | null {
   if (!code || t10k === null) return null;

@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { DAY_KINDS, type DayKind, carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { SaveError } from "@/components/ui/SaveError";
+import { attemptSave } from "@/components/ui/useSave";
 import { TextButton } from "@/components/ui/StepButton";
 import { Icon } from "@/components/ui/Icon";
 import { Field } from "@/components/ui/Field";
@@ -53,7 +56,7 @@ export function ExtrasLine({ extras }: { extras: DayModel["extras"] }) {
               )}
             </dd>
             {r.total.value !== null && r.total.covered < extras.meals ? (
-              <span className="text-xs text-muted">{t("nutrition.extras.coverage", { covered: r.total.covered, total: extras.meals })}</span>
+              <dd className="text-xs text-muted">{t("nutrition.extras.coverage", { covered: r.total.covered, total: extras.meals })}</dd>
             ) : null}
           </div>
         ))}
@@ -86,10 +89,17 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
   const manualKm = data.nutritionDay?.run_km ?? null;
   const [kmText, setKmText] = useState(toField(manualKm));
   const [kmError, setKmError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  /** No guard against a second write: a quick change of mind ("Akcent", then "Długi") must win, not get dropped. */
+  async function write(patch: { kind: DayKind | null } | { run_km: number | null }) {
+    const ok = await attemptSave(() => repos.nutrition.saveDay(data.day, patch));
+    setFailed(!ok);
+    if (ok) onSaved();
+  }
 
   async function saveKind(kind: DayKind | null) {
-    await repos.nutrition.saveDay(data.day, { kind });
-    onSaved();
+    await write({ kind });
   }
 
   async function saveKm() {
@@ -100,8 +110,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
     }
     setKmError(null);
     if (value === manualKm) return;
-    await repos.nutrition.saveDay(data.day, { run_km: value });
-    onSaved();
+    await write({ run_km: value });
   }
 
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
@@ -135,7 +144,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
               <span className="font-numeric text-xxl font-bold leading-none">{fmt(eaten.kcal, 0)}</span>
               <span className="mt-0.5 text-xs font-medium text-muted">{t("nutrition.kcalUnit")}</span>
             </ProgressRing>
-            <div className="grid min-w-0 flex-1 grid-cols-2 gap-3">
+            <div className="flex min-w-0 flex-1 flex-wrap gap-x-6 gap-y-2">
               <Stat label={t("nutrition.target.goal")} value={fmt(target.kcal, 0)} />
               {balance.remaining >= 0 ? (
                 <Stat label={t("nutrition.target.left")} value={fmt(balance.remaining, 0)} />
@@ -186,12 +195,17 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
           />
         </>
       ) : (
-        <Notice>{data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")}</Notice>
+        <>
+          <Notice>{data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")}</Notice>
+          <ButtonLink href={data.settings ? "#wellness" : "#dane-do-wyliczen"} variant="secondary" size="sm" className="self-start">
+            {data.settings ? t("nutrition.target.addWeight") : t("nutrition.target.addSettings")}
+          </ButtonLink>
+        </>
       )}
 
       <ExtrasLine extras={model.extras} />
 
-      <details className="group flex flex-col gap-3 border-t border-line pt-1">
+      <details className="group border-t border-line pt-1">
         <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
           {t("nutrition.dayKind.summary", { kind: kindLabel(model.kind) })}
           <Icon name="chevronRight" size={18} className="text-muted transition-transform group-open:rotate-90" />
@@ -238,6 +252,7 @@ export function DayTargetCard({ data, model, repos, onSaved }: Props) {
           />
         </form>
       )}
+      <SaveError show={failed} />
       </details>
     </Card>
   );

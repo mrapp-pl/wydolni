@@ -20,7 +20,7 @@ const meal = (id: string, name: string, meal_type: string, eaten_at: string | nu
 });
 const group = (type: string, meals: unknown[]) => ({ type, meals, totals: { kcal: 80, proteinG: 10, carbsG: 20, fatG: 5 }, score: null });
 const modelWith = (snackAt: string | null) =>
-  ({ groups: [group("breakfast", [meal("m1", "Owsianka", "breakfast", "2026-12-08T06:30:00Z")]), group("snack", [meal("m2", "Jabłko", "snack", snackAt)])], target: null }) as unknown as DayModel;
+  ({ groups: [group("breakfast", [meal("m1", "Owsianka", "breakfast", "2026-12-08T06:30:00Z")]), group("snack", [meal("m2", "Jabłko", "snack", snackAt)])], target: null, training: { windows: [], preSession: null } }) as unknown as DayModel;
 const data = { day, foods: [], favorites: new Set(), recent: [], recipes: [], templates: [], portions: [], lastMeals: [] } as unknown as DayData;
 
 let root: ReturnType<typeof createRoot> | null = null;

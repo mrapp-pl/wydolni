@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISTANCE_CHOICES, distanceChoice } from "./race-logic";
+import { countdownText, DISTANCE_CHOICES, distanceChoice } from "./race-logic";
 
 describe("distanceChoice", () => {
   it("brak dystansu → domyślnie 10 km", () => {
@@ -19,5 +19,13 @@ describe("distanceChoice", () => {
   });
   it("każda wartość z DISTANCE_CHOICES mapuje się na swój klucz", () => {
     for (const [key, km] of Object.entries(DISTANCE_CHOICES)) expect(distanceChoice(km)).toBe(key);
+  });
+});
+
+describe("countdownText", () => {
+  it("przed startem, w dniu startu i po nim", () => {
+    expect(countdownText("2027-04-01", "2027-04-13")).toBe("za 12 dni");
+    expect(countdownText("2027-04-13", "2027-04-13")).toBe("dziś");
+    expect(countdownText("2027-04-14", "2027-04-13")).toBe("1 dzień temu");
   });
 });

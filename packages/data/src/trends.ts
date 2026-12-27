@@ -34,8 +34,8 @@ export function createTrendsReader(store: KeyValueStore, options: CollectionOpti
         optionalCollection<Tables<"profiles">>(store, "profiles", options),
       ]);
       const [wRows, mRows, sRows, profile] = await Promise.all([
-        wellness ? wellness.list((w) => mine(w) && w.day >= from && w.day <= to) : Promise.resolve([]),
-        meals ? meals.list((m) => mine(m) && m.day >= from && m.day <= to) : Promise.resolve([]),
+        wellness ? wellness.listBetween("day", from, to, mine) : Promise.resolve([]),
+        meals ? meals.listBetween("day", from, to, mine) : Promise.resolve([]),
         settings ? settings.list(mine) : Promise.resolve([]),
         profiles ? profiles.get(LOCAL_USER_ID) : Promise.resolve(null),
       ]);

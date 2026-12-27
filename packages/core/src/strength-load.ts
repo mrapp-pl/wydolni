@@ -3,6 +3,7 @@
 // logged sets: work time from reps × tempo, rest from the coach's rest notation, effort from the logged RIR.
 // Pure functions only. Not re-exported from the package index: import from "@wydolni/core/strength-load".
 import { warsawLocalDate } from "./activity-model";
+import { addDays } from "./calendar";
 import { plannedSets, type PlannedSet, type StrengthExerciseLog, type StrengthPrescription, type StrengthSide } from "./strength";
 import { parseRest, parseTempo } from "./strength-notation";
 import type { SessionItem } from "./strength-session";
@@ -153,20 +154,52 @@ export function estimateStrengthSessionMinutes(items: readonly SessionItem[]): n
   return estimateStrengthSession(items).minutes;
 }
 
-/** The local day a session was trained: the Warsaw day of its latest log, otherwise the planned day, otherwise null. */
+/** How a ticked session gets its day (see `strengthSessionDays`). */
+export const STRENGTH_DAY_RULES = {
+  /** Logs spread over at least this many minutes were written during the training, not ticked afterwards. */
+  liveSpreadMinutes: 15,
+  /** A quick tick up to this many days after the planned day belongs to the planned day. */
+  lateTickDays: 7,
+} as const;
+
+export interface StrengthSessionDays {
+  /** The local day the session counts on. */
+  day: string;
+  /** The other day it may have been trained on (ticked later, or planned earlier); null when there is no doubt. */
+  otherDay: string | null;
+}
+
+/**
+ * The local day a session was trained. Ticking is not training: a session ticked in one go up to `lateTickDays` after
+ * its planned day counts on the planned day. The day of the logs counts when the sets were logged during the training
+ * (spread over `liveSpreadMinutes`), before the planned day, or when there is no planned day. Null without any day.
+ */
+export function strengthSessionDays(session: { plannedOn: string | null }, items: readonly SessionItem[]): StrengthSessionDays | null {
+  const planned = session.plannedOn;
+  const times = items.flatMap(({ log }) => (log === null || log.status === "skipped" || Number.isNaN(Date.parse(log.loggedAt)) ? [] : [Date.parse(log.loggedAt)]));
+  if (times.length === 0) return planned === null ? null : { day: planned, otherDay: null };
+  const latest = Math.max(...times);
+  const days = new Set(times.map((ms) => warsawLocalDate(new Date(ms).toISOString())));
+  const logged = warsawLocalDate(new Date(latest).toISOString());
+  // Any log on the planned day settles it (e.g. a session finished after midnight).
+  if (planned === null || logged < planned) return { day: logged, otherDay: null };
+  if (days.has(planned)) return { day: planned, otherDay: null };
+  const live = latest - Math.min(...times) >= STRENGTH_DAY_RULES.liveSpreadMinutes * 60_000;
+  return live || logged > addDays(planned, STRENGTH_DAY_RULES.lateTickDays) ? { day: logged, otherDay: planned } : { day: planned, otherDay: logged };
+}
+
+/** The day of `strengthSessionDays` alone. */
 export function strengthSessionDay(session: { plannedOn: string | null }, items: readonly SessionItem[]): string | null {
-  let latest: string | null = null;
-  for (const { log } of items) {
-    if (log === null || log.status === "skipped" || Number.isNaN(Date.parse(log.loggedAt))) continue;
-    if (latest === null || log.loggedAt > latest) latest = log.loggedAt;
-  }
-  return latest !== null ? warsawLocalDate(latest) : session.plannedOn;
+  return strengthSessionDays(session, items)?.day ?? null;
 }
 
 export interface StrengthLoadSession {
   session: { plannedOn: string | null };
   items: readonly SessionItem[];
 }
+
+/** A module session as a load row; `otherDay` as in `StrengthSessionDays`, left out when there is no doubt. */
+export type StrengthLoadRow = LoadActivity & { otherDay?: string };
 
 /**
  * Module sessions as `LoadActivity` rows: sport `strength`, `rpe` null and the RIR-based effort in `estimatedRpe`, so
@@ -176,28 +209,41 @@ export interface StrengthLoadSession {
 export function strengthLoadActivities(
   sessions: readonly StrengthLoadSession[],
   journal: readonly Pick<LoadActivity, "date" | "sport">[] = [],
-): LoadActivity[] {
-  const out: LoadActivity[] = [];
+): StrengthLoadRow[] {
+  const out: StrengthLoadRow[] = [];
   for (const { session, items } of sessions) {
     const est = estimateStrengthSession(items);
     if (est.sets === 0) continue;
-    const date = strengthSessionDay(session, items);
-    if (date === null) continue;
-    out.push({ date, durationS: est.minutes * 60, rpe: null, sport: "strength", unitCode: null, race: false, estimatedRpe: est.rpe });
+    const days = strengthSessionDays(session, items);
+    if (days === null) continue;
+    out.push({
+      date: days.day,
+      durationS: est.minutes * 60,
+      rpe: null,
+      sport: "strength",
+      unitCode: null,
+      race: false,
+      estimatedRpe: est.rpe,
+      ...(days.otherDay === null ? {} : { otherDay: days.otherDay }),
+    });
   }
   return withoutJournalDuplicates(out, journal).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 }
 
 /**
- * Dedupe: a day that already has a journal activity with sport `strength` keeps the journal entry only (the user
- * logged the same session twice), so module rows on that day are dropped.
+ * Dedupe: the same session recorded by the watch and ticked in the module counts once, as the journal entry. A module
+ * row is dropped when its day has a journal activity with sport `strength`, or when its `otherDay` has one that no
+ * module row of that day stands for (planned on Tuesday, trained and recorded on Wednesday).
  */
-export function withoutJournalDuplicates<T extends Pick<LoadActivity, "date">>(
+export function withoutJournalDuplicates<T extends Pick<StrengthLoadRow, "date" | "otherDay">>(
   moduleRows: readonly T[],
   journal: readonly Pick<LoadActivity, "date" | "sport">[],
 ): T[] {
-  const journalStrengthDays = new Set(journal.filter((a) => a.sport === "strength").map((a) => a.date));
-  return moduleRows.filter((r) => !journalStrengthDays.has(r.date));
+  const free = new Set(journal.filter((a) => a.sport === "strength").map((a) => a.date));
+  const left = moduleRows.filter((r) => !free.has(r.date));
+  for (const r of moduleRows) free.delete(r.date);
+  // One recording stands for one session.
+  return left.filter((r) => r.otherDay === undefined || !free.delete(r.otherDay));
 }
 
 /**
@@ -235,15 +281,11 @@ export function strengthMinutesOn(
   const measuredS = journal.reduce((sum, a) => (a.sport === "strength" && a.date === day && Number.isFinite(a.durationS) && a.durationS > 0 ? sum + a.durationS : sum), 0);
   const measured = Math.round(measuredS / 60);
   if (measured > 0) return { minutes: measured, source: "logged" };
-  let logged = 0;
+  const recorded = journal.filter((a) => Number.isFinite(a.durationS) && a.durationS > 0);
+  const logged = strengthLoadActivities(sessions, recorded).reduce((sum, r) => (r.date === day ? sum + r.durationS / 60 : sum), 0);
   let planned = 0;
   for (const { session, items } of sessions) {
-    const est = estimateStrengthSession(items);
-    if (est.sets > 0) {
-      if (strengthSessionDay(session, items) === day) logged += est.minutes;
-    } else if (session.plannedOn === day) {
-      planned += estimatePlannedStrengthMinutes(items);
-    }
+    if (session.plannedOn === day && estimateStrengthSession(items).sets === 0) planned += estimatePlannedStrengthMinutes(items);
   }
   if (logged > 0) return { minutes: logged, source: "logged" };
   if (planned > 0) return { minutes: planned, source: "planned" };

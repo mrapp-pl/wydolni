@@ -25,18 +25,19 @@ describe("parseCoachPermissions", () => {
 describe("coachHubSections", () => {
   it("full scope opens every section in display order", () => {
     expect(
-      coachHubSections(["activities", "plan_read", "plan_write", "zones_read", "wellness_read", "strength_read", "strength_write", "nutrition_read"]),
-    ).toEqual(["activities", "analysis", "plan", "zones", "health", "nutrition", "strength"]);
+      coachHubSections(["activities", "plan_read", "plan_write", "zones_read", "races_read", "wellness_read", "strength_read", "strength_write", "nutrition_read"]),
+    ).toEqual(["activities", "analysis", "plan", "races", "zones", "health", "nutrition", "strength"]);
   });
 
   it("a strength-only link shows only the strength section", () => {
     expect(coachHubSections(["strength_read"])).toEqual(["strength"]);
   });
 
-  it("plan_write alone is enough for the plan; zones need zones_read; races open no section", () => {
+  it("plan_write alone is enough for the plan; zones need zones_read; races need races_read", () => {
     expect(coachHubSections(["plan_write"])).toEqual(["plan"]);
-    expect(coachHubSections(["zones_read", "races_read"])).toEqual(["zones"]);
-    expect(coachHubSections(["zones_write", "races_read"])).toEqual([]);
+    expect(coachHubSections(["zones_read"])).toEqual(["zones"]);
+    expect(coachHubSections(["races_read"])).toEqual(["races"]);
+    expect(coachHubSections(["zones_write"])).toEqual([]);
   });
 
   it("health and nutrition need their own permissions (health data never by default)", () => {
@@ -54,6 +55,7 @@ describe("coachHubSections", () => {
 describe("coachSharedAreas", () => {
   it("lists the shared areas without the derived analysis", () => {
     expect(coachSharedAreas(["activities", "plan_read", "strength_read"])).toEqual(["activities", "plan", "strength"]);
+    expect(coachSharedAreas(["races_read"])).toEqual(["races"]);
   });
 });
 

@@ -53,4 +53,13 @@ describe("AthleteSession screen (#2259)", () => {
     expect(host.textContent).toContain("Tylko ćwiczenia opcjonalne");
     expect(host.textContent).not.toContain("0 z 0");
   });
+
+  it("shows the accessory checklist, not the empty state, when the week has only accessory lines", async () => {
+    const repo = strengthRepo();
+    const program = await repo.createProgram({ title: "Siła zimą", weeks: 1 });
+    await repo.addAccessory(program.id, 1, "clamshells 3x12 na stronę");
+    const host = await render();
+    expect(host.querySelector('[aria-label="Zaznacz jako zrobione: clamshells"]')).not.toBeNull();
+    expect(host.textContent).not.toContain("Ten trening nie ma jeszcze ćwiczeń.");
+  });
 });

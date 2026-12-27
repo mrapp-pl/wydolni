@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Strength log CSV (#2108): the export appears in "Twoje dane" only with the strength module on; after logging sets
 // it downloads one row per set. Screenshots (light, dark, 390 px) go to test-results/strength/ with STRENGTH_SHOTS=1.

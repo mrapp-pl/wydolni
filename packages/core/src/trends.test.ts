@@ -200,3 +200,16 @@ describe("periodComparisonView", () => {
     expect(periodComparisonView(comparePeriods(days, "steps", { end: "2026-12-07", weeks: 1 }), 0)).toBeNull();
   });
 });
+
+describe("open day", () => {
+  const today = "2026-12-23";
+  const days = Array.from({ length: 56 }, (_, i) => ({ day: addDays(today, -i), weightKg: 65, intakeKcal: i === 0 ? 400 : 2400, steps: i === 0 ? 900 : 9000 }));
+
+  it("today's growing counts stay out of the averages, today's weight stays in", () => {
+    const s = buildTrendSeries(days, { end: today, weeks: 4, today });
+    expect(s.summary.intakeKcal).toMatchObject({ average: 2400, min: 2400, count: 27 });
+    expect(s.summary.steps.average).toBe(9000);
+    expect(s.summary.weightKg.count).toBe(28);
+    expect(comparePeriods(days, "intakeKcal", { end: today, weeks: 4, today })?.delta).toBe(0);
+  });
+});

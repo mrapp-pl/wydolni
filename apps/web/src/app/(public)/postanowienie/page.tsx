@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { pickMessages } from "@wydolni/ui-tokens/i18n/scoped";
 import { ResolutionTool } from "@/components/calc/ResolutionTool";
+import { ToolSpace } from "@/components/calc/ToolSpace";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, OG_IMAGE, webApplicationJsonLd } from "@/components/calc/seo";
 import { NextStepCard } from "@/components/article/NextStepCard";
 import { Card } from "@/components/ui/Card";
@@ -40,7 +41,7 @@ export default function ResolutionPage() {
       <Breadcrumbs crumbs={crumbs} label={t("site.article.crumbsLabel")} />
       <PageHeader title={t("plany.resolution.title")} lead={t("plany.resolution.lead")} />
       <Card>
-        <Suspense>
+        <Suspense fallback={<ToolSpace size="resolution" />}>
           <ResolutionTool messages={pickMessages(["plany.resolution"])} />
         </Suspense>
       </Card>

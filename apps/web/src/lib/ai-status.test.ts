@@ -35,6 +35,8 @@ const hiddenStatus = { visible: false, enabled: false, missing: null, model: nul
 
 const jsonResponse = (body: unknown, ok = true) => ({ ok, json: async () => body });
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** The answer "visible" also loads the protocol module, so wait for the result, not for a fixed number of turns. */
+const confirmed = () => vi.waitFor(() => expect((hook.snapshot?.() as { confirmed: boolean }).confirmed).toBe(true));
 
 async function load(options: { storage?: ReturnType<typeof fakeStorage>; fetchImpl?: ReturnType<typeof vi.fn> } = {}) {
   const storage = options.storage ?? fakeStorage();
@@ -89,7 +91,7 @@ describe("odpowiedź serwera", () => {
     const listener = vi.fn();
     mod.useAiStatus();
     hook.subscribe?.(listener);
-    await flush();
+    await confirmed();
     const state = hook.snapshot?.() as { status: typeof visibleStatus; confirmed: boolean };
     expect(state.confirmed).toBe(true);
     expect(state.status.model).toBe("claude-sonnet-5-5");
@@ -132,7 +134,7 @@ describe("odpowiedź serwera", () => {
     const { mod } = await load({ fetchImpl });
     mod.useAiStatus();
     hook.subscribe?.(() => {});
-    await flush();
+    await confirmed();
     mod.refreshAiStatus();
     await flush();
     expect((hook.snapshot?.() as { status: { visible: boolean } }).status.visible).toBe(true);
@@ -155,7 +157,7 @@ describe("setAiBudget", () => {
     const { mod } = await load({ fetchImpl });
     mod.useAiStatus();
     hook.subscribe?.(() => {});
-    await flush();
+    await confirmed();
     mod.setAiBudget(budget as never);
     expect((hook.snapshot?.() as { status: { budget: unknown } }).status.budget).toEqual(budget);
   });

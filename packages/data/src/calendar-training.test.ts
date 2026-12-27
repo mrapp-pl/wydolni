@@ -15,6 +15,11 @@ describe("calendarTrainingFacts (#1395)", () => {
   it("counts a done plan day as trained", () => {
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ status: "done" })]).trained).toBe(true);
   });
+  it("counts a session done in another form (\"changed\") as trained, also without a journal entry", () => {
+    const facts = calendarTrainingFacts("2026-12-06", [], [plan({ status: "changed", title: "Easy" })]);
+    expect(facts.trained).toBe(true);
+    expect(facts.sessions).toEqual([{ kind: "run", planned: true, done: true }]);
+  });
   it("marks a 0 km titled session as planned", () => {
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ title: "Strength A" })]).trainingPlanned).toBe(true);
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ planned_distance_m: 8000 })]).trainingPlanned).toBe(true);
@@ -23,11 +28,20 @@ describe("calendarTrainingFacts (#1395)", () => {
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ status: "skipped", title: "x" })]).trainingPlanned).toBe(false);
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ title: "  " })]).trainingPlanned).toBe(false);
     expect(calendarTrainingFacts("2026-12-06", [], [plan({ day: "2026-12-07", title: "x" })]).trainingPlanned).toBe(false);
-    expect(calendarTrainingFacts("2026-12-06", null, null)).toEqual({ trained: false, trainingPlanned: false, plannedTitle: null, plannedDistanceM: null });
+    expect(calendarTrainingFacts("2026-12-06", null, null)).toEqual({ trained: false, trainingPlanned: false, sessions: [], plannedTitle: null, plannedDistanceM: null });
   });
   it("returns the planned headline and distance of a non-skipped day (#1396)", () => {
     const r = calendarTrainingFacts("2026-12-06", [], [plan({ status: "skipped", title: "Skipped" }), plan({ title: " Easy ", planned_distance_m: 8000 })]);
     expect(r.plannedTitle).toBe("Easy");
     expect(r.plannedDistanceM).toBe(8000);
+  });
+  it("splits the day into running and strength", () => {
+    const facts = calendarTrainingFacts("2026-12-06", [act("trail_run")], [plan({ title: "Easy" })], [{ day: "2026-12-06", done: false }]);
+    expect(facts.sessions).toEqual([
+      { kind: "run", planned: false, done: true },
+      { kind: "run", planned: true, done: false },
+      { kind: "strength", planned: true, done: false },
+    ]);
+    expect(calendarTrainingFacts("2026-12-06", [act("ride")], []).sessions).toEqual([{ kind: "other", planned: false, done: true }]);
   });
 });

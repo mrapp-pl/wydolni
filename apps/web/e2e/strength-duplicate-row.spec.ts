@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Coach editor, local mode (#2267): "Duplikuj" copies the whole exercise row right under the original.
 // Screenshots (light, dark, 390 px) go to test-results/strength-duplicate/ when STRENGTH_SHOTS=1.

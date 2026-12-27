@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayStatusItems } from "./day-status";
+import { dayStatusItems, foodRing } from "./day-status";
 
 const base = { logged: false, completeness: "empty", training: null, weightKg: null, sleepLogged: false } as const;
 const states = (items: ReturnType<typeof dayStatusItems>) => items.map((i) => `${i.key}:${i.state}`);
@@ -21,5 +21,20 @@ describe("dayStatusItems", () => {
   it("weight and sleep come only with health consent", () => {
     expect(states(dayStatusItems({ ...base, weightKg: 70, sleepLogged: true }, true)).slice(2)).toEqual(["weight:done", "sleep:done"]);
     expect(dayStatusItems({ ...base, weightKg: 70, sleepLogged: true }, false)).toHaveLength(2);
+  });
+});
+
+describe("foodRing", () => {
+  it("is neutral for an unlogged day, not zero percent", () => {
+    expect(foodRing({ logged: false, ratio: null })).toEqual({ state: "empty" });
+    expect(foodRing({ logged: false, ratio: 0 })).toEqual({ state: "empty" });
+  });
+  it("fills with the share of the target and stops at a full ring", () => {
+    expect(foodRing({ logged: true, ratio: 0.5 })).toEqual({ state: "share", fraction: 0.5 });
+    expect(foodRing({ logged: true, ratio: 1.6 })).toEqual({ state: "share", fraction: 1 });
+  });
+  it("says there is no target instead of drawing an empty ring", () => {
+    expect(foodRing({ logged: true, ratio: null })).toEqual({ state: "noTarget" });
+    expect(foodRing({ logged: true, ratio: Number.NaN })).toEqual({ state: "noTarget" });
   });
 });

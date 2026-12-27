@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coachDayError, coachEditLock, coachRemoveLock, planSlot, readWorkoutAmount, sameWorkout, workoutFormOf } from "./workout-form";
+import { coachDayError, coachEditLock, coachRemoveLock, planSlot, readWorkoutAmount, sameWorkout, unitForTyped, workoutFormOf } from "./workout-form";
 
 describe("workout form", () => {
   it("a day with a distance is edited in km, a time-only day in minutes, an empty day starts empty", () => {
@@ -63,5 +63,15 @@ describe("what a coach may change", () => {
     expect(planSlot(days, "2026-12-27")).toEqual({ position: 0, phase: "base" });
     expect(planSlot(days, "2027-01-03")).toEqual({ position: 0, phase: "recovery" });
     expect(planSlot(days, "2027-01-04")).toEqual({ position: 0, phase: null });
+  });
+});
+
+describe("unitForTyped", () => {
+  it("a whole code is that unit, also when a longer one starts the same", () => {
+    expect(unitForTyped("E1")).toBe("E1");
+    expect(unitForTyped("e10")).toBe("E10");
+    expect(unitForTyped("p")).toBe("P1");
+    expect(unitForTyped("x")).toBeNull();
+    expect(unitForTyped("")).toBeNull();
   });
 });

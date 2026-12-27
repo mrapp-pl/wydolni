@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { activitiesToCsv } from "@wydolni/core/activity-csv";
 import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
@@ -19,18 +18,20 @@ import { SEARCH_INPUT_CLASS } from "@/components/ui/layout";
 import { Icon } from "@/components/ui/Icon";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { useStorageNote } from "@/lib/account";
-import { downloadBlob } from "@/lib/download";
-import { activityTitle, durationText, kmText, paceText, shortDate, weekLabel } from "./format";
-import { showHeaderManualButton, wantsManualForm } from "./links";
+import { CsvDownloadButton } from "@/components/ui/CsvDownloadButton";
+import { activityTitle, durationText, kmText, rate, shortDate, weekLabel, weekTotal } from "./format";
+import { manualFormDay, showHeaderManualButton, wantsManualForm } from "./links";
 import { ImportCard } from "./ImportCard";
 import { LoadCard } from "./LoadCard";
 import { WeekEffortCard } from "./WeekEffortCard";
+import { createPlanLinks } from "@wydolni/data/plan-link";
 import { createProfileRepo } from "@wydolni/data/profile";
 import { getStore } from "@/lib/data";
 import { ManualForm } from "./ManualForm";
 import { DuplicatesCard } from "./DuplicatesCard";
 import { ConsistencyCard } from "./ConsistencyCard";
 import { RemovedBanner } from "./RemovedBanner";
+import { useCoachMessages } from "@/lib/coach-news";
 import { useActivities } from "./useJournal";
 import { WeekClimb } from "./WeekClimb";
 import { Loading } from "@/components/plan/ui";
@@ -43,7 +44,7 @@ import { UpdatedLine } from "@/components/ui/UpdatedLine";
 export function ActivityItem({ a, href, withHr = false, badge }: { a: ActivityRow; href?: string; withHr?: boolean; badge?: ReactNode }) {
   const km = kmText(a.distance_m);
   const time = durationText(a.duration_s);
-  const pace = paceText(a.duration_s, a.distance_m);
+  const pace = rate(a)?.text ?? null;
   const hr = withHr && a.avg_hr !== null ? `${Math.round(a.avg_hr)} ${t("journal.unitSuffix.bpm")}` : null;
   return (
     <li>
@@ -63,7 +64,7 @@ export function ActivityItem({ a, href, withHr = false, badge }: { a: ActivityRo
         </div>
         <div className="flex shrink-0 flex-col items-end font-numeric">
           <span className="text-lg font-semibold text-ink">{km ? `${km} ${t("journal.unitSuffix.km")}` : time}</span>
-          <span className="text-sm text-muted">{[km ? time : null, pace ? `${pace}${t("journal.unitSuffix.pace")}` : null].filter(Boolean).join(" · ")}</span>
+          <span className="text-sm text-muted">{[km ? time : null, pace].filter(Boolean).join(" · ")}</span>
           {hr ? <span className="text-sm text-muted">{hr}</span> : null}
         </div>
         <Icon name="chevronRight" size={18} className="shrink-0 text-muted" />
@@ -72,18 +73,30 @@ export function ActivityItem({ a, href, withHr = false, badge }: { a: ActivityRo
   );
 }
 
-const noSubscription = () => () => {};
-
 /** Tygodnie widoczne na starcie i dokładane jednym kliknięciem (jak na telefonie, ale dłuższa strona = więcej). */
 const WEEKS_PER_PAGE = 12;
+
+const noSubscription = () => () => {};
 
 export function JournalScreen() {
   const router = useRouter();
   const { repo, rows, loadedAt, error, reload } = useActivities();
   const profileRepo = useMemo(() => createProfileRepo(getStore()), []);
+  const fromCoach = useCoachMessages();
+  const unread = new Map(fromCoach?.threads.map((thread) => [thread.activityId, thread.unread]));
+  const links = useMemo(() => createPlanLinks(getStore()), []);
   // Skrót z pulpitu (`/app/dziennik#dodaj`) otwiera formularz; hash znamy dopiero w przeglądarce (prerender: zamknięty).
   const linked = useSyncExternalStore(noSubscription, () => wantsManualForm(window.location.hash), () => false);
+  const linkedDay = useSyncExternalStore(noSubscription, () => manualFormDay(window.location.hash), () => null);
   const [manualChoice, setManual] = useState<boolean | null>(null);
+  // The `t` shortcut pressed on this screen changes only the hash: open the form again, also after it was closed.
+  useEffect(() => {
+    const onHash = () => {
+      if (wantsManualForm(window.location.hash)) setManual(true);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
   const manual = manualChoice ?? linked;
   const storageNote = useStorageNote();
   // Filtr tylko w pamięci (bez zapisu). Okres liczony od dziś, więc dopiero po wczytaniu danych.
@@ -130,18 +143,9 @@ export function JournalScreen() {
               </ButtonLink>
             ) : null}
             {rows && rows.length > 0 ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() =>
-                  downloadBlob(
-                    new Blob([activitiesToCsv(rows)], { type: "text/csv;charset=utf-8" }),
-                    `wydolni-treningi-${todayLocal()}.csv`,
-                  )
-                }
-              >
+              <CsvDownloadButton kind="training" size="sm">
                 {t("journal.exportCsv")}
-              </Button>
+              </CsvDownloadButton>
             ) : null}
             {showHeaderManualButton(manual, rows ? rows.length : null) ? (
               <Button variant="secondary" size="sm" onClick={() => setManual(true)}>
@@ -152,10 +156,13 @@ export function JournalScreen() {
           </div>
         }
     >
-      <RemovedBanner repo={repo} onRestored={reload} />
+      <RemovedBanner repo={repo} links={links} onRestored={reload} />
       {manual ? (
         <ManualForm
           repo={repo}
+          // The day of the link is for the form it opened; the journal's own button starts with today.
+          day={manualChoice === null ? linkedDay : null}
+          links={links}
           onCancel={() => setManual(false)}
           onSaved={(id) => {
             setManual(false);
@@ -192,7 +199,7 @@ export function JournalScreen() {
       ) : (
         <>
         <ImportCard key="import" repo={repo} onImported={reload} />
-        <DuplicatesCard repo={repo} rows={rows} onChanged={reload} />
+        <DuplicatesCard repo={repo} links={links} rows={rows} onChanged={reload} />
         <ConsistencyCard rows={rows} today={todayLocal()} />
         <LoadCard rows={rows} today={todayLocal()} />
         <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
@@ -229,7 +236,7 @@ export function JournalScreen() {
               </h2>
               <p className="font-numeric text-md text-muted">
                 <span className="font-semibold text-ink">
-                  {t("journal.week.total", { km: kmText(week.distanceM) ?? "0", time: durationText(week.durationS) ?? "0:00" })}
+                  {weekTotal(week)}
                 </span>
                 {" · "}
                 {tp("journal.workouts", week.count)}
@@ -238,7 +245,11 @@ export function JournalScreen() {
             </header>
             <ul className="flex flex-col divide-y divide-line">
               {week.items.map((a) => (
-                <ActivityItem key={a.id} a={a} />
+                <ActivityItem
+                  key={a.id}
+                  a={a}
+                  badge={unread.has(a.id) ? <Badge size="xs" tone="accent" className="self-start">{tp("coachHub.activities.newComments", unread.get(a.id)!)}</Badge> : undefined}
+                />
               ))}
             </ul>
           </Card>

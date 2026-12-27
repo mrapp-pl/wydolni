@@ -9,7 +9,7 @@ import { foodEntry } from "@wydolni/data/nutrition-day";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Field } from "@/components/ui/Field";
 import { PortionSlider } from "@/components/ui/PortionSlider";
-import { checkNumber, fmt, toField, type NumberCheck } from "./format";
+import { checkNumber, fmt, servingsField, toField, type NumberCheck } from "./format";
 import { Select } from "./ui";
 
 export const errorText = (check: NumberCheck, min: number, max: number) =>
@@ -33,7 +33,7 @@ export function useAmount(food: Food | null, initial?: { amount: number; unit: A
   const units = food ? amountUnits({ servingG: food.serving_g, pieceG: food.piece_g }) : (["g"] as AmountUnit[]);
   const defaultUnit: AmountUnit = units.includes("piece") ? "piece" : units.includes("serving") ? "serving" : "g";
   const [unitState, setUnit] = useState<AmountUnit | null>(initial?.unit ?? null);
-  const [text, setText] = useState<string | null>(initial ? toField(initial.amount) : null);
+  const [text, setText] = useState<string | null>(initial ? (initial.unit === "g" ? toField(initial.amount) : servingsField(initial.amount)) : null);
   const unit = unitState && units.includes(unitState) ? unitState : defaultUnit;
   const amountText = text ?? (unit === "g" ? "100" : "1");
   const limits = LIMITS[unit];

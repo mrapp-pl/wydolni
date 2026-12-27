@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AccountGate } from "@/components/auth/AccountGate";
 import { PanelJump } from "@/components/panel/PanelJump";
+import { PanelShortcuts } from "@/components/panel/PanelShortcuts";
 import { PanelSidebar, PanelSidebarStatic, PanelTabBar, PanelTabBarStatic } from "@/components/panel/PanelNav";
 import { ScreenReportLink } from "@/components/panel/ScreenReportLink";
 import { OfflineBanner } from "@/components/pwa/ServiceWorker";
@@ -21,6 +22,7 @@ export default function PanelLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex flex-1">
       <SkipLink />
+      <PanelShortcuts />
       <aside className="sticky top-0 hidden h-dvh w-[var(--layout-sidebar)] shrink-0 flex-col gap-5 overflow-y-auto border-r border-line px-3 py-5 wide:flex">
         <Link href="/app" className="inline-flex min-h-11 items-center rounded-control px-2.5">
           <Logo />

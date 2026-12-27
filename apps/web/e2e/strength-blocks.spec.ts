@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Coach editor, local mode (#2272): save ticked rows as a block, insert it into another week — rows identical.
 // Screenshots (light, dark, 390 px) go to test-results/strength-blocks/ when STRENGTH_SHOTS=1.

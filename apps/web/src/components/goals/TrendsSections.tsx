@@ -1,11 +1,8 @@
 "use client";
 
+import type { TrendsSection } from "@wydolni/core/trends-sections";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { PILL_LINK } from "@/components/ui/pill-link";
-
-/** Sections of `/app/trendy` in the order of ux-kierunek §5.5: the week first, charts last (#2168). */
-export const TRENDS_SECTIONS = ["week", "load", "weight", "sleep", "patterns", "charts"] as const;
-export type TrendsSection = (typeof TRENDS_SECTIONS)[number];
 
 export const trendsSectionId = (section: TrendsSection) => `trendy-${section}`;
 

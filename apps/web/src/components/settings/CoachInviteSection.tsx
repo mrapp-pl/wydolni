@@ -7,13 +7,16 @@ import { ALL_COACH_SCOPE_GROUPS, COACH_ZONES_WRITE_CONSENT, coachSharingConsent,
 import { coachInvitePath, coachLinkRevocable } from "@wydolni/core/strength-coach-invite";
 import { createCoachInviteRepo, type AthleteSideLink, type CoachInviteRepo, type InviteCreateError } from "@wydolni/data/coach-invite";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { NameHint } from "@/components/coach-invite/NameHint";
 import { ConfirmText, InviteLinkBox, ScopeChecklist, scopeSummary } from "@/components/coach-invite/parts";
 import { SectionTitle } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Field } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 import { siteOrigin, useAccount } from "@/lib/account";
+import { ATHLETES_HREF } from "@/lib/navigation";
 import { loadBrowserClient } from "@/lib/supabase/client-lazy";
 import { coachInvitesEnabled } from "@/lib/supabase/config";
 import { coachInviteEmail } from "./coach-invite-schema";
@@ -100,6 +103,8 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo;
   const [links, setLinks] = useState<AthleteSideLink[] | null>(null);
   const [listError, setListError] = useState<"list" | "revoke" | null>(null);
   const [note, setNote] = useState<"revoked" | "allowed" | "withdrawn" | null>(null);
+  /** The active coach whose access is about to be withdrawn (asked first; a waiting invite is withdrawn at once). */
+  const [ending, setEnding] = useState<AthleteSideLink | null>(null);
   const listHeadingRef = useRef<HTMLHeadingElement>(null);
   const consent = coachSharingConsent(groups);
 
@@ -166,6 +171,7 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo;
 
   return (
     <CoachCard>
+      <NameHint />
       {link ? (
         <InviteLinkBox title={t("coachInvite.settings.linkTitle")} link={link} another={t("coachInvite.settings.another")} onAnother={() => setLink(null)} />
       ) : (
@@ -251,7 +257,7 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo;
                   <span className="text-sm text-muted">{t("coachInvite.settings.scopeLine", { list: scopeSummary(item.groups) })}</span>
                 </span>
                 {coachLinkRevocable(item.state) ? (
-                  <Button variant="secondary" size="sm" onClick={() => void revoke(item.id)} aria-label={`${t("coachInvite.settings.revoke")}: ${coachLabel(item)}`}>
+                  <Button variant="secondary" size="sm" onClick={() => (item.state === "active" ? setEnding(item) : void revoke(item.id))} aria-label={`${t("coachInvite.settings.revoke")}: ${coachLabel(item)}`}>
                     {t("coachInvite.settings.revoke")}
                   </Button>
                 ) : null}
@@ -260,7 +266,20 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo;
             ))}
           </ul>
         ) : null}
+        <ConfirmDialog
+          open={ending !== null}
+          message={ending ? t("coachInvite.settings.revokeConfirm", { name: coachLabel(ending) }) : ""}
+          confirmLabel={t("coachInvite.settings.revoke")}
+          onCancel={() => setEnding(null)}
+          onConfirm={() => {
+            if (ending) void revoke(ending.id);
+            setEnding(null);
+          }}
+        />
       </div>
+      <ButtonLink href={ATHLETES_HREF} variant="ghost" size="sm" className="self-start">
+        {t("coachInvite.settings.inviteAthlete")}
+      </ButtonLink>
     </CoachCard>
   );
 }

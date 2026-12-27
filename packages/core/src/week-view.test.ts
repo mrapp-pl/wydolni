@@ -41,6 +41,13 @@ describe("weekView", () => {
     expect(v.days.filter((d) => d.mealsLogged).map((d) => d.date)).toEqual(["2026-12-01"]);
   });
 
+  it("marks days with a finished training that has no kilometres", () => {
+    const v = weekView({ ...base, planned: [], done: [], trainedDates: ["2026-12-02", "2026-12-20"] });
+    expect(v.days.filter((d) => d.trained).map((d) => d.date)).toEqual(["2026-12-02"]);
+    expect(v.days[2]).toMatchObject({ plannedKm: 0, doneKm: 0, missed: false });
+    expect(weekView({ ...base, planned: [], done: [] }).days.every((d) => !d.trained)).toBe(true);
+  });
+
   it("has no logged marks when loggedDates is not given", () => {
     expect(weekView({ ...base, planned: [], done: [] }).days.every((d) => !d.mealsLogged)).toBe(true);
   });

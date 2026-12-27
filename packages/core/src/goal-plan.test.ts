@@ -162,3 +162,12 @@ describe("goalKcalChangeForNutrition (cel wagowy → cel dnia w żywieniu)", () 
     expect(goalKcalChangeForNutrition(plan({ direction: "lose", startKg: 84, targetKg: 76, ratePctPerWeek: 0.5 }, body, []))).toBeNull();
   });
 });
+
+describe("open day", () => {
+  it("a breakfast logged this morning changes neither the average intake nor the energy need", () => {
+    const closed = sixWeeks.map((d) => (d.day === today ? { ...d, intakeKcal: null, steps: null } : d));
+    const morning = sixWeeks.map((d) => (d.day === today ? { ...d, intakeKcal: 300, steps: 800 } : d));
+    expect(energyPicture(morning, body, today)).toEqual(energyPicture(closed, body, today));
+    expect(energyPicture(morning, body, today).intakeAvg7).toBe(2000);
+  });
+});

@@ -11,7 +11,7 @@ import { createActivitiesRepo, type ActivityRow } from "./activities";
 import type { CollectionOptions } from "./collection";
 import { createConsentsRepo } from "./consents";
 import { createFuelRepo, type FuelProductRow } from "./fuel";
-import { createPlanRepo, type PlanDayRow } from "./plan";
+import { createPlanRepo, type ExecutedDay, type PlanDayRow } from "./plan";
 import { createRacesRepo, raceKm, readPacing, type RacePacingData, type RaceResultRow, type RaceRow } from "./races";
 import { loadShoesForJournal, type Shoe } from "./shoes";
 import type { KeyValueStore } from "./store";
@@ -32,8 +32,8 @@ export interface RaceHubData {
   shoes: (Shoe & { summary: ShoeSummary })[] | null;
   /** dni planu w oknie bloku (16 tyg. przed startem → dzień startu) */
   planDays: PlanDayRow[];
-  /** km z dziennika w oknie bloku */
-  executedKm: number;
+  /** biegi z dziennika w oknie bloku, zsumowane po dniu (blok zawęża je do swoich dni) */
+  executed: ExecutedDay[];
   /** poprzedni start A/B przed tym startem (granica bloku) */
   previousRaceDate: string | null;
   /** aktywność z dnia startu dopasowana po dystansie (albo zapisana przy wyniku) */
@@ -106,7 +106,7 @@ export async function loadRaceHub(store: KeyValueStore, raceId: string, today: s
     ownProducts,
     shoes: shoes ? summarizeShoes(shoes, allActivities) : null,
     planDays,
-    executedKm: executed.reduce((s, d) => s + d.distanceKm, 0),
+    executed,
     previousRaceDate,
     activity,
     samples: stream?.samples ?? null,

@@ -4,6 +4,7 @@
 
 import { addDays } from "./calendar";
 import { type AdaptiveTdee, type EnergyDay, adaptiveTdee } from "./adaptive-tdee";
+import { withoutOpenDay } from "./local-day";
 import { mean } from "./stats";
 
 export interface TrendDay {
@@ -125,9 +126,11 @@ export interface TrendSeries {
 
 /**
  * Serie zakresu `weeks` tygodni kończącego się na `end`. `days` może zawierać też dni sprzed zakresu
- * (średnia 7-dniowa wagi i TDEE potrzebują historii).
+ * (średnia 7-dniowa wagi i TDEE potrzebują historii). Z `today` kalorie i kroki dzisiejszego, niezamkniętego dnia
+ * nie wchodzą do serii ani średnich.
  */
-export function buildTrendSeries(days: TrendDay[], options: { end: string; weeks: number; formulaTdee?: number | null }): TrendSeries {
+export function buildTrendSeries(allDays: TrendDay[], options: { end: string; weeks: number; formulaTdee?: number | null; today?: string }): TrendSeries {
+  const days = withoutOpenDay(allDays, options.today);
   const count = options.weeks * 7;
   const start = addDays(options.end, -(count - 1));
   const byDay = new Map(days.map((d) => [d.day, d]));
@@ -171,16 +174,16 @@ export const COMPARISON_MIN_COUNT = 3;
 
 /**
  * Porównanie średniej z ostatnich `weeks` tygodni (do `end`) ze średnią z `weeks` tygodni wcześniej.
- * Zwraca null, gdy w którymkolwiek okresie jest mniej niż `COMPARISON_MIN_COUNT` pomiarów.
+ * Zwraca null, gdy w którymkolwiek okresie jest mniej niż `COMPARISON_MIN_COUNT` pomiarów. `today` jak w `buildTrendSeries`.
  */
-export function comparePeriods(days: TrendDay[], metric: TrendMetric, options: { end: string; weeks: number }): PeriodComparison | null {
+export function comparePeriods(days: TrendDay[], metric: TrendMetric, options: { end: string; weeks: number; today?: string }): PeriodComparison | null {
   const count = Math.round(options.weeks) * 7;
   if (!(count > 0)) return null;
   const currentStart = addDays(options.end, -(count - 1));
   const previousStart = addDays(currentStart, -count);
   const cur: number[] = [];
   const prev: number[] = [];
-  for (const d of days) {
+  for (const d of withoutOpenDay(days, options.today)) {
     const v = d[metric];
     if (!has(v)) continue;
     if (d.day >= currentStart && d.day <= options.end) cur.push(v);

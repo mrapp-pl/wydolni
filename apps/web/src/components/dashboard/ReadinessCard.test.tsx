@@ -2,7 +2,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { TrendDay } from "@wydolni/core/trends";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { todayAdvice, type TodaySession } from "@wydolni/core/today-focus";
 import { ReadinessCard } from "./ReadinessCard";
+import { readinessView } from "./readiness-model";
+
+function card(days: readonly TrendDay[], over: { session?: TodaySession; longRun?: boolean; fromCoach?: boolean; easierPlanProposed?: boolean } = {}) {
+  const view = readinessView(days, TODAY);
+  const advice = todayAdvice({ readiness: view.kind === "ready" ? view : null, session: "planned", ...over });
+  return renderToStaticMarkup(<ReadinessCard days={days} today={TODAY} advice={advice} />);
+}
 
 const TODAY = "2026-12-06";
 const dayOffset = (n: number) => new Date(Date.UTC(2026, 11, 6 - n)).toISOString().slice(0, 10);
@@ -10,81 +18,85 @@ const baseline: TrendDay[] = Array.from({ length: 14 }, (_, i) => ({ day: dayOff
 
 describe("ReadinessCard (#1139)", () => {
   it("shows a hint, not an invented verdict, when today has no entry", () => {
-    const html = renderToStaticMarkup(<ReadinessCard days={baseline} today={TODAY} />);
+    const html = card(baseline);
     expect(html).toContain(t("dashboard.readiness.none"));
     expect(html).not.toContain(t("dashboard.readiness.verdict.normal"));
   });
 
   it("spells the normal verdict out in words", () => {
-    const html = renderToStaticMarkup(<ReadinessCard days={[...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]} today={TODAY} />);
+    const html = card([...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]);
     expect(html).toContain(t("dashboard.readiness.verdict.normal"));
     expect(html).toContain(t("dashboard.readiness.noReasons"));
   });
 
   it("shows the easy verdict with reasons and their numbers", () => {
-    const html = renderToStaticMarkup(<ReadinessCard days={[...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 8 }]} today={TODAY} />);
+    const html = card([...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 8 }]);
     expect(html).toContain(t("dashboard.readiness.verdict.easy"));
     expect(html).toContain(t("dashboard.readiness.reasons.RHR_HIGH", { value: 70, baseline: 50 }));
     expect(html).toContain(t("dashboard.readiness.reasons.HRV_LOW", { value: 40, baseline: 80 }));
   });
 
   it("softens the wording when the baseline is thin", () => {
-    const html = renderToStaticMarkup(<ReadinessCard days={[{ day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]} today={TODAY} />);
+    const html = card([{ day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]);
     expect(html).toContain(t("dashboard.readiness.lowConfidence"));
   });
 
   it("shows one quiet hint with a link when an input is missing, and hides it when all are fresh (#1777)", () => {
     const missingHrv: TrendDay[] = Array.from({ length: 14 }, (_, i) => ({ day: dayOffset(i), rhr: 50, sleepHours: 8 }));
-    const html = renderToStaticMarkup(<ReadinessCard days={missingHrv} today={TODAY} />);
+    const html = card(missingHrv);
     expect(html).toContain(t("dashboard.readiness.inputsHint.hrv"));
-    expect(html).toContain('href="/app/zywienie"');
-    const full = renderToStaticMarkup(<ReadinessCard days={[...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]} today={TODAY} />);
+    expect(html).toContain('href="/app/zywienie#wellness"');
+    const full = card([...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]);
     expect(full).not.toContain("readiness-inputs-hint");
   });
 
   it("states the rule and how many signals were counted today (#1747)", () => {
-    const html = renderToStaticMarkup(<ReadinessCard days={[...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 8 }]} today={TODAY} />);
+    const html = card([...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 8 }]);
     expect(html).toContain(t("dashboard.readiness.breakdown.rule", { easyAt: 2, restAt: 3, signals: 2 }));
     expect(html).not.toContain(t("dashboard.readiness.breakdown.ruleIllness"));
   });
 
-  describe("long-run hint (#1894)", () => {
-    const long = { kind: "run", unit: "D1" } as const;
+  describe("one sentence for the day (#2316)", () => {
     const fine = [...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }];
     const bad = [...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 8 }];
     const worst = [...baseline.map((d, i) => (i < 3 ? { ...d, sleepHours: 5 } : d)), { day: TODAY, rhr: 70, hrv: 40, sleepHours: 5 }];
-    /** The hint block only (it ends where the "why" section starts). */
-    const hintOf = (html: string) => html.slice(html.indexOf("long-run-hint"), html.indexOf("<details"));
+    const SESSIONS = ["planned", "race", "done", "rest", "none"] as const;
 
-    it("is hidden when today is not a long-run day", () => {
-      expect(renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} plannedToday={{ kind: "run", unit: "E4" }} />)).not.toContain("long-run-hint");
-      expect(renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} />)).not.toContain("long-run-hint");
+    it("every reachable sentence has its Polish text and the visible part is short", () => {
+      const seen = new Set<string>();
+      for (const days of [fine, bad, worst])
+        for (const session of SESSIONS)
+          for (const longRun of [false, true])
+            for (const easierPlanProposed of [false, true]) {
+              const html = card(days, { session, longRun, easierPlanProposed });
+              const text = html.match(/data-testid="readiness-advice">([^<]*)</)?.[1] ?? "";
+              expect(text).toMatch(/Twojej normy/);
+              expect(text.length).toBeLessThan(130);
+              seen.add(text);
+            }
+      expect(seen.size).toBeGreaterThan(12);
     });
 
-    it("adds nothing on a normal day", () => {
-      const html = renderToStaticMarkup(<ReadinessCard days={fine} today={TODAY} plannedToday={long} />);
-      expect(html).toContain(t("dashboard.readiness.sentence.normal"));
-      expect(html).not.toContain("long-run-hint");
+    it("says 'as planned' only with a session planned today", () => {
+      expect(card(fine)).toContain("możesz trenować, jak zaplanowano");
+      expect(card(fine, { session: "none" })).not.toContain("jak zaplanowano");
+      expect(card(fine, { easierPlanProposed: true })).not.toContain("jak zaplanowano");
     });
 
-    it("easy: suggests a shorter or slower run with the reasons", () => {
-      const html = renderToStaticMarkup(<ReadinessCard days={bad} today={TODAY} plannedToday={long} />);
-      expect(html).toContain(t("dashboard.readiness.sentence.easy"));
-      expect(hintOf(html)).toContain(t("dashboard.readiness.longRun.considerShortening"));
-      expect(hintOf(html)).toContain(t("dashboard.readiness.reasons.RHR_HIGH", { value: 70, baseline: 50 }));
+    it("long run: shorter on 'easy', another day on 'rest'", () => {
+      expect(card(bad, { longRun: true })).toContain("krótsze lub wolniejsze wybieganie");
+      expect(card(worst, { longRun: true })).toContain("przełożenie długiego wybiegania");
     });
 
-    it("rest: suggests moving the run, without shortening advice or a second list of reasons", () => {
-      const html = renderToStaticMarkup(<ReadinessCard days={worst} today={TODAY} plannedToday={long} />);
-      expect(html).toContain(t("dashboard.readiness.sentence.rest"));
-      expect(hintOf(html)).toContain(t("dashboard.readiness.longRun.considerMoving"));
-      expect(html).not.toContain(t("dashboard.readiness.longRun.considerShortening"));
-      expect(hintOf(html)).not.toContain("<li>");
-      expect(html.split(t("dashboard.readiness.reasons.RHR_HIGH", { value: 70, baseline: 50 }))).toHaveLength(2);
+    it("mentions the coach when the coach's session would change", () => {
+      expect(card(bad, { fromCoach: true })).toContain(t("dashboard.readiness.tellCoach"));
+      expect(card(fine, { fromCoach: true })).not.toContain(t("dashboard.readiness.tellCoach"));
     });
 
-    it("is hidden with too little data", () => {
-      expect(renderToStaticMarkup(<ReadinessCard days={[{ day: TODAY, rhr: 50, hrv: 80, sleepHours: 8 }]} today={TODAY} plannedToday={long} />)).not.toContain("long-run-hint");
+    it("folds the numbers: nothing but the sentence before the details", () => {
+      const html = card(bad);
+      const visible = html.slice(0, html.indexOf("<details")).replace(/<[^>]*>/g, " ");
+      expect(visible).not.toMatch(/HRV|\d/);
     });
   });
 });
@@ -98,12 +110,12 @@ describe("ReadinessCard — HRV 7-day trend line (#2109)", () => {
   ];
 
   it("shows the 7-day mean against the normal range with the streak", () => {
-    const html = renderToStaticMarkup(<ReadinessCard days={rows} today={TODAY} />);
+    const html = card(rows);
     expect(html).toContain("HRV (śr. 7 dni): 51 ms — poniżej Twojego zwykłego zakresu (57–63 ms) od 3 dni");
   });
 
   it("no line without enough history", () => {
-    const html = renderToStaticMarkup(<ReadinessCard days={rows.slice(-10)} today={TODAY} />);
+    const html = card(rows.slice(-10));
     expect(html).not.toContain("śr. 7 dni");
   });
 });

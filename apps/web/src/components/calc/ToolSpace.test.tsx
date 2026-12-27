@@ -12,4 +12,8 @@ describe("ToolSpace", () => {
   it("każdy rozmiar ma wysokość dla telefonu i dla sm+", () => {
     for (const cls of Object.values(TOOL_SPACE)) expect(cls).toMatch(/^min-h-\[\d+px\] sm:min-h-\[\d+px\]$/);
   });
+
+  it("leaves no empty gap without JavaScript", () => {
+    expect(renderToStaticMarkup(<ToolSpace size="resolution" />)).toContain("noscript:hidden");
+  });
 });

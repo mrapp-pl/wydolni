@@ -137,7 +137,7 @@ describe("loadOwnContext", () => {
     });
 
     const races = createRacesRepo(store);
-    const race = await races.add({ name: "Półmaraton Warszawski", raceDate: "2027-03-28", distanceKm: 21.0975, priority: "A", goalTimeS: 6300 });
+    const race = await races.add({ name: "Półmaraton Warszawski", raceDate: "2027-03-28", distanceKm: 21.0975, priority: "A", goalTimeS: 6300, predictedTimeS: 6120 });
     await createPlanRepo(store).add({ day: "2026-11-13", unit: "E1", title: "8 km spokojnie", distanceKm: 8 });
     await createPlanRepo(store).add({ day: "2026-11-30", title: "Poza zakresem", distanceKm: 5 });
     const profile = createProfileRepo(store);
@@ -162,6 +162,7 @@ describe("loadOwnContext", () => {
     expect(text).toContain("2026-11-13: 8 km spokojnie, jednostka E1, zaplanowany");
     expect(text).not.toContain("Poza zakresem");
     expect(text).toContain("2027-03-28: Półmaraton Warszawski, 21,10 km, priorytet A, cel 1:45:00");
+    expect(text).not.toContain("prognoza"); // zapisana dawniej prognoza startu nie trafia do asystenta
     expect(text).toContain("Tempo na 10 km z profilu (T10K): 5:00/km");
     expect(text).toContain("Tętno progowe (LTHR): 168");
     expect(text).not.toContain("Stary trening");

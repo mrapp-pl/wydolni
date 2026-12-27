@@ -5,6 +5,7 @@ import type { WeekViewDay } from "@wydolni/core/week-view";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { weekdayShort } from "@/components/plan/format";
 import { Card } from "@/components/ui/Card";
+import { SkeletonBlock } from "@/components/ui/Skeleton";
 import { dayAriaLabel, dayHref } from "./WeekView";
 import { useWeekViewModel } from "./weekViewModel";
 
@@ -15,14 +16,26 @@ export function dayMark(day: WeekViewDay): Mark {
   if (day.doneKm > 0) return "done";
   if (day.missed) return "missed";
   if (day.plannedKm > 0) return "planned";
+  if (day.trained) return "done";
   return "none";
 }
 
 const MARK_TEXT: Record<Mark, string> = { done: "✓", missed: "✗", planned: "○", none: "–" };
 
-/** Compact seven-day strip: planned vs done vs meals logged, one tap opens the day. Hidden when the week is empty. */
+/**
+ * Compact seven-day strip: planned vs done vs meals logged, one tap opens the day. Hidden when the week is empty.
+ * Keeps its place while the week loads, so the cards below do not jump.
+ */
 export function WeekStrip() {
-  const { view } = useWeekViewModel();
+  const { view, error } = useWeekViewModel();
+  if (!view && !error) {
+    return (
+      <Card className="flex flex-col gap-2" aria-hidden="true">
+        <p className="text-sm font-semibold text-ink">{t("dashboard.week.stripTitle")}</p>
+        <SkeletonBlock className="h-24" />
+      </Card>
+    );
+  }
   if (!view || view.empty) return null;
   return (
     <Card className="flex flex-col gap-2">

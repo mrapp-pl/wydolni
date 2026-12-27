@@ -61,6 +61,13 @@ export function formatDecimalTrim(value: number, maxDigits = 2): string {
   return text.includes(",") ? text.replace(/,?0+$/, "") : text;
 }
 
+/** A change with its sign, like `formatDecimalTrim`: 0.6 → "+0,6", -0.6 → "−0,6" (a real minus, not a hyphen), 0 → "0". */
+export function formatDecimalSigned(value: number, maxDigits = 1): string {
+  const text = formatDecimalTrim(value, maxDigits);
+  if (text.startsWith("-")) return `−${text.slice(1)}`;
+  return value > 0 && text !== "0" ? `+${text}` : text;
+}
+
 /** Text that already holds a plain decimal ("1.5") → Polish comma ("1,5"). Prefer `formatDecimal` / `formatDecimalTrim` for numbers. */
 export function toPolishDecimalText(text: string): string {
   return text.replace(".", ",");

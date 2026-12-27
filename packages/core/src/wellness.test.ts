@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dayRange } from "./local-day";
-import { latestWeight, parseWellnessDayInput, personalThresholds, recoveryForDay, toDailyReadings, weightTrend, type WellnessRow } from "./wellness";
+import { latestWeight, parseWeightSleep, parseWellnessDayInput, personalThresholds, recoveryForDay, sleepFieldText, toDailyReadings, weightTrend, type WellnessRow } from "./wellness";
 
 const history = (end: string, n: number, row: Omit<WellnessRow, "day">): WellnessRow[] => dayRange(end, n).map((day) => ({ day, ...row }));
 
@@ -98,5 +98,27 @@ describe("parseWellnessDayInput", () => {
     const r = parseWellnessDayInput({ resting_hr: "20", hrv_ms: "500", readiness: "1", steps: "0" });
     expect(r.errors).toEqual({});
     expect(r.values.steps).toBe(0);
+  });
+});
+
+describe("parseWeightSleep", () => {
+  const empty = { weight: "", sleep: "" };
+  it("reads weight with a comma and sleep in any of the usual forms", () => {
+    expect(parseWeightSleep({ weight: "71,45", sleep: "7:30" }, empty)).toEqual({ values: { weight_kg: 71.45, sleep_minutes: 450 }, errors: {} });
+    expect(parseWeightSleep({ weight: "", sleep: "7,5" }, empty)).toEqual({ values: { sleep_minutes: 450 }, errors: {} });
+  });
+  it("saves only what was changed, and an emptied field clears its value", () => {
+    const initial = { weight: "70,5", sleep: "7:11" };
+    expect(parseWeightSleep(initial, initial).values).toEqual({});
+    expect(parseWeightSleep({ weight: "70,8", sleep: "7:11" }, initial).values).toEqual({ weight_kg: 70.8 });
+    expect(parseWeightSleep({ weight: "70,5", sleep: " " }, initial).values).toEqual({ sleep_minutes: null });
+  });
+  it("reports text, out-of-range weight and impossible sleep without a value to save", () => {
+    expect(parseWeightSleep({ weight: "abc", sleep: "25" }, empty)).toEqual({ values: {}, errors: { weight: "number", sleep: "number" } });
+    expect(parseWeightSleep({ weight: "20", sleep: "" }, empty)).toEqual({ values: {}, errors: { weight: "range" } });
+  });
+  it("the field text of stored sleep is exact", () => {
+    expect([sleepFieldText(431), sleepFieldText(425), sleepFieldText(0), sleepFieldText(null)]).toEqual(["7:11", "7:05", "0:00", ""]);
+    expect(parseWeightSleep({ weight: "", sleep: sleepFieldText(431) }, empty).values).toEqual({ sleep_minutes: 431 });
   });
 });

@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Accessory block (#2025): coach types lines, athlete ticks them with one tap. Screenshots with STRENGTH_SHOTS=1.
 const OUT = join(process.cwd(), "test-results", "strength");

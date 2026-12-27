@@ -310,10 +310,10 @@ export function weeklyKmProgress(doneKm: number, targetKm: number): { doneKm: nu
   return { doneKm: done, remainingKm: Math.max(0, targetKm - done), fraction: targetKm > 0 ? Math.min(1, done / targetKm) : 0 };
 }
 
-/** Cel czasu na start względem prognozy: ujemna luka = prognoza szybsza od celu. */
-export function raceGoalGap(targetSeconds: number, predictedSeconds: number | null): { gapS: number | null; onTrack: boolean | null } {
-  if (predictedSeconds === null || !finitePositive(predictedSeconds) || !finitePositive(targetSeconds)) return { gapS: null, onTrack: null };
-  const gapS = Math.round(predictedSeconds - targetSeconds);
+/** Cel czasu na start względem innego czasu (np. wyniku): ujemna luka = ten czas jest szybszy od celu. */
+export function raceGoalGap(targetSeconds: number, timeSeconds: number | null): { gapS: number | null; onTrack: boolean | null } {
+  if (timeSeconds === null || !finitePositive(timeSeconds) || !finitePositive(targetSeconds)) return { gapS: null, onTrack: null };
+  const gapS = Math.round(timeSeconds - targetSeconds);
   return { gapS, onTrack: gapS <= 0 };
 }
 

@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // A session with only optional exercises: no "0 of 0" bar, a plain line instead (#2259).
 // Screenshots (light/dark/390/desktop) go to test-results/strength/ when STRENGTH_SHOTS=1.

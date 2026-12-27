@@ -62,7 +62,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
   for (const week of grid) {
     for (const day of week) {
       const e = eaten.get(day);
-      const { trained, trainingPlanned, plannedTitle, plannedDistanceM } = calendarTrainingFacts(day, activities, planDays, strengthDays);
+      const { trained, trainingPlanned, sessions, plannedTitle, plannedDistanceM } = calendarTrainingFacts(day, activities, planDays, strengthDays);
       const resolved = resolveNutritionDay({
         strength: strengthMinutes(day, activities),
         day,
@@ -77,6 +77,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
         week: {
           nutritionDays: nutritionDays.filter((d) => weekDates(day).includes(d.day)),
           planDays: planDays ? planDays.filter((p) => weekDates(day).includes(p.day)) : null,
+          activities, // hard runs without a plan move the deficit, as on the day card
         },
       });
       const wellnessDay = wellness.find((w) => w.day === day);
@@ -85,7 +86,7 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
       // Same rule and target as the weekly fuel check; open days (today) are left out by the core month builder.
       const dayMeals = mealsByDay.get(day) ?? [];
       const keyDayCarbs = resolved.target && dayMeals.length > 0 ? keyDayCarbsStatus(day, resolved.kind, { kcal: e?.kcal ?? 0, carbsG: mealTotals(dayMeals).carbsG }, resolved.target.macros.carbsRangeG.min) : null;
-      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged, races: racesByDay.get(day), keyDayCarbs, raceWeekCarbs: raceWeekCarbs(day, raceRows.map((r) => ({ date: r.race_date, name: r.name, distanceM: r.distance_m, status: r.status })), resolved.target?.macros.referenceWeightKg ?? null), usual: dayVsUsual(wellness, day) });
+      facts.set(day, { eatenKcal: e?.kcal ?? 0, mealCount: e?.count ?? 0, targetKcal: resolved.target?.kcal ?? null, trained, trainingPlanned, sessions, plannedTitle, plannedDistanceM, weightKg: weight, sleepLogged, races: racesByDay.get(day), keyDayCarbs, raceWeekCarbs: raceWeekCarbs(day, raceRows.map((r) => ({ date: r.race_date, name: r.name, distanceM: r.distance_m, status: r.status })), resolved.target?.macros.referenceWeightKg ?? null), usual: dayVsUsual(wellness, day) });
     }
   }
   return nutritionCalendarMonth(date, facts, today);

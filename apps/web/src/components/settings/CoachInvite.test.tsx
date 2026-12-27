@@ -8,11 +8,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }
 vi.mock("@/app/app/zaproszenie/[token]/actions", () => ({ createInvitedAccount: vi.fn() }));
 import { ALL_COACH_SCOPE_GROUPS, COACH_TERMS, COACH_ZONES_WRITE_CONSENT, coachSharingConsent, coachSharingConsentHash, DEFAULT_COACH_SCOPE_GROUPS, permissionsForGroups } from "@wydolni/core/coach-invite";
 import { coachInviteDetails, createCoachInviteRepo, type InviteDetails } from "@wydolni/data/coach-invite";
+import { createProfileRepo } from "@wydolni/data/profile";
 import { createStrengthCoachInviteRepo } from "@wydolni/data/strength-coach-invite";
 import { fakeSupabase, seedProfile } from "@wydolni/data/testing/fake-supabase";
 import type { InviteSignupState } from "@/app/app/zaproszenie/[token]/actions";
 import { InviteAthletePanel } from "@/components/coach-invite/InviteAthleteCard";
 import { InviteSignupForm } from "@/components/coach-invite/InviteSignupForm";
+import { getStore } from "@/lib/data";
 import { CoachInviteAcceptForm, InviteSignedOut } from "./CoachInviteAccept";
 import { CoachInvitePanel, CoachInviteSection } from "./CoachInviteSection";
 import { coachInviteEmail, coachInviteToken } from "./coach-invite-schema";
@@ -134,6 +136,24 @@ describe("karta „Trener” (sportowiec zaprasza trenera)", () => {
     expect(f.rows("coach_links")[0]?.status).toBe("revoked");
     expect(host.textContent).toContain("Dostęp cofnięty");
     expect(document.activeElement?.textContent).toBe("Trenerzy i zaproszenia");
+  });
+
+  it("an active coach: withdrawing access asks first; cancelling keeps it", async () => {
+    HTMLDialogElement.prototype.showModal ||= function (this: HTMLDialogElement) { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close ||= function (this: HTMLDialogElement) { this.removeAttribute("open"); };
+    const f = fake();
+    const repo = createCoachInviteRepo(f.client);
+    await repo.inviteCoach("trener@example.pl", ["plan"]);
+    Object.assign(f.rows("coach_links")[0]!, { status: "active", coach_id: COACH, accepted_at: NOW().toISOString() });
+    const host = await mount(<CoachInvitePanel repo={repo} origin="https://wydolni.pl" now={NOW} />);
+    const dialog = host.querySelector("dialog")!;
+    await click(button(host, "Cofnij dostęp"));
+    expect(dialog.textContent).toContain("Cofnąć dostęp (Marek)?");
+    await click(button(dialog, "Anuluj"));
+    expect(f.rows("coach_links")[0]?.status).toBe("active");
+    await click(button(host, "Cofnij dostęp"));
+    await click(button(dialog, "Cofnij dostęp"));
+    expect(f.rows("coach_links")[0]?.status).toBe("revoked");
   });
 
   it("zły i własny adres: komunikat przy polu", async () => {
@@ -288,6 +308,21 @@ describe("strona przyjęcia", () => {
     await click(checkbox(host, "Potwierdzam"));
     await click(button(host, "Przyjmij zaproszenie"));
     expect(f.rows("coach_links")[0]?.status).toBe("active");
+  });
+
+  it("sportowiec bez imienia zostaje na ekranie z linią o imieniu i przyciskiem dalej", async () => {
+    const f = fake(COACH);
+    const invite = await createCoachInviteRepo(f.client).inviteAthlete("zawodnik@example.pl", ["plan"]);
+    if (!invite.ok) throw new Error("invite");
+    f.setUser(ATHLETE);
+    await createProfileRepo(getStore()).save({ birthYear: 1990, ageConfirmed: true });
+    const host = await mount(<CoachInviteAcceptForm repo={createCoachInviteRepo(f.client)} token={invite.token} invite={await details(f, invite.token)} />);
+    await click(checkbox(host, "Wyrażam zgodę i udostępniam"));
+    await click(button(host, "Przyjmij zaproszenie"));
+    expect(f.rows("coach_links")[0]?.status).toBe("active");
+    expect(push).not.toHaveBeenCalled();
+    expect(host.querySelector('a[href="/app"]')).not.toBeNull();
+    window.localStorage.clear();
   });
 
   it("sportowiec: wybór w granicach propozycji, zgoda wymagana, po przyjęciu pulpit", async () => {

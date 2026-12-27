@@ -5,8 +5,9 @@ import { useId, useState, useSyncExternalStore } from "react";
 import { SEARCH_INPUT_CLASS } from "./layout";
 
 /**
- * In-page filter. Progressive enhancement: the server renders nothing (the full list stays visible); after hydration
- * the field appears and hides non-matching items inside `#containerId`. Items opt in with `data-search-text`
+ * In-page filter. Progressive enhancement: the server renders only the empty place of the field (the full list stays
+ * visible; without JavaScript there is no gap either); after hydration the field appears in that place, so the links below
+ * do not move under the finger, and hides non-matching items inside `#containerId`. Items opt in with `data-search-text`
  * (the text to match). Optional hooks for grouped lists: `data-search-section` hides a whole section (heading included)
  * while none of its items match, `data-search-hide` hides decorative blocks (e.g. a "start here" row) during a search, and
  * a match inside a collapsed `<details>` opens it. `countTemplate` contains `{count}` and is announced politely after each change.
@@ -54,9 +55,8 @@ export function SearchField({
     setCount(value.trim() === "" ? null : visible);
   };
 
-  if (!ready) return null;
   return (
-    <div role="search" className="flex flex-col gap-2">
+    <div role="search" className={`flex flex-col gap-2 ${ready ? "" : "invisible noscript:hidden"}`}>
       <label htmlFor={inputId} className="text-sm font-semibold text-ink">
         {label}
       </label>
@@ -66,6 +66,7 @@ export function SearchField({
         enterKeyHint="search"
         value={query}
         placeholder={placeholder}
+        disabled={!ready}
         onChange={(e) => apply(e.target.value)}
         autoComplete="off"
         className={SEARCH_INPUT_CLASS}

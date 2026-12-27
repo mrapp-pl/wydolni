@@ -10,8 +10,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getUnit } from "@wydolni/core/catalog";
+import { dropPlanPaces } from "@wydolni/core/plan-paces";
+import { isFittedDay } from "@wydolni/core/plan-week";
 import { COACH_DESCRIPTION_MAX_LENGTH, planSlot, sameWorkout, type WorkoutForm } from "@wydolni/core/workout-form";
-import { workoutFormFields, workoutFormOfRow, type PlanDayRow, type WorkoutAthlete } from "./plan";
+import { editedWorkoutFields, workoutFormFields, workoutFormOfRow, type PlanDayRow, type WorkoutAthlete } from "./plan";
 import { coachErrorResult } from "./strength-coach";
 import type { WydolniClient } from "./supabase";
 
@@ -35,10 +37,10 @@ export interface CoachWorkout {
   description: string;
 }
 
-/** Plan day → the coach's form; the catalog text is left out, so choosing another unit brings its own description. */
+/** Plan day → the coach's form; generated text is left out, so choosing another unit brings its own description. */
 export function coachWorkoutOf(row: PlanDayRow): CoachWorkout {
   const workout = workoutFormOfRow(row);
-  const own = row.description !== null && row.description !== getUnit(workout.unit)?.description;
+  const own = row.description !== null && !isFittedDay(row.intensity) && row.description !== getUnit(workout.unit)?.description;
   return { workout, day: row.day, description: own ? row.description! : "" };
 }
 
@@ -56,7 +58,7 @@ export function coachWorkoutPatch(
   const { workout } = form;
   const patch: Partial<CoachPlanFields> = {};
   if (row === null || !sameWorkout(workout, workoutFormOfRow(row))) {
-    const fields = workoutFormFields(workout, athlete, timeTitle);
+    const fields = row === null ? workoutFormFields(workout, athlete, timeTitle) : editedWorkoutFields(workout, row, athlete, timeTitle);
     if (!fields) return null;
     Object.assign(patch, fields);
   }
@@ -65,12 +67,44 @@ export function coachWorkoutPatch(
   if (own !== "") {
     if (own !== row?.description) patch.description = own;
     else delete patch.description;
+    // A day of a level-based plan is read from its generated text; with the coach's words it is no longer such a day,
+    // so its paces and its name ("4×1 km") go and the words are shown to the athlete.
+    if (row && patch.intensity === undefined && isFittedDay(row.intensity)) Object.assign(patch, { title: null, intensity: dropPlanPaces(row.intensity) });
   } else if (before && before.description !== "") {
     patch.description = getUnit(workout.unit)?.description ?? null;
   }
   if (row === null) Object.assign(patch, { day: form.day, ...planSlot(days, form.day) });
   else if (form.day !== row.day) Object.assign(patch, { day: form.day, position: planSlot(days, form.day, row.id).position });
   return patch;
+}
+
+/**
+ * Columns of copies of existing sessions, each on its new day: the workout with its description, without anything that
+ * belongs to the old day (status, notes, race). Several copies on one day keep their order.
+ */
+export function coachPlanCopies(copies: readonly { source: PlanDayRow; day: string }[], days: readonly PlanDayRow[]): Partial<CoachPlanFields>[] {
+  const placed: Pick<PlanDayRow, "id" | "day" | "position" | "phase">[] = [...days];
+  return copies.map(({ source, day }, i) => {
+    const { catalog_unit_id, title, description, planned_distance_m, planned_duration_s, intensity, hr_limit } = source;
+    const slot = planSlot(placed, day);
+    placed.push({ id: `copy-${i}`, day, ...slot });
+    return { day, ...slot, catalog_unit_id, title, description, planned_distance_m, planned_duration_s, intensity, hr_limit };
+  });
+}
+
+/**
+ * Columns of one copied session after the coach looked at it in the form: everything of the source (its title, km of
+ * work and saved paces too), except what was changed in the form. null = the amount cannot be read.
+ */
+export function coachCopyFields(
+  form: CoachWorkout,
+  source: PlanDayRow,
+  days: readonly PlanDayRow[],
+  athlete: WorkoutAthlete,
+  timeTitle: (seconds: number) => string,
+): Partial<CoachPlanFields> | null {
+  const changed = coachWorkoutPatch({ ...form, day: source.day }, source, days, athlete, timeTitle);
+  return changed && { ...coachPlanCopies([{ source, day: form.day }], days)[0], ...changed };
 }
 
 const pick = (fields: Partial<CoachPlanFields>): Record<string, unknown> =>
@@ -85,6 +119,19 @@ export async function addCoachPlanDay(client: WydolniClient, athleteId: string, 
   const { data, error } = await db.from("plan_days").insert({ ...pick(fields), user_id: athleteId }).select("id").single();
   if (error) return coachErrorResult(error);
   return { ok: true, id: (data as { id: string }).id };
+}
+
+/** Adds several planned workouts in one statement: either all of them are in the plan or none. */
+export async function addCoachPlanDays(
+  client: WydolniClient,
+  athleteId: string,
+  fields: readonly Partial<CoachPlanFields>[],
+): Promise<{ ok: true; ids: string[] } | Extract<CoachPlanResult, { ok: false }>> {
+  if (fields.length === 0) return { ok: true, ids: [] };
+  const db = client as unknown as SupabaseClient;
+  const { data, error } = await db.from("plan_days").insert(fields.map((f) => ({ ...pick(f), user_id: athleteId }))).select("id");
+  if (error) return coachErrorResult(error);
+  return { ok: true, ids: (data as { id: string }[]).map((r) => r.id) };
 }
 
 /** Changes or moves a planned workout, only if it is still the version the coach saw. */

@@ -77,6 +77,21 @@ describe("StrengthEditor with an injected source (#2090)", () => {
     expect(host.textContent).toContain("Nie udało się zapisać");
   });
 
+  it("a training or exercise the athlete has already logged stays, with the real reason", async () => {
+    const { repo, scope } = await athleteScope();
+    const [program] = await repo.listPrograms();
+    const item = (await repo.load(program!.id))!.sessions[0]!.items[0]!;
+    await repo.logSet(item.prescription.id, { set_no: 1, reps_done: 8 });
+    const host = await render(scope);
+    await click(button(host, "Usuń trening"));
+    expect(host.querySelector("dialog[open]")).toBeNull();
+    expect(host.textContent).toContain("sportowiec zapisał już wykonanie");
+    const row = host.querySelector("[data-grid] li")!;
+    await click([...row.querySelectorAll("button")].find((b) => b.textContent?.trim().startsWith("Usuń")));
+    expect((await repo.load(program!.id))!.sessions[0]!.items).toHaveLength(1);
+    expect(host.textContent).not.toContain("mógł cofnąć dostęp");
+  });
+
   it("does not offer the spreadsheet import in an athlete's plan, but does in the own plan", async () => {
     const { scope } = await athleteScope();
     expect((await render(scope)).textContent).not.toContain("Import");

@@ -2,7 +2,7 @@
 
 import type { AdaptChange, AdaptDay } from "@wydolni/core/plan-adapt";
 import { formatKm } from "@wydolni/core/plan-week";
-import { adaptChangePatch, catalogCodeFromId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { adaptChangePatch, catalogCodeFromId, planDayKm, planDayName, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { repos } from "./data";
 import { dayLabel, durationLabel } from "./format";
@@ -25,8 +25,7 @@ const amount = (km: number, durationS: number) => (km > 0 ? `${formatKm(km)} km`
 /** Jedno zdanie: „wt. 17.11: 6×800 m → trucht regeneracyjny 7 km, bo przy zmęczeniu …”. */
 export function changeText(change: AdaptChange, row: PlanDayRow | undefined): string {
   // Nazwa treningu: własny tytuł albo nazwa jednostki z katalogu, a gdy jej brak — ilość („8 km”, „32 min”).
-  const head = row ? planDayHeadline(row) : null;
-  const what = row ? row.title?.trim() || head?.catalog?.name || head?.text || amount(planDayKm(row), row.planned_duration_s ?? 0) : "";
+  const what = row ? planDayName(row) || amount(planDayKm(row), row.planned_duration_s ?? 0) : "";
   const day = dayLabel(change.date);
   let text: string;
   switch (change.action) {

@@ -19,7 +19,15 @@ export interface PersonalPortion {
   high: number;
   /** Number of valid events used (after trimming). */
   count: number;
+  /** Up to `MAX_PORTION_CHIPS` typical amounts for one-tap chips, ascending, whole grams (see `portionChips`). */
+  chips: number[];
 }
+
+/** Most one-tap portion chips shown for a food. */
+export const MAX_PORTION_CHIPS = 3;
+
+/** Chip values are rounded to 5 g (1 g under 20 g) so near-identical amounts collapse into one chip. */
+const chipStep = (g: number): number => (g < 20 ? 1 : 5);
 
 /** Minimum number of valid events before a personal value replaces the default. */
 export const MIN_PORTION_EVENTS = 3;
@@ -44,6 +52,24 @@ function trimOutliers(sorted: readonly number[]): number[] {
   const mad = quantile(deviations, 0.5);
   const limit = Math.max(3 * 1.4826 * mad, 0.25 * med);
   return sorted.filter((x) => Math.abs(x - med) <= limit);
+}
+
+/**
+ * Up to `max` typical amounts from trimmed confirmed grams: most frequent first (ties: closest to the median,
+ * then smaller), returned ascending. Pure; the input must be non-empty.
+ */
+function chipValues(kept: readonly number[], median: number, max: number): number[] {
+  const counts = new Map<number, number>();
+  for (const x of kept) {
+    const step = chipStep(x);
+    const v = Math.max(1, Math.round(x / step) * step);
+    counts.set(v, (counts.get(v) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || Math.abs(a[0] - median) - Math.abs(b[0] - median) || a[0] - b[0])
+    .slice(0, max)
+    .map(([v]) => v)
+    .sort((a, b) => a - b);
 }
 
 /**
@@ -74,6 +100,7 @@ export function personalPortions(
       low: Math.round(quantile(kept, 0.25)),
       high: Math.round(quantile(kept, 0.75)),
       count: kept.length,
+      chips: chipValues(kept, quantile(kept, 0.5), MAX_PORTION_CHIPS),
     });
   }
   return out.sort((a, b) => (a.foodId < b.foodId ? -1 : a.foodId > b.foodId ? 1 : a.unit < b.unit ? -1 : a.unit > b.unit ? 1 : 0));
@@ -98,6 +125,15 @@ export function rangeFor(
 ): { low: number; high: number } | undefined {
   const p = portions.find((x) => x.foodId === foodId && x.unit === unit);
   return p ? { low: p.low, high: p.high } : undefined;
+}
+
+/**
+ * One-tap amounts (grams) for a food/unit; empty while there is not enough data or when there is only one typical
+ * amount, because the amount field is already filled with it.
+ */
+export function portionChips(portions: readonly PersonalPortion[], foodId: string, unit: string): number[] {
+  const chips = portions.find((x) => x.foodId === foodId && x.unit === unit)?.chips ?? [];
+  return chips.length > 1 ? chips : [];
 }
 
 /** The meal fields needed to learn portions (a subset of a logged meal row). */

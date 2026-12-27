@@ -5,6 +5,8 @@ import { AccessibilityInfo, View } from "react-native";
 import { approxDuration } from "@wydolni/core/time";
 import { mealTimeline } from "@wydolni/core/meal-timeline";
 import { mealRowTitle } from "@wydolni/core/meal-time";
+import { trainingTimeline } from "@wydolni/core/training-meals";
+import { editedNumber } from "@wydolni/core/form-dirty";
 import { mealTimeInputOf, mealTimeToIso, parseMealTime } from "@wydolni/core/eating-window";
 import { addDays, localDay, mealDayChoices, parseMealDay } from "@wydolni/core/local-day";
 import { mealBalanceNotes } from "@wydolni/core/meal-score";
@@ -22,8 +24,10 @@ import { Field } from "@/components/ui/Field";
 import { useFieldChain } from "@/components/ui/keyboard";
 import { Segmented } from "@/components/ui/Segmented";
 import { useToast } from "@/components/ui/Toast";
+import type { TrainingMeals } from "@wydolni/data/training-meals";
 import { CopyFromDay } from "./CopyFromDay";
 import { MealTimeQuick } from "./MealTimeQuick";
+import { TimelineSession } from "./TrainingMeals";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { Chips, Row, fmt, readNumber } from "./parts";
 
@@ -33,12 +37,15 @@ function amountText(m: Meal): string | undefined {
   const grams = m.grams !== null ? t("nutrition.grams", { value: fmt(m.grams, 0) }) : null;
   const count =
     m.servings !== null && m.amount_unit === "piece"
-      ? t("nutrition.meals.pieces", { value: fmt(m.servings) })
+      ? t("nutrition.meals.pieces", { value: fmt(m.servings, 2) })
       : m.servings !== null && (m.amount_unit === "serving" || m.recipe_id)
-        ? t("nutrition.meals.servings", { value: fmt(m.servings) })
+        ? t("nutrition.meals.servings", { value: fmt(m.servings, 2) })
         : null;
   return [count, grams].filter(Boolean).join(" · ") || undefined;
 }
+
+/** Text of a field opened with a stored number (rounded for reading; see `editedNumber`). */
+const fieldText = (value: number | null, digits = 1) => (value === null ? "" : fmt(value, digits).replace(/\s/g, ""));
 
 /** Edycja wpisu: z produktu — ilość (przeliczenie z produktu); z przepisu — liczba porcji (makro przeliczone proporcjonalnie); inaczej nazwa, kcal i makro. */
 function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; repo: NutritionRepo; onDone: () => void }) {
@@ -46,13 +53,21 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const initialUnit: AmountUnit = meal.amount_unit && UNITS.includes(meal.amount_unit) ? (meal.amount_unit as AmountUnit) : "g";
   const [mealType, setMealType] = useState<MealType>(meal.meal_type);
   const [unit, setUnit] = useState<AmountUnit>(initialUnit);
-  const [amount, setAmount] = useState(fmt((initialUnit === "g" ? meal.grams : meal.servings) ?? 100).replace(/\s/g, ""));
+  const [shown] = useState(() => ({
+    amount: (initialUnit === "g" ? fmt(meal.grams ?? 100) : fmt(meal.servings ?? 100, 2)).replace(/\s/g, ""),
+    kcal: fieldText(meal.kcal ?? 0, 0),
+    protein: fieldText(meal.protein_g),
+    carbs: fieldText(meal.carbs_g),
+    fat: fieldText(meal.fat_g),
+    servings: fieldText(meal.servings ?? 1, 2),
+  }));
+  const [amount, setAmount] = useState(shown.amount);
   const [name, setName] = useState(meal.name);
-  const [kcal, setKcal] = useState(fmt(meal.kcal ?? 0, 0).replace(/\s/g, ""));
-  const [protein, setProtein] = useState(meal.protein_g === null ? "" : fmt(meal.protein_g).replace(/\s/g, ""));
-  const [carbs, setCarbs] = useState(meal.carbs_g === null ? "" : fmt(meal.carbs_g).replace(/\s/g, ""));
-  const [fat, setFat] = useState(meal.fat_g === null ? "" : fmt(meal.fat_g).replace(/\s/g, ""));
-  const [servingsText, setServingsText] = useState(fmt(meal.servings ?? 1).replace(/\s/g, ""));
+  const [kcal, setKcal] = useState(shown.kcal);
+  const [protein, setProtein] = useState(shown.protein);
+  const [carbs, setCarbs] = useState(shown.carbs);
+  const [fat, setFat] = useState(shown.fat);
+  const [servingsText, setServingsText] = useState(shown.servings);
   const [dayText, setDayText] = useState(meal.day);
   const initialTime = mealTimeInputOf(meal.day, meal.eaten_at);
   const [timeText, setTimeText] = useState(initialTime);
@@ -65,6 +80,8 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   const fa = readNumber(fat, 0, 1000);
   const [failed, setFailed] = useState(false);
   const a = readNumber(amount, 0.1, 5000);
+  // Same rule as the web form: amount and values stay as saved until the user changes the amount.
+  const sameAmount = food ? unit === initialUnit && amount === shown.amount : servingsText === shown.servings;
   const k = readNumber(kcal, 0, 10000);
   const entry = food && a !== null && !Number.isNaN(a) ? foodEntry(food, a, unit) : null;
   const units = food ? amountUnits({ servingG: food.serving_g, pieceG: food.piece_g }) : [];
@@ -78,14 +95,22 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
     let write: () => Promise<unknown>;
     if (food) {
       if (!entry) return;
-      write = () => repo.updateMeal(meal.id, { ...base, name: food.name, ...entry });
+      write = () => repo.updateMeal(meal.id, sameAmount ? base : { ...base, name: food.name, ...entry });
     } else if (isRecipe) {
       if (sv === null || Number.isNaN(sv)) return;
       const scaled = rescaleMealValues({ kcal: meal.kcal, protein_g: meal.protein_g, carbs_g: meal.carbs_g, fat_g: meal.fat_g }, meal.servings, sv);
-      write = () => repo.updateMeal(meal.id, { ...base, servings: sv, amount_unit: "serving", ...scaled, kcal: scaled.kcal ?? 0 });
+      write = () => repo.updateMeal(meal.id, sameAmount ? base : { ...base, servings: sv, amount_unit: "serving", ...scaled, kcal: scaled.kcal ?? 0 });
     } else {
       if (!name.trim() || k === null || Number.isNaN(k) || Number.isNaN(p) || Number.isNaN(c) || Number.isNaN(fa)) return;
-      write = () => repo.updateMeal(meal.id, { ...base, name, kcal: k, protein_g: p, carbs_g: c, fat_g: fa });
+      write = () =>
+        repo.updateMeal(meal.id, {
+          ...base,
+          name,
+          kcal: editedNumber(kcal, shown.kcal, k, meal.kcal) ?? 0,
+          protein_g: editedNumber(protein, shown.protein, p, meal.protein_g),
+          carbs_g: editedNumber(carbs, shown.carbs, c, meal.carbs_g),
+          fat_g: editedNumber(fat, shown.fat, fa, meal.fat_g),
+        });
     }
     const result = await attempt(write);
     // On failure the form stays open with the user's input.
@@ -145,7 +170,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
             {...chain(0)}
             error={tried && !entry ? t("nutrition.errors.number") : undefined}
           />
-          {entry ? <AppText variant="number">{t("nutrition.kcal", { value: fmt(entry.kcal, 0) })}</AppText> : null}
+          {entry ? <AppText variant="number">{t("nutrition.kcal", { value: fmt((sameAmount ? meal.kcal : entry.kcal) ?? 0, 0) })}</AppText> : null}
         </>
       ) : isRecipe ? (
         <Field
@@ -181,7 +206,7 @@ function MealEdit({ meal, foods, repo, onDone }: { meal: Meal; foods: Food[]; re
   );
 }
 
-export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { day: string; groups: MealGroup[]; foods: Food[]; repo: NutritionRepo; onSaved: () => void; onRemove: (meal: Meal) => void }) {
+export function MealsSection({ day, groups, windows, foods, repo, onSaved, onRemove }: { day: string; groups: MealGroup[]; windows: TrainingMeals["windows"]; foods: Food[]; repo: NutritionRepo; onSaved: () => void; onRemove: (meal: Meal) => void }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [copyWhat, setCopyWhat] = useState<"all" | MealType>("all");
   const [templateFor, setTemplateFor] = useState<MealType | null>(null);
@@ -326,18 +351,20 @@ export function MealsSection({ day, groups, foods, repo, onSaved, onRemove }: { 
       ) : null}
       {view === "timeline" && groups.length > 0 ? (
         <View style={{ gap: space.md }}>
-          {timeline.blocks.map((b) => {
+          {trainingTimeline(day, timeline, windows).map((item) => {
+            if (item.kind === "session") return <TimelineSession key={`session-${item.window.startMin}`} window={item.window} timed={timeline.blocks.length > 0} />;
+            const b = item.block;
             const gap = b.gapBeforeMinutes === null ? null : approxDuration(b.gapBeforeMinutes * 60, 1);
             return (
               <View key={b.minutes} style={{ gap: space.xs }}>
                 {gap ? (
                   <AppText variant="caption" tone={b.longGapBefore ? "ink" : "muted"}>
-                    {t("nutrition.meals.timeline.gap", { duration: gap.hours === 0 ? t("plan.week.minutes", { min: gap.minutes }) : gap.minutes === 0 ? t("plan.week.hours", { h: gap.hours }) : t("plan.week.hoursMinutes", { h: gap.hours, min: gap.minutes }) })}
+                    {t(item.sessionBefore ? "nutrition.meals.timeline.gapMeals" : "nutrition.meals.timeline.gap", { duration: gap.hours === 0 ? t("plan.week.minutes", { min: gap.minutes }) : gap.minutes === 0 ? t("plan.week.hours", { h: gap.hours }) : t("plan.week.hoursMinutes", { h: gap.hours, min: gap.minutes }) })}
                   </AppText>
                 ) : null}
                 <View accessibilityRole="header" accessibilityLabel={t("nutrition.meals.timeline.blockLabel", { time: b.time })} style={{ flexDirection: "row", alignItems: "center", gap: space.sm }}>
                   <AppText variant="label" style={{ flex: 1 }}>
-                    {b.time}
+                    {item.afterTraining ? `${b.time} · ${t("nutrition.meals.timeline.afterTraining")}` : b.time}
                   </AppText>
                   <AppText variant="number" tone="muted" numberOfLines={1} adjustsFontSizeToFit>
                     {t("nutrition.kcal", { value: fmt(b.totals.kcal, 0) })}

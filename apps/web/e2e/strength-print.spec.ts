@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Print a week (#2026): the sheet is hidden on screen, shows the coach's raw notation under print media,
 // and fits A4 portrait. PDF goes to test-results/strength/ when STRENGTH_SHOTS=1.

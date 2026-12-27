@@ -1,7 +1,10 @@
 import { HeroSentence } from "@/components/site/HeroSentence";
 import type { ReactElement } from "react";
+import type { ActivityRow } from "@wydolni/data/activities";
+import type { PlanDayRow } from "@wydolni/data/plan";
 import { describe, expect, it } from "vitest";
 import { ResultHero, ResultList, ResultTable } from "@/components/calc/results";
+import { PlanSessionLine } from "@/components/journal/PlanSessionLine";
 import { RpePicker } from "@/components/journal/RpePicker";
 import { YearStats } from "@/components/journal/YearStats";
 import { yearReview } from "@wydolni/core/year-review";
@@ -34,6 +37,8 @@ const COACH_ZONES: ZonesRow = {
   id: "z1", created_at: "2026-12-14T10:00:00.000Z", updated_at: "2026-12-14T10:00:00.000Z", user_id: "a", created_by: "c", valid_from: "2026-12-10", source: "lab_test",
   hr_max: 188, hr_rest: null, lthr: null, lt1_hr: 152, lt2_hr: 172, lt1_pace_s_per_km: null, lt2_pace_s_per_km: 230, threshold_power: null, hr_zones: null, pace_zones: null, note: null, race_result_id: null,
 };
+
+const PLANNED = { id: "p", day: "2026-12-07", title: "Bieg spokojny", planned_distance_m: 8000, planned_duration_s: null, race_id: null, catalog_unit_id: null } as PlanDayRow;
 
 const CASES: [string, ReactElement][] = [
   ["RaceFileBuilder (formularz pliku startu)", <RaceFileBuilder key="rfb" messages={pickMessages(["help.builder", "common.required", "common.newTab", "common.fixFields"])} />],
@@ -94,6 +99,16 @@ const CASES: [string, ReactElement][] = [
       caption="Tempo na dystansach"
       columns={[{ label: "Dystans" }, { label: "Czas", numeric: true }]}
       rows={[["5 km", "25:00"], ["10 km", "50:00"]]}
+    />,
+  ],
+  [
+    "PlanSessionLine (pytanie o trening z planu)",
+    <PlanSessionLine
+      key="psl"
+      activity={{ id: "a", sport: "run", source: "manual", local_date: "2026-12-08" } as ActivityRow}
+      plan={{ linked: null, session: null, guess: { row: PLANNED, dayShift: -1 }, obvious: false, ask: PLANNED, choices: [PLANNED] }}
+      onLink={async () => undefined}
+      onDismiss={() => undefined}
     />,
   ],
   ["RpePicker (ocena wysiłku, fieldset + przełączniki)", <RpePicker key="rpe" value={6} onChange={() => undefined} />],

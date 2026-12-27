@@ -61,11 +61,11 @@ describe("strengthWeeksTable", () => {
 });
 
 describe("strengthWeekLine (#2101)", () => {
-  it("counts sessions, ticked sets and skipped exercises of the dated sessions in the week", () => {
+  it("counts sessions and ticked sets of the dated sessions in the week; a skipped exercise is not pointed out", () => {
     const logged = (id: string, l: StrengthExerciseLog) => ({ prescription: rx(id), log: { ...l, prescriptionId: id } });
     const full: DatedSession = { plannedOn: "2026-12-07", items: [logged("c", log("done"))] };
     const skippedOne: DatedSession = { plannedOn: "2026-12-10", items: [logged("e", log("done", [set(), set({ setNo: 2 })])), logged("b", log("skipped", []))] };
-    expect(strengthWeekLine([full, skippedOne, untouched("2026-12-13"), done("2026-12-14"), done(null)], [], "2026-12-07")).toEqual({ planned: 3, done: 2, sets: 3, skipped: 1 });
+    expect(strengthWeekLine([full, skippedOne, untouched("2026-12-13"), done("2026-12-14"), done(null)], [], "2026-12-07")).toEqual({ planned: 3, done: 2, sets: 3 });
   });
 
   it("is null for a week without a dated session", () => {

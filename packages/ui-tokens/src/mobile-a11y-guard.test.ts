@@ -127,7 +127,7 @@ describe("mobile accessibility guards", () => {
       expect(used, file).toEqual(order);
     }
     const day = readFileSync(join(ROOT, "components/nutrition/NutritionDay.tsx"), "utf8");
-    expect(day).toMatch(/useFieldChain\(weightIdx \+ 2, submit\)/);
+    expect(day).toMatch(/useFieldChain\(weightIdx \+ \(waterEditable \? 2 : 1\), submit\)/);
     for (const idx of ["birthIdx", "heightIdx", "weightIdx", "weightIdx + 1"]) expect(day).toContain(`{...chain(${idx})}`);
   });
 

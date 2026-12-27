@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { PlanDayRow } from "./plan";
+import { catalogUnitId, type PlanDayRow } from "./plan";
 import { planDayEvent, planRangeToIcs } from "./plan-ics";
 
 function day(over: Partial<PlanDayRow>): PlanDayRow {
@@ -20,6 +20,11 @@ describe("planDayEvent", () => {
     const e = planDayEvent(day({}));
     expect(e).toMatchObject({ uid: "plan-d1", date: "2026-12-03", summary: expect.stringContaining("Spokojne 8 km") });
     expect(e?.startTime).toBeUndefined();
+  });
+
+  it("own description: the summary does not name other intervals than the description", () => {
+    const e = planDayEvent(day({ catalog_unit_id: catalogUnitId("P4"), title: "5×2 km", planned_distance_m: 14_000, description: "6×1 km po 4:05" }));
+    expect(e).toMatchObject({ summary: "P4 Próg · 14 km", description: "6×1 km po 4:05" });
   });
 
   it("pomija pominięte treningi", () => {

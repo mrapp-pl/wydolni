@@ -8,6 +8,7 @@ import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { HealthDisclaimer } from "@/components/legal/HealthDisclaimer";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { Notice } from "@/components/ui/Notice";
 import { downloadBlob } from "../../lib/download";
 import { repos } from "./data";
 import { runWalkIcsLabels } from "./run-walk-ics-labels";
@@ -54,6 +55,8 @@ export function RunWalkPanel({ today, onSaved }: { today: string; onSaved: (star
   const [days, setDays] = useState(daysKey(DEFAULT_TRAINING_DAYS));
   const [time, setTime] = useState("18:00");
   const [icsError, setIcsError] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [saved, setSaved] = useState<{ count: number; coachKept: number; date: string } | null>(null);
 
   const chosenDays = DAY_SETS.find((d) => daysKey(d) === days) ?? DEFAULT_TRAINING_DAYS;
@@ -63,10 +66,18 @@ export function RunWalkPanel({ today, onSaved }: { today: string; onSaved: (star
   const last = plan.sessions.at(-1)!;
 
   async function save() {
-    const res = await repos().plan.replacePlanned(plan.start, plan.end, plan.sessions.map(runWalkDay));
-    setSaved({ count: res.added, coachKept: res.coachKept, date: dayMonth(first.date) });
-    setOpen(false);
-    onSaved(plan.start);
+    setSaving(true);
+    setSaveError(false);
+    try {
+      const res = await repos().plan.replacePlanned(plan.start, plan.end, plan.sessions.map(runWalkDay));
+      setSaved({ count: res.added, coachKept: res.coachKept, date: dayMonth(first.date) });
+      setOpen(false);
+      onSaved(plan.start);
+    } catch {
+      setSaveError(true);
+    } finally {
+      setSaving(false);
+    }
   }
 
   function downloadIcs() {
@@ -139,8 +150,11 @@ export function RunWalkPanel({ today, onSaved }: { today: string; onSaved: (star
 
       <p className="text-sm text-muted">{t("plan.runWalk.replaceNote", { from: dayMonth(plan.start), to: dayMonth(plan.end) })}</p>
       <div>
-        <Button onClick={() => void save()}>{t("plan.runWalk.save")}</Button>
+        <Button onClick={() => void save()} loading={saving}>
+          {t("plan.runWalk.save")}
+        </Button>
       </div>
+      {saveError ? <Notice tone="bad">{t("plan.generator.saveError")}</Notice> : null}
       <div className="flex flex-wrap items-end gap-3 border-t border-line pt-4">
         <div className="flex flex-col gap-1">
           <label htmlFor="run-walk-ics-time" className="text-sm font-medium text-ink">
