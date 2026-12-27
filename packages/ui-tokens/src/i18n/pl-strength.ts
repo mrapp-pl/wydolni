@@ -211,6 +211,7 @@ export const plStrength = {
     noteSaved: "Notatka zapisana",
     coachReply: "Odpowiedź trenera",
     fromCoach: "Plan od trenera",
+    fromCoachNamed: "Plan od trenera: {name}",
     newReply: "Nowa",
     newReplies: "nowe od trenera: {count}",
     rest: "Przerwa",
