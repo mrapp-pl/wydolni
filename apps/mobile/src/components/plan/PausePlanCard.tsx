@@ -30,6 +30,7 @@ export function PausePlanCard({ today, onApplied }: { today: string; onApplied: 
   const [rows, setRows] = useState<PlanDayRow[] | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -45,7 +46,7 @@ export function PausePlanCard({ today, onApplied }: { today: string; onApplied: 
     return () => {
       alive = false;
     };
-  }, [open, today]);
+  }, [open, today, version]);
 
   const proposal = rows ? pausePlan(rows.map(toAdaptDay), { from: today, days: Number(days) }) : null;
   const moved = proposal?.shifts.filter((c) => c.action === "move").length ?? 0;
@@ -69,6 +70,7 @@ export function PausePlanCard({ today, onApplied }: { today: string; onApplied: 
       onApplied();
     } catch {
       setError(true);
+      setVersion((v) => v + 1); // the plan may have changed (e.g. a coach): propose again from the current one
     }
   }
 

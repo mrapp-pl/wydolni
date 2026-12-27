@@ -117,6 +117,9 @@ export function CopyFromDay({ day, repo, what, onCopied }: Props) {
           ? t("nutrition.meals.copyPreview", { entries: tp("nutrition.meals.copyEntries", preview.count), kcal: fmt(preview.kcal, 0) })
           : t("nutrition.meals.copyNothingPicked")}
       </AppText>
+      <AppText variant="caption" tone="muted">
+        {t("nutrition.meals.copyKeepsTime")}
+      </AppText>
       {confirming ? (
         <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
           {tp("nutrition.meals.copyAlready", overlap)}

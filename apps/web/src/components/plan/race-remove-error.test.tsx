@@ -38,7 +38,7 @@ describe("usuwanie startu — błąd (#1239)", () => {
     const onChanged = vi.fn();
     await act(async () =>
       createRoot(host).render(
-        <RaceCard race={race} today="2026-11-30" prediction={null} hrmax={null} result={null} athlete={{} as Athlete} onEdit={vi.fn()} onChanged={onChanged} />,
+        <RaceCard race={race} today="2026-11-30" targetS={null} hrmax={null} result={null} athlete={{} as Athlete} onEdit={vi.fn()} onChanged={onChanged} />,
       ),
     );
     const click = async (last: boolean) => {

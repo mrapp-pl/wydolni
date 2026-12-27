@@ -1,10 +1,7 @@
 "use client";
 
-import {
-  formatKg,
-  type ExerciseHistoryEntry,
-  type StrengthPrescription,
-} from "@wydolni/core";
+import { formatKg } from "@wydolni/core/strength-notation";
+import type { ExerciseHistoryEntry, StrengthPrescription } from "@wydolni/core/strength";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
 import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, weeklyDoneSets, type LoadSuggestion, type OneRepMaxTrend } from "@wydolni/core/strength-history";

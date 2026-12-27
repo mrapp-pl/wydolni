@@ -5,6 +5,7 @@ import { prepareImport } from "@wydolni/core/activity-model";
 import { createActivitiesRepo } from "./activities";
 import { createFuelRepo, isValidFuelInput } from "./fuel";
 import { createPlanRepo } from "./plan";
+import { createConsentsRepo } from "./consents";
 import { loadRaceHub } from "./race-hub";
 import { createWellnessRepo } from "./wellness";
 import { createRacesRepo, readPacing } from "./races";
@@ -92,7 +93,7 @@ describe("loadRaceHub", () => {
     await acts.addImported(
       prepareImport({ format: "gpx", sport: "run", title: "Start", startedAt: "2026-11-01T09:00:00.000Z", samples: syntheticSamples([{ durationS: 1200, speed: 1000 / 240 }]), laps: [], device: {} }),
     );
-    await createWellnessRepo(store).saveDay("2026-10-30", { weight_kg: 71.5 });
+    await createWellnessRepo(store).saveDay("2026-10-30", { weight_kg: 71.5, sleep_minutes: 420 });
     await createFuelRepo(store).add({ name: "Mój żel", kind: "gel", carbsG: 30 });
 
     const data = (await loadRaceHub(store, hm.id, "2026-11-02"))!;
@@ -102,6 +103,9 @@ describe("loadRaceHub", () => {
     expect(data.activity?.title).toBe("Start");
     expect(data.samples!.length).toBeGreaterThan(100);
     expect(data.latestWeightKg).toBe(71.5);
+    expect(data.sleepNights).toEqual([]); // no health-data consent: nights are not handed to the screen (#2165)
+    await createConsentsRepo(store).grant("health_data", { text: "Zgoda testowa", channel: "web" });
+    expect((await loadRaceHub(store, hm.id, "2026-11-02"))!.sleepNights).toEqual([{ day: "2026-10-30", sleepHours: 7 }]);
     expect(data.lessons).toEqual([{ raceId: old.id, name: "Dycha", date: "2026-10-18", text: "Km 1 za szybko" }]);
     expect(data.ownProducts).toHaveLength(1);
     expect(data.shoes).toBeNull();

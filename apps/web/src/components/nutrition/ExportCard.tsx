@@ -39,7 +39,7 @@ export function ExportCard({ day, repos, embedded = false }: { day: string; repo
     setBusy(true);
     setMessage(null);
     try {
-      const { fileName, bytes } = await buildMonthlyExport(repos.store, month, exportLabels);
+      const { fileName, bytes } = await buildMonthlyExport(repos.store, month, exportLabels, { raceForecast: false });
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: XLSX_MIME }));
       const link = document.createElement("a");
       link.href = url;

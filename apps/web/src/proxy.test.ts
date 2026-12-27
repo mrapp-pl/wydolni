@@ -53,6 +53,13 @@ describe("proxy (panel only for signed-in users)", () => {
     expect(target.searchParams.get("dalej")).toBe("/app/plan");
   });
 
+  it("lets an anonymous visitor open a coach invite page (account is created there), but nothing below it", async () => {
+    getClaims.mockResolvedValue({ data: null });
+    expect((await proxy(request(`/app/zaproszenie/${"a".repeat(64)}`))).headers.get("location")).toBeNull();
+    expect((await proxy(request("/app/zaproszenie/x/y"))).headers.get("location")).toContain("/logowanie");
+    expect((await proxy(request("/app/zaproszenie"))).headers.get("location")).toContain("/logowanie");
+  });
+
   it("treats claims without a subject, or a failing token check, as signed out (fail-closed)", async () => {
     getClaims.mockResolvedValue({ data: { claims: {} } });
     expect((await proxy(request("/app"))).headers.get("location")).toContain("/logowanie");

@@ -6,7 +6,7 @@ const act = (date: string, durationS: number, rpe: number | null = 5, extra: Par
 
 describe("sessionLoad — złote wartości i brzegi", () => {
   it("60 min × RPE 5 = 300; własne RPE nie jest szacowane", () => {
-    expect(sessionLoad(act("2026-03-01", 3600, 5))).toEqual({ load: 300, estimated: false });
+    expect(sessionLoad(act("2026-03-01", 3600, 5))).toEqual({ load: 300, estimated: false, source: "rpe" });
   });
   it("RPE spoza 1–10 lub niecałkowite = szacunek (4 dla nieznanej jednostki), nie wartość z wejścia", () => {
     for (const rpe of [0, 11, -3, 5.5, NaN, null]) {

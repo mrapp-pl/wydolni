@@ -5,8 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ActivitySample } from "@wydolni/core/activity-model";
 import { athleteZones } from "@wydolni/core/athlete";
 import { todayLocal } from "@wydolni/core/calendar";
-import { bestEfforts } from "@wydolni/core/best-efforts";
-import { suggestFitnessUpdate, type FitnessUpdateSuggestion } from "@wydolni/core/fitness-update";
+import { fitnessEfforts, suggestFitnessUpdate, type FitnessUpdateSuggestion } from "@wydolni/core/fitness-update";
 import { applyFitnessSuggestion as applyFitness } from "@wydolni/data/fitness-update";
 import { athleteInputFromZones, type ProfileRepo, type ZonesRow } from "@wydolni/data/profile";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -45,12 +44,17 @@ export function applyFitnessSuggestion(repo: Pick<ProfileRepo, "addVersion">, cu
 export function FitnessUpdateCard({
   activityId,
   source,
+  sport,
+  rpe,
   localDate,
   samples,
   profile,
 }: {
   activityId: string;
   source: string;
+  sport: string;
+  /** effort rating of the activity, null = not rated */
+  rpe: number | null;
   localDate: string;
   samples: readonly ActivitySample[] | undefined;
   profile: Pick<ProfileRepo, "current" | "addVersion">;
@@ -81,10 +85,10 @@ export function FitnessUpdateCard({
     const t10k = athleteZones(athleteInputFromZones(current) ?? {}).t10k;
     if (t10k === null) return null;
     return suggestFitnessUpdate(
-      bestEfforts(samples).map((effort) => ({ effort, date: localDate })),
+      fitnessEfforts({ sport, date: localDate, samples, rpe, lthr: current.lthr, hrMax: current.hr_max }),
       { t10kSPerKm: t10k },
     );
-  }, [source, samples, current, localDate]);
+  }, [source, sport, rpe, samples, current, localDate]);
 
   if (done) {
     return (

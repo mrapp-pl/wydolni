@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Ścieżki użytkownika w pozostałych narzędziach publicznych (czasy odcinków, tabliczka tempa, tempo na trasie z GPX,
 // torba startowa, stoper interwałów). Bez logowania, sieci i sekretów; plik GPX powstaje w pamięci testu.

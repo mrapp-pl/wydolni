@@ -8,7 +8,7 @@ const row = (over: Partial<ActivityRow>): ActivityRow =>
 
 describe("toYearActivity", () => {
   it("maps units and flags runs (run, trail_run, treadmill) only", () => {
-    expect(toYearActivity(row({}))).toEqual({ date: "2026-03-01", run: true, distanceKm: 10, durationS: 3000, elevationGainM: 50, source: "manual" });
+    expect(toYearActivity(row({}))).toEqual({ date: "2026-03-01", run: true, distanceKm: 10, durationS: 3000, elevationGainM: 50, source: "manual", id: "a" });
     expect(toYearActivity(row({ sport: "ride" })).run).toBe(false);
     expect(toYearActivity(row({ distance_m: null, duration_s: null, elevation_gain_m: null }))).toMatchObject({ distanceKm: 0, durationS: 0, elevationGainM: null });
   });

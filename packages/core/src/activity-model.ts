@@ -3,6 +3,7 @@
 // w interwałach ma prawdziwą długość nawet wtedy, gdy auto-pauza zatrzymała zapis.
 // „Czas ruchu” liczymy osobno: odcinek między próbkami jest ruchem, gdy prędkość ≥ MOVING_SPEED_MIN.
 import { addDays, startOfWeek as weekStartOf } from "./calendar";
+import { warsawDateTimeToIso, warsawOffsetMinutes } from "./warsaw-time";
 
 export type ActivitySport = "run" | "trail_run" | "treadmill" | "walk" | "hike" | "ride" | "swim" | "strength" | "other";
 export type ActivityFormat = "fit" | "gpx" | "tcx";
@@ -40,6 +41,13 @@ export interface ActivityLap {
   avgCadence: number | null;
   /** co zamknęło okrążenie: manual, distance, time, position, session_end… */
   trigger: string | null;
+  /**
+   * Role the watch gave the lap in a structured workout: active, interval, rest, recovery, warmup, cooldown, other.
+   * Missing in rows saved before 12.2026 and in files that do not carry it.
+   */
+  intensity?: string;
+  /** Index of the workout step the lap belongs to (a repeated step keeps its index); missing outside a workout. */
+  wktStep?: number;
 }
 
 export interface ActivityTotals {
@@ -62,8 +70,10 @@ export interface ActivityTotals {
 export interface ParsedActivity {
   format: ActivityFormat;
   sport: ActivitySport;
-  /** nazwa z pliku (GPX <name>), bez zmian */
+  /** nazwa z pliku (GPX <name>, nazwa treningu z zegarka w FIT) */
   title: string | null;
+  /** Effort rating the runner gave on the watch, already on the app's 1–10 scale; missing or null = not rated. */
+  rpe?: number | null;
   /** start w UTC, ISO 8601 */
   startedAt: string;
   samples: ActivitySample[];
@@ -72,7 +82,7 @@ export interface ParsedActivity {
   device: Partial<ActivityTotals>;
 }
 
-export type ActivityParseErrorCode = "EMPTY" | "NOT_GPX" | "NOT_TCX" | "NOT_FIT" | "NOT_ACTIVITY" | "NO_TIME" | "CORRUPT" | "UNSUPPORTED" | "ARCHIVE" | "TOO_BIG" | "FIT_SERVER_ONLY" | "RATE_LIMITED" | "MERGE_OVERLAP" | "MERGE_DAY" | "MERGE_SPORT";
+export type ActivityParseErrorCode = "EMPTY" | "NOT_GPX" | "NOT_TCX" | "NOT_FIT" | "NOT_ACTIVITY" | "NO_TIME" | "CORRUPT" | "UNSUPPORTED" | "ARCHIVE" | "TOO_BIG" | "SERVER_TOO_BIG" | "FIT_SERVER_ONLY" | "RATE_LIMITED" | "MERGE_OVERLAP" | "MERGE_DAY" | "MERGE_SPORT";
 
 /** Błąd importu z kodem — UI tłumaczy kod na tekst (pl-journal). */
 export class ActivityParseError extends Error {
@@ -103,6 +113,20 @@ const RUN_SPORTS: ReadonlySet<ActivitySport> = new Set(["run", "trail_run", "tre
 
 export function isRunLike(sport: ActivitySport): boolean {
   return RUN_SPORTS.has(sport);
+}
+
+/** Sports counted as running km everywhere (plan, trends, year): a walk, a hike or a ride is not a run. */
+const RUNNING: ReadonlySet<string> = new Set(["run", "trail_run", "treadmill"]);
+
+/**
+ * Km for the header of a journal week. A week that mixes runs with other sports shows the running km only
+ * (`runsOnly`), so the number agrees with the plan and the trends; any other week shows everything it has.
+ */
+export function weekDistance(items: readonly { sport: string; distance_m: number | null }[]): { distanceM: number; runsOnly: boolean } {
+  const sum = (rows: typeof items) => rows.reduce((s, a) => s + (a.distance_m ?? 0), 0);
+  const runs = sum(items.filter((a) => RUNNING.has(a.sport)));
+  const all = sum(items);
+  return runs > 0 && all > runs ? { distanceM: runs, runsOnly: true } : { distanceM: all, runsOnly: false };
 }
 
 const EARTH_RADIUS_M = 6371008.8;
@@ -213,6 +237,12 @@ const round = (value: number | null | undefined, digits = 0): number | null => {
   return Math.round(value * f) / f;
 };
 
+/** A value from the device only when it can be real; the database refuses the rest, and with it the whole workout. */
+const plausible = (value: number | null | undefined, min: number, max: number): number | null =>
+  value !== null && value !== undefined && Number.isFinite(value) && value >= min && value <= max ? value : null;
+const HR_RANGE = [20, 250] as const;
+const COUNT_RANGE = [0, 30_000] as const;
+
 /**
  * Podsumowanie aktywności: wartości z urządzenia (FIT session) mają pierwszeństwo, brakujące liczymy ze strumienia.
  * Zaokrąglenia zgodne z kolumnami bazy (dystans 0,1 m, tętno/moc/kadencja całkowite, czas w s).
@@ -222,12 +252,12 @@ export function summarizeActivity(activity: Pick<ParsedActivity, "samples" | "de
   const first = prepared[0];
   const last = prepared[prepared.length - 1];
   const device = activity.device;
-  const hrs = prepared.map((s) => s.hr).filter((v): v is number => v !== undefined);
+  const hrs = prepared.map((s) => s.hr).filter((v): v is number => plausible(v, ...HR_RANGE) !== null);
   const elevation = elevationChange(prepared);
 
-  const durationS = device.durationS ?? (last ? last.mt : null);
-  const distanceM = device.distanceM ?? (last && last.d > 0 ? last.d : null);
-  const elapsedS = device.elapsedS ?? (first && last ? last.t - first.t : null);
+  const durationS = plausible(device.durationS, 0, Infinity) ?? (last ? last.mt : null);
+  const distanceM = plausible(device.distanceM, 0, Infinity) ?? (last && last.d > 0 ? last.d : null);
+  const elapsedS = plausible(device.elapsedS, 0, Infinity) ?? (first && last ? last.t - first.t : null);
   const avgPace = durationS && distanceM ? durationS / (distanceM / 1000) : null;
 
   return {
@@ -235,12 +265,13 @@ export function summarizeActivity(activity: Pick<ParsedActivity, "samples" | "de
     elapsedS: round(elapsedS),
     distanceM: round(distanceM, 1),
     avgPaceSPerKm: round(avgPace, 1),
-    avgHr: round(device.avgHr ?? movingAverage(prepared, "hr")),
-    maxHr: round(device.maxHr ?? (hrs.length ? Math.max(...hrs) : null)),
-    avgPower: round(device.avgPower ?? movingAverage(prepared, "pow")),
-    avgCadence: round(device.avgCadence ?? movingAverage(prepared, "cad")),
-    elevationGainM: round(device.elevationGainM ?? elevation?.gainM, 1),
-    elevationLossM: round(device.elevationLossM ?? elevation?.lossM, 1),
+    // A watch without the strap writes 0 bpm: no measurement, not a heart that stopped.
+    avgHr: round(plausible(device.avgHr, ...HR_RANGE) ?? plausible(movingAverage(prepared, "hr"), ...HR_RANGE)),
+    maxHr: round(plausible(device.maxHr, ...HR_RANGE) ?? hrs.reduce<number | null>((max, v) => (max === null || v > max ? v : max), null)),
+    avgPower: round(plausible(device.avgPower, ...COUNT_RANGE) ?? plausible(movingAverage(prepared, "pow"), ...COUNT_RANGE)),
+    avgCadence: round(plausible(device.avgCadence, ...COUNT_RANGE) ?? plausible(movingAverage(prepared, "cad"), ...COUNT_RANGE)),
+    elevationGainM: round(plausible(device.elevationGainM, 0, 900_000) ?? elevation?.gainM, 1),
+    elevationLossM: round(plausible(device.elevationLossM, 0, 900_000) ?? elevation?.lossM, 1),
   };
 }
 
@@ -338,6 +369,8 @@ export interface ActivityImport {
   format: ActivityFormat;
   sport: ActivitySport;
   title: string | null;
+  /** effort rating from the watch (1–10), null = not rated */
+  rpe: number | null;
   startedAt: string;
   localDate: string;
   totals: ActivityTotals;
@@ -358,6 +391,7 @@ export function prepareImport(parsed: ParsedActivity, stepS = STREAM_STEP_S): Ac
     format: parsed.format,
     sport: parsed.sport,
     title: parsed.title,
+    rpe: parsed.rpe ?? null,
     startedAt: parsed.startedAt,
     localDate: warsawLocalDate(parsed.startedAt),
     totals,
@@ -375,18 +409,7 @@ export function prepareImport(parsed: ParsedActivity, stepS = STREAM_STEP_S): Ac
 // Reguła UE: czas letni od ostatniej niedzieli marca 01:00 UTC do ostatniej niedzieli października 01:00 UTC.
 // Liczone ręcznie, żeby nie zależeć od danych stref w Intl (Hermes na starszych Androidach).
 
-function lastSundayUtc(year: number, monthIndex: number): number {
-  const lastDay = new Date(Date.UTC(year, monthIndex + 1, 0));
-  const back = lastDay.getUTCDay();
-  return Date.UTC(year, monthIndex, lastDay.getUTCDate() - back, 1, 0, 0);
-}
-
-/** Przesunięcie Europe/Warsaw względem UTC w minutach (60 zimą, 120 latem) dla chwili UTC. */
-export function warsawOffsetMinutes(utcMs: number): number {
-  const year = new Date(utcMs).getUTCFullYear();
-  const summer = utcMs >= lastSundayUtc(year, 2) && utcMs < lastSundayUtc(year, 9);
-  return summer ? 120 : 60;
-}
+export { warsawOffsetMinutes, warsawDateTimeToIso } from "./warsaw-time";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -406,6 +429,18 @@ export function warsawLocalTime(iso: string): string {
   return `${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())}`;
 }
 
+/**
+ * Has the typed wall-clock start (`YYYY-MM-DD`, `HH:MM`) not come yet, neither in Warsaw nor on the user's device? A runner
+ * abroad types the time of their own watch, so a start that has passed on either clock is not a future one.
+ */
+export function startIsLater(date: string, time: string, now: Date = new Date(), deviceOffsetMin: number = -now.getTimezoneOffset()): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return false;
+  const iso = now.toISOString();
+  const device = new Date(now.getTime() + deviceOffsetMin * 60_000).toISOString().slice(0, 16);
+  const warsaw = `${warsawLocalDate(iso)}T${warsawLocalTime(iso)}`;
+  return `${date}T${time}` > (device > warsaw ? device : warsaw);
+}
+
 /** Godzina (0–23) w Europe/Warsaw dla chwili; niepoprawna data → null. */
 export function warsawHour(at: Date): number | null {
   const ms = at.getTime();
@@ -413,22 +448,17 @@ export function warsawHour(at: Date): number | null {
   return new Date(ms + warsawOffsetMinutes(ms) * 60_000).getUTCHours();
 }
 
-const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const TIME_RE = /^(\d{1,2}):(\d{2})$/;
-
-/** Data i godzina wpisane w Polsce → ISO UTC; null dla niepoprawnych wartości. */
-export function warsawDateTimeToIso(date: string, time = "12:00"): string | null {
-  const d = DATE_RE.exec(date.trim());
-  const tm = TIME_RE.exec(time.trim());
-  if (!d || !tm) return null;
-  const [y, mo, da, h, mi] = [Number(d[1]), Number(d[2]), Number(d[3]), Number(tm[1]), Number(tm[2])];
-  if (mo < 1 || mo > 12 || da < 1 || da > 31 || h > 23 || mi > 59) return null;
-  const asUtc = Date.UTC(y, mo - 1, da, h, mi);
-  if (new Date(asUtc).getUTCDate() !== da) return null;
-  // Najpierw zgadujemy offset z czasu „jakby UTC”, potem poprawiamy (zmiana czasu w nocy).
-  let ms = asUtc - warsawOffsetMinutes(asUtc) * 60_000;
-  ms = asUtc - warsawOffsetMinutes(ms) * 60_000;
-  return new Date(ms).toISOString();
+/**
+ * Timestamp → ISO UTC instant. With a zone (`Z`, `+01:00`, `+0100`, `+01`) it is that instant; without one it is read
+ * as Warsaw local time (never as the device's zone, so every device gets the same answer). Null when unreadable.
+ */
+export function warsawInstantIso(raw: string): string | null {
+  const m = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(:\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}(?::?\d{2})?)?$/.exec(raw.trim());
+  if (!m) return null;
+  const sec = m[3] ?? ":00";
+  const zone = m[4];
+  const ms = zone ? Date.parse(`${m[1]}T${m[2]}${sec}${/^.\d{2}$/.test(zone) ? `${zone}:00` : zone}`) : Date.parse(warsawDateTimeToIso(m[1] as string, m[2]) ?? "") + Number(sec.slice(1)) * 1000;
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
 }
 
 /** Poniedziałek tygodnia i dodawanie dni — z ./calendar (jedno źródło dat dnia). */
@@ -500,4 +530,16 @@ export function sanitizeSampleValues(sample: Omit<ActivitySample, "t">): void {
   if (sample.cad !== undefined && sample.cad > 300) delete sample.cad;
   if (sample.pow !== undefined && sample.pow > 3000) delete sample.pow;
   if (sample.spd !== undefined && sample.spd > 50) delete sample.spd;
+}
+
+/** Clock time stored for a manual entry saved without a time (the default of `warsawDateTimeToIso`). */
+const NO_TIME_PLACEHOLDER = "12:00";
+
+/**
+ * Whether the start time of an activity is real. The manual form stores 12:00 when no time was typed, so a manual entry
+ * at exactly 12:00 counts as unknown: "you ate 40 minutes before the start" must never rest on a placeholder.
+ */
+export function hasKnownStartTime(activity: { source: string; started_at: string }): boolean {
+  const time = warsawLocalTime(activity.started_at);
+  return time !== "--:--" && !(activity.source === "manual" && time === NO_TIME_PLACEHOLDER);
 }

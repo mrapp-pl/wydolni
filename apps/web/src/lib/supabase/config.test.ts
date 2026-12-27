@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { accountsEnabled, oauthProviders, panelRequiresLogin, registrationEnabled, supabaseConfig } from "./config";
+import { accountsEnabled, coachInvitesEnabled, oauthProviders, panelRequiresLogin, registrationEnabled, supabaseConfig } from "./config";
 
 const CONFIGURED = { NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co", NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon" };
 
@@ -11,6 +11,7 @@ function env(values: Record<string, string>) {
     "NEXT_PUBLIC_AUTH_GOOGLE_ENABLED",
     "NEXT_PUBLIC_LOCAL_MODE",
     "REGISTRATION_ENABLED",
+    "NEXT_PUBLIC_COACH_INVITES_ENABLED",
   ]) {
     vi.stubEnv(key, undefined);
   }
@@ -83,5 +84,26 @@ describe("registrationEnabled", () => {
     expect(registrationEnabled()).toBe(false);
     env({ ...CONFIGURED, REGISTRATION_ENABLED: "yes" });
     expect(registrationEnabled()).toBe(false);
+  });
+});
+
+describe("coachInvitesEnabled", () => {
+  it("domyślnie wyłączone, także z kontami (fail-closed)", () => {
+    env({});
+    expect(coachInvitesEnabled()).toBe(false);
+    env(CONFIGURED);
+    expect(coachInvitesEnabled()).toBe(false);
+    env({ ...CONFIGURED, NEXT_PUBLIC_COACH_INVITES_ENABLED: "1" });
+    expect(coachInvitesEnabled()).toBe(false);
+  });
+
+  it("bez kont nie włącza się nawet z flagą", () => {
+    env({ NEXT_PUBLIC_COACH_INVITES_ENABLED: "true" });
+    expect(coachInvitesEnabled()).toBe(false);
+  });
+
+  it("włącza tylko dokładne „true” przy działających kontach", () => {
+    env({ ...CONFIGURED, NEXT_PUBLIC_COACH_INVITES_ENABLED: " true " });
+    expect(coachInvitesEnabled()).toBe(true);
   });
 });

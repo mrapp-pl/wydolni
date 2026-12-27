@@ -6,6 +6,7 @@ import { ActivityParseError } from "@wydolni/core/activity-model";
 import { courseProfile, parseCourseGpx, type CourseProfile } from "@wydolni/core/course";
 import type { FuelIntake } from "@wydolni/core/fueling";
 import { formatKm } from "@wydolni/core/plan-week";
+import { COURSE_VS_TRAINING, type CourseVsTraining } from "@wydolni/core/course-vs-training";
 import { createRacesRepo, type RaceCourseData } from "@wydolni/data/races";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
@@ -16,6 +17,7 @@ import { getStore } from "@/lib/data";
 import { SectionTitle, Stat } from "@/components/plan/ui";
 import { ElevationChart } from "./ElevationChart";
 import { Notice } from "@/components/ui/Notice";
+import { attemptSave } from "@/components/ui/useSave";
 
 const MAX_COURSE_MB = 10;
 
@@ -25,23 +27,23 @@ export function CourseCard({
   distanceKm,
   course,
   profile,
-  courseS,
   intakes,
   aidStationsKm,
   intakeLabel,
   onChanged,
+  vsTraining = null,
 }: {
   raceId: string;
   distanceKm: number;
   course: RaceCourseData | undefined;
   /** profil przeskalowany do dystansu oficjalnego */
   profile: CourseProfile | null;
-  /** korekta czasu za teren (s) */
-  courseS: number | null;
   intakes: readonly FuelIntake[];
   aidStationsKm: readonly number[];
   intakeLabel: (intake: FuelIntake) => string;
   onChanged: () => void;
+  /** course climb vs the user's recent runs (#2222); null = not enough data */
+  vsTraining?: CourseVsTraining | null;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -92,8 +94,10 @@ export function CourseCard({
 
   async function remove() {
     setConfirmingRemove(false);
-    await createRacesRepo(getStore()).setDetails(raceId, { course: undefined, elevationGainM: undefined, elevationLossM: undefined });
-    onChanged();
+    setError(null);
+    const removed = await attemptSave(() => createRacesRepo(getStore()).setDetails(raceId, { course: undefined, elevationGainM: undefined, elevationLossM: undefined }));
+    if (removed) onChanged();
+    else setError(t("common.saveError"));
   }
 
   return (
@@ -111,14 +115,22 @@ export function CourseCard({
           <p className="text-sm text-muted">
             {course.name ? `${course.name} · ` : ""}
             {t("races.course.scaled", { km: formatKm(distanceKm, 2) })}
-            {courseS !== null && Math.round(courseS) !== 0
-              ? ` ${t("races.course.correction", { sign: courseS > 0 ? "+" : "−", s: Math.abs(Math.round(courseS)) })}`
-              : ""}
           </p>
         </>
       ) : (
         <p className="max-w-prose text-md text-muted">{t("races.course.lead")}</p>
       )}
+      {vsTraining ? (
+        <p className="max-w-prose text-md text-ink">
+          {t("races.course.vsTraining", {
+            course: vsTraining.coursePerKm,
+            weeks: COURSE_VS_TRAINING.weeks,
+            avg: vsTraining.avgPerKm,
+            max: vsTraining.maxPerKm,
+            runs: vsTraining.runs,
+          })}
+        </p>
+      ) : null}
       <DropZone
         dragging={dragging}
         onDragActive={setDragging}

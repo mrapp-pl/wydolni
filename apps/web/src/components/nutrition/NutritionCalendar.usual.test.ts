@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NutritionCalendarCell } from "@wydolni/core/nutrition-calendar";
-import { usualLines } from "./NutritionCalendar";
+import { usualLines } from "./CalendarDay";
 
 const base: NutritionCalendarCell = {
   date: "2026-12-07",

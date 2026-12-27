@@ -20,12 +20,26 @@ describe("phone meals section: By meal / By time toggle (#1936)", () => {
   });
 
   it("both views render a meal through one function, so edit and delete-with-undo work in each", () => {
-    expect(text).toContain("function renderMeal(m: Meal)");
+    expect(text).toContain("function renderMeal(m: Meal, where");
     expect(text).toContain("onRemove={() => onRemove(m)}");
-    expect(text.match(/renderMeal\(m\)/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(text.match(/renderMeal\(m, "(list|timeline)"\)/g)).toHaveLength(3);
   });
 
   it("untimed meals are listed in a separate block in meal-type order", () => {
-    expect(text).toContain("timeline.untimed.map((m) => renderMeal(m))");
+    expect(text).toContain("timeline.untimed.map((m) => (");
+  });
+
+  it("the list leads with the eating time and untimed meals offer 'Dodaj godzinę' (#2203, #2216)", () => {
+    expect(text).toContain('title={where === "list" ? mealRowTitle(m) : m.name}');
+    expect(text.match(/renderAddTime\(m\)\}/g)).toHaveLength(1);
+    const quick = readFileSync(join(__dirname, "../../../../mobile/src/components/nutrition/MealTimeQuick.tsx"), "utf8");
+    expect(quick).toContain("{ ...mealToItem(meal), day: meal.day, meal_type: meal.meal_type, eaten_at: eatenAt }");
+  });
+
+  it("every way to add a meal reads the time at the moment of saving (#2217, #2239)", () => {
+    const add = readFileSync(join(__dirname, "../../../../mobile/src/components/nutrition/AddMeal.tsx"), "utf8");
+    expect(add.match(/= readEatenAt\(\);/g)).toHaveLength(4); // form, line, plate, template
+    expect(add).toContain("usual: usualMealTime(samples, mealType)");
+    expect(add.match(/repo\.addMeal\(\{[^}]*eaten_at/g)).toHaveLength(add.match(/repo\.addMeal\(/g)!.length);
   });
 });

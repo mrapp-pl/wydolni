@@ -44,9 +44,16 @@ describe("zapotrzebowanie", () => {
   it("TDEE = baza + NEAT + trening", () => {
     const e = dailyEnergy(runner, { steps: 12000, runSteps: 4000, runs: [{ distanceKm: 10 }], strengthMin: 30, otherMin: 10 });
     expect(e.base).toBeCloseTo(1738.75 * 1.2, 6);
-    expect(e.strength).toBe(150);
+    expect(e.strength).toBeCloseTo(111, 6); // 74 kg × 30 min × 0.05
     expect(e.other).toBe(60);
-    expect(e.tdee).toBeCloseTo(2086.5 + 296 + 666 + 150 + 60, 6);
+    expect(e.tdee).toBeCloseTo(2086.5 + 296 + 666 + 111 + 60, 6);
+  });
+
+  it("strength cost grows with body weight (60 min: 60 kg → 180 kcal, 66 kg → 198, 90 kg → 270)", () => {
+    const kcal = (weightKg: number) => dailyEnergy({ ...runner, weightKg }, { strengthMin: 60 }).strength;
+    expect(kcal(60)).toBeCloseTo(180, 6);
+    expect(kcal(66)).toBeCloseTo(198, 6);
+    expect(kcal(90)).toBeCloseTo(270, 6);
   });
 });
 

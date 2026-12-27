@@ -16,7 +16,7 @@ export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line">
       <div className="mx-auto flex max-w-content flex-col gap-2 px-4 pb-4 pt-2 sm:px-6 wide:gap-6 wide:py-8">
-        <div className="grid gap-0 wide:grid-cols-[2fr_1fr_1fr] wide:gap-8">
+        <div className="grid gap-0 *:first:border-t-0 wide:grid-cols-[2fr_1fr_1fr] wide:gap-8">
           <FooterGroup title={t("nav.footerDiscover")}>
             <nav aria-label={t("nav.footerMenu")}>
               <ul className="grid grid-cols-2 gap-x-4">

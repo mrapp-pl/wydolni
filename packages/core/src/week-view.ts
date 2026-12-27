@@ -13,6 +13,8 @@ export interface WeekViewDay {
   missed: boolean;
   /** the day has at least one logged meal (false when `loggedDates` was not given) */
   mealsLogged: boolean;
+  /** a finished training of any kind, also without running (false when `trainedDates` was not given) */
+  trained: boolean;
 }
 
 export interface WeekView {
@@ -31,6 +33,8 @@ export interface WeekViewInput {
   done: { date: string; km: number }[];
   /** dates (YYYY-MM-DD) that have at least one logged meal; leave out when nutrition is not in use */
   loggedDates?: readonly string[];
+  /** dates with any finished training, e.g. a strength session: such a day is not a free day even without kilometres */
+  trainedDates?: readonly string[];
 }
 
 function sumByDate(items: { date: string; km: number }[]): Map<string, number> {
@@ -42,14 +46,15 @@ function sumByDate(items: { date: string; km: number }[]): Map<string, number> {
   return map;
 }
 
-export function weekView({ date, today, planned, done, loggedDates = [] }: WeekViewInput): WeekView {
+export function weekView({ date, today, planned, done, loggedDates = [], trainedDates = [] }: WeekViewInput): WeekView {
   const plannedBy = sumByDate(planned);
   const doneBy = sumByDate(done);
   const logged = new Set(loggedDates);
+  const trained = new Set(trainedDates);
   const days = weekDates(date).map((d) => {
     const plannedKm = round1(plannedBy.get(d) ?? 0);
     const doneKm = round1(doneBy.get(d) ?? 0);
-    return { date: d, plannedKm, doneKm, isToday: d === today, missed: plannedKm > 0 && doneKm === 0 && d < today, mealsLogged: logged.has(d) };
+    return { date: d, plannedKm, doneKm, isToday: d === today, missed: plannedKm > 0 && doneKm === 0 && d < today, mealsLogged: logged.has(d), trained: trained.has(d) };
   });
   return {
     days,

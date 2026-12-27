@@ -37,6 +37,7 @@ export function AdaptPlanCard({ today, onApplied }: { today: string; onApplied: 
   const [data, setData] = useState<{ rows: PlanDayRow[]; doneDates: string[] } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [version, setVersion] = useState(0);
 
   useEffect(() => {
     if (!open) return;
@@ -53,7 +54,7 @@ export function AdaptPlanCard({ today, onApplied }: { today: string; onApplied: 
     return () => {
       alive = false;
     };
-  }, [open, today]);
+  }, [open, today, version]);
 
   const adaptDays = data?.rows.map(toAdaptDay) ?? [];
   const changes: AdaptChange[] = !data
@@ -84,6 +85,7 @@ export function AdaptPlanCard({ today, onApplied }: { today: string; onApplied: 
       onApplied();
     } catch {
       setError(true);
+      setVersion((v) => v + 1); // the plan may have changed (e.g. a coach): propose again from the current one
     }
   }
 
@@ -97,6 +99,7 @@ export function AdaptPlanCard({ today, onApplied }: { today: string; onApplied: 
       onApplied();
     } catch {
       setError(true);
+      setVersion((v) => v + 1); // the plan may have changed (e.g. a coach): propose again from the current one
     }
   }
 

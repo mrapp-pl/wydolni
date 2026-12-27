@@ -46,6 +46,7 @@ describe("przebieg", () => {
       remainingM: 30_000,
       progress: 620 / 650,
       wear: "soon",
+      climbPerKm: null,
     });
     expect(shoeSummary({ ...shoe, limit_distance_m: 0 }).remainingM).toBe(550_000);
   });
@@ -54,6 +55,19 @@ describe("przebieg", () => {
     const [s] = summarizeShoes([shoe], [{ shoe_id: "s1", distance_m: 10_000 }]);
     expect(s?.summary.distanceM).toBe(110_000);
     expect(s?.summary.wear).toBe("ok");
+  });
+});
+
+describe("climb per km of a pair (#2220)", () => {
+  const run = (km: number, gain: number | null, extra: object = {}) => ({ shoe_id: "s1", sport: "run", source: "fit", distance_m: km * 1000, elevation_gain_m: gain, ...extra });
+  const climb = (activities: ReturnType<typeof run>[]) => summarizeShoes([shoe], activities)[0]!.summary.climbPerKm;
+
+  it("is total climb ÷ total km of the pair's own runs with height data", () => {
+    expect(climb([run(10, 300), run(8, 200), run(12, 400), run(5, null), run(9, 900, { shoe_id: "s2" })])).toBe(30);
+  });
+  it("stays empty under three such runs and ignores treadmill and Strava rows", () => {
+    expect(climb([run(10, 300), run(8, 200)])).toBeNull();
+    expect(climb([run(10, 300), run(8, 200), run(8, 200, { sport: "treadmill" }), run(8, 200, { source: "strava" })])).toBeNull();
   });
 });
 

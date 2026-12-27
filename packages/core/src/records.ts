@@ -11,6 +11,8 @@ export interface RecordActivity {
   duration_s: number | null;
   /** `strava` = pomijane */
   source?: string | null;
+  /** przewyższenie (m), gdy znane — dla małej wygranej „najwięcej w górę” (#2231) */
+  elevation_gain_m?: number | null;
 }
 
 /** Dystanse rekordów w km: 1, 5, 10, półmaraton, maraton. */

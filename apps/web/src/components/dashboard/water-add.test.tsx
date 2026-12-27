@@ -43,7 +43,7 @@ const food: FoodTodayData = {
 describe("Today food card: water quick-add (#1804)", () => {
   it("shows an error and keeps the total when saving fails", async () => {
     const onAddWater = vi.fn().mockRejectedValue(new Error("offline"));
-    const el = mount(<FoodToday food={food} primary onAddWater={onAddWater} />);
+    const el = mount(<FoodToday food={food} onAddWater={onAddWater} />);
     const button = el.querySelector(`button[aria-label="${t("nutrition.water.addLabel", { ml: 250 })}"]`);
     expect(button).not.toBeNull();
     await click(button as Element);
@@ -54,7 +54,7 @@ describe("Today food card: water quick-add (#1804)", () => {
 
   it("shows no error after a successful save", async () => {
     const onAddWater = vi.fn().mockResolvedValue(undefined);
-    const el = mount(<FoodToday food={food} primary onAddWater={onAddWater} />);
+    const el = mount(<FoodToday food={food} onAddWater={onAddWater} />);
     await click(el.querySelector(`button[aria-label="${t("nutrition.water.addLabel", { ml: 250 })}"]`) as Element);
     expect(el.textContent).not.toContain(t("common.saveError"));
   });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { isOpenDay } from "./local-day";
-import { PARTIAL_DAY_MAX_MEALS, PARTIAL_DAY_MAX_RATIO, calendarGridMove, dayCompleteness, keyDayCarbsStatus, dayRaces, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, raceWeekCarbs, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
+import { PARTIAL_DAY_MAX_MEALS, PARTIAL_DAY_MAX_RATIO, calendarGridMove, dayCompleteness, keyDayCarbsStatus, dayRaces, daySessionMarks, calendarWeekOf, calendarWeekSummary, kcalBarFraction, nutritionCalendarMonth, raceWeekCarbs, trainingMarker, type NutritionDayFacts } from "./nutrition-calendar";
 
 const f = (eatenKcal: number, targetKcal: number | null, extra: Partial<NutritionDayFacts> = {}): NutritionDayFacts => ({ eatenKcal, mealCount: 3, targetKcal, ...extra });
 
@@ -353,5 +353,36 @@ describe("nutritionCalendarMonth race-week marker", () => {
     const cell = m.weeks.flat().find((c) => c.date === "2026-12-11")!;
     expect(cell.keyDayCarbs).toBe("low");
     expect(cell.raceWeekCarbs).toBeNull();
+  });
+});
+
+describe("daySessionMarks", () => {
+  const today = "2026-12-10";
+  it("gives one mark per kind, run first, and done wins over planned", () => {
+    expect(
+      daySessionMarks(
+        "2026-12-09",
+        [
+          { kind: "strength", planned: true, done: false },
+          { kind: "run", planned: true, done: false },
+          { kind: "run", planned: false, done: true },
+        ],
+        today,
+      ),
+    ).toEqual([
+      { kind: "run", state: "done" },
+      { kind: "strength", state: "missed" },
+    ]);
+  });
+  it("is planned today and later, and nothing without a session", () => {
+    expect(daySessionMarks(today, [{ kind: "run", planned: true, done: false }], today)).toEqual([{ kind: "run", state: "planned" }]);
+    expect(daySessionMarks(today, [], today)).toEqual([]);
+    expect(daySessionMarks(today, undefined, today)).toEqual([]);
+  });
+  it("lands on the cell only when the day has training", () => {
+    const month = nutritionCalendarMonth("2026-12-01", new Map([["2026-12-09", { eatenKcal: 0, mealCount: 0, targetKcal: null, trained: true, sessions: [{ kind: "strength" as const, planned: false, done: true }] }]]), today);
+    const cell = (d: string) => month.weeks.flat().find((c) => c.date === d)!;
+    expect(cell("2026-12-09").sessions).toEqual([{ kind: "strength", state: "done" }]);
+    expect(cell("2026-12-08")).not.toHaveProperty("sessions");
   });
 });

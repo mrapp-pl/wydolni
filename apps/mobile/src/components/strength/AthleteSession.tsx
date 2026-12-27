@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { router } from "expo-router";
-import { useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useWindowDimensions, Vibration, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDuration, formatKg, formatLoad, countUnseenReplies, formatPrescription, isReplyUnseen, lastTime, markRepliesSeen, type ExerciseHistoryEntry, type PlannedSet, type SeenReplies, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import { parseDecimalInRange } from "@wydolni/core/calculators";
@@ -9,7 +9,7 @@ import { parsePastedRows, setsToNumber } from "@wydolni/core/strength-paste";
 import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, setSlots, slotLog, statusFromSets, type SetSlot } from "@wydolni/core/strength-session";
 import type { LibraryEntry } from "@wydolni/core/strength-library";
 import { sessionAsText } from "@wydolni/core/strength-session-text";
-import type { LoadedProgram } from "@wydolni/data/strength";
+import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Chips } from "@/components/nutrition/parts";
@@ -35,10 +35,14 @@ import { readSeenReplies, writeSeenReplies } from "@/lib/strengthReplySeen";
 import { useAppTheme } from "@/theme";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { strengthRepo } from "./data";
+import { StrengthTonnageStrip } from "./StrengthTonnageStrip";
 import { LibraryPickerSheet, type PickedPlan } from "./LibraryPicker";
 
 const MAX = { reps: 999, distance: 10000, load: 1000, rir: 10 } as const;
 const REST_STEP_S = 30;
+
+/** Pause, buzz, pause, buzz (ms) — the end of the rest without looking at the screen. */
+const REST_DONE_VIBRATION = [0, 250, 150, 250];
 type ViewNode = ComponentRef<typeof View>;
 /** Space the rest sheet and the tab bar take at the bottom of the window; the next set must end above it. */
 const REST_SHEET_RESERVE = 300;
@@ -60,7 +64,7 @@ async function loadAll(programId: string | null): Promise<Loaded> {
   const programs = await strengthRepo.listPrograms();
   const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
   const program = id ? await strengthRepo.load(id) : null;
-  return { programs, program, history: await strengthRepo.history(), library: await strengthRepo.library() };
+  return { programs, program: program && programForAthlete(program), history: await strengthRepo.history(), library: await strengthRepo.library() };
 }
 
 async function currentLog(prescriptionId: string): Promise<StrengthExerciseLog | null> {
@@ -87,7 +91,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
   const [seenAtOpen, setSeenAtOpen] = useState<SeenReplies | null>(null);
   useEffect(() => { void readSeenReplies().then((s) => { setSeenAtOpen(s); setSeen(s); }); }, []);
   const toast = useToast();
-  const { data, today, failed, reload } = useLocalData(() => loadAll(programId), programId ?? "");
+  const { data, today, failed, reload, updatedAt } = useLocalData(() => loadAll(programId), programId ?? "");
   const signedIn = useAccount().status === "signedIn";
   const { height: windowHeight } = useWindowDimensions();
   const scrollRef = useRef<ScreenHandle>(null);
@@ -171,6 +175,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         ) : null}
         {chosen ? <Button variant="secondary" label={t("strength.picker.open")} onPress={() => setPicking(true)} /> : null}
         {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
+        <StrengthTonnageStrip version={updatedAt} />
         {signedIn ? null : <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>}
         <TextLink label={t("strength.mobile.weekEntry")} onPress={() => router.push("/silownia-tydzien")} underline />
         <AppText variant="caption" tone="muted">{t("strength.mobile.webEditor")}</AppText>
@@ -598,6 +603,12 @@ function RestBar({ rest, onAdd, onSkip }: { rest: Rest; onAdd: () => void; onSki
   }, []);
   const left = Math.max(0, Math.ceil((rest.endsAt - now) / 1000));
   const finished = left === 0;
+  // One buzz when the countdown reaches zero while the screen is on (phone in a hand or on a bench); not when the bar opens already finished.
+  const wasRunning = useRef(!finished);
+  useEffect(() => {
+    if (finished && wasRunning.current) Vibration.vibrate(REST_DONE_VIBRATION);
+    wasRunning.current = !finished;
+  }, [finished]);
   return (
     <View
       accessibilityLiveRegion={finished ? "polite" : "none"}

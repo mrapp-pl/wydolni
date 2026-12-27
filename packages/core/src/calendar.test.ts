@@ -10,6 +10,7 @@ import {
   formatMonthLabel,
   weekdayShort,
   isIsoDate,
+  linkedDay,
   isoWeekday,
   monthGrid,
   nextMonday,
@@ -134,5 +135,12 @@ describe("weekRangeLabels", () => {
   it("is null for no week or an empty row", () => {
     expect(weekRangeLabels(null)).toBeNull();
     expect(weekRangeLabels([])).toBeNull();
+  });
+});
+
+describe("linkedDay", () => {
+  it("takes a real day of a sensible year from an address, otherwise nothing", () => {
+    expect(linkedDay("2026-12-01")).toBe("2026-12-01");
+    for (const wrong of [null, undefined, "", "jutro", "2026-02-30", "0000-01-01", "0000-03-15", "1999-12-31", "2101-01-01", "9999-12-31"]) expect(linkedDay(wrong)).toBeNull();
   });
 });

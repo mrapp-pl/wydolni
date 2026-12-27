@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { safeVideoUrl } from "@wydolni/core";
+import { safeVideoUrl } from "@wydolni/core/strength-paste";
 import { STRENGTH_EXERCISES } from "@wydolni/core/strength-catalog";
 import { parseExerciseList, type LibraryEntry } from "@wydolni/core/strength-library";
 import { t } from "@wydolni/ui-tokens/i18n";

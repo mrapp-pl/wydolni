@@ -3,15 +3,13 @@
 import Link from "next/link";
 import type { ActivitySample } from "@wydolni/core/activity-model";
 import { splits } from "@wydolni/core/activity-analysis";
-import { GOAL_CHECK_MIN_RUNS, type GoalCheck } from "@wydolni/core/goal-check";
-import type { LongRunReadiness } from "@wydolni/core/long-run-readiness";
-import { serializeStartCardState } from "@wydolni/core/start-card-url";
 import type { RaceBlockSummary } from "@wydolni/core/race-hub";
 import { biggestLosses, splitsVsPlan } from "@wydolni/core/race-hub";
 import type { RaceDayItem } from "@wydolni/core/race-day";
 import type { PacingPlan } from "@wydolni/core/race-plan";
 import type { ShoeSummary } from "@wydolni/core/shoes";
 import type { TaperPreview } from "@wydolni/core/taper";
+import type { SleepShort } from "@wydolni/core/sleep-balance";
 import { formatKm } from "@wydolni/core/plan-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import type { ActivityRow } from "@wydolni/data/activities";
@@ -28,6 +26,8 @@ import { dayLabel } from "@/components/plan/format";
 import { blockLink } from "@/components/plan/GeneratorPanel";
 import { SectionTitle, Select } from "@/components/plan/ui";
 import { Notice } from "@/components/ui/Notice";
+import { SaveError } from "@/components/ui/SaveError";
+import { useSave } from "@/components/ui/useSave";
 
 // --- plan tempa ---------------------------------------------------------------------------------
 
@@ -167,6 +167,7 @@ export function ShoesCard({
 }) {
   const active = shoes.filter((s) => s.status === "active" || s.id === shoeId).sort((a, b) => Number(b.role === "race") - Number(a.role === "race"));
   const chosen = shoes.find((s) => s.id === shoeId);
+  const saving = useSave();
   return (
     <Card className="flex flex-col gap-3">
       <SectionTitle>{t("races.hub.shoes.title")}</SectionTitle>
@@ -186,8 +187,8 @@ export function ShoesCard({
             label={t("races.hub.shoes.choose")}
             value={shoeId ?? ""}
             onChange={async (e) => {
-              await createRacesRepo(getStore()).setDetails(raceId, { shoeId: e.target.value || undefined });
-              onChanged();
+              const next = e.target.value || undefined;
+              if (await saving.run(() => createRacesRepo(getStore()).setDetails(raceId, { shoeId: next }))) onChanged();
             }}
             className="max-w-md"
           >
@@ -198,6 +199,7 @@ export function ShoesCard({
               </option>
             ))}
           </Select>
+          <SaveError show={saving.error} />
           {chosen ? (
             <p className="font-numeric text-md text-muted">{t("races.hub.shoes.km", { km: formatKm(chosen.summary.distanceM / 1000, 0) })}</p>
           ) : null}
@@ -222,7 +224,7 @@ export function LessonsCard({ lessons }: { lessons: { raceId: string; name: stri
         <ul className="flex flex-col gap-2">
           {lessons.slice(0, 5).map((l) => (
             <li key={l.raceId} className="text-md text-ink">
-              <span className="font-semibold">{l.name}</span> <span className="text-sm text-muted">{l.date}</span>
+              <span className="font-semibold">{l.name}</span> <span className="text-sm text-muted">{dayLabel(l.date)} {l.date.slice(0, 4)}</span>
               <span className="block text-muted">{l.text}</span>
             </li>
           ))}
@@ -307,6 +309,16 @@ function signed(seconds: number): string {
 }
 
 
+/** Race week only, when the last nights were clearly shorter than the user's usual (#2165). */
+export function RaceSleepCard({ sleep }: { sleep: SleepShort }) {
+  return (
+    <Card className="flex flex-col gap-2" data-testid="race-sleep">
+      <SectionTitle>{t("races.hub.sleep.title")}</SectionTitle>
+      <p className="text-md text-ink">{t("races.hub.sleep.line", { avg: formatKm(sleep.avgHours), usual: formatKm(sleep.usualHours), diff: sleep.diffMin })}</p>
+    </Card>
+  );
+}
+
 /** Podgląd taperu: bieżące km planu obok proponowanych (tylko podgląd, bez zapisu). */
 export function TaperCard({ preview }: { preview: TaperPreview }) {
   return (
@@ -327,70 +339,6 @@ export function TaperCard({ preview }: { preview: TaperPreview }) {
         ))}
       </ul>
       <p className="text-sm text-muted">{t("races.hub.taper.disclaimer")}</p>
-    </Card>
-  );
-}
-
-const READINESS_KEY = { fits: "fits", ambitious: "ambitious", out_of_reach: "outOfReach" } as const;
-
-/** „Próba generalna”: cel A na tle widełek z długich biegów (#1266). Przedział, nie jedna liczba; bez ocen zdrowotnych. */
-export function ReadinessCard({ readiness, goalS }: { readiness: LongRunReadiness; goalS: number }) {
-  const { status, range, basis } = readiness;
-  return (
-    <Card className="flex flex-col gap-3">
-      <SectionTitle>{t("races.hub.readiness.title")}</SectionTitle>
-      {status === "no_data" || !range || !basis ? (
-        <p className="text-md text-ink">{t("races.hub.readiness.empty")}</p>
-      ) : (
-        <>
-          <p className="text-md text-ink">
-            {t("races.hub.readiness.basis", { km: formatKm(basis.distanceKm), time: formatDuration(basis.durationS), date: dayLabel(basis.date) })}
-          </p>
-          <p className="text-md font-semibold text-ink">
-            {t("races.hub.readiness.range", { fast: formatDuration(range.fast), slow: formatDuration(range.slow) })}
-          </p>
-          <p className="text-md text-ink">{t(`races.hub.readiness.${READINESS_KEY[status]}`, { goal: formatDuration(goalS) })}</p>
-          {readiness.suggestedGoalB !== null ? (
-            <>
-              <p className="text-md text-ink">{t("races.hub.readiness.goalB", { time: formatDuration(readiness.suggestedGoalB) })}</p>
-              <ButtonLink
-                href={`/narzedzia/karta-startu${serializeStartCardState({ distance: "marathon", targetS: readiness.suggestedGoalB, startTime: null, fuel: false })}`}
-                variant="secondary"
-                className="self-start"
-              >
-                {t("races.hub.readiness.goalBLink", { time: formatDuration(readiness.suggestedGoalB) })}
-              </ButtonLink>
-            </>
-          ) : null}
-        </>
-      )}
-      {readiness.skippedPaused > 0 ? <p className="text-sm text-muted">{t("races.hub.readiness.skipped", { count: readiness.skippedPaused })}</p> : null}
-      <p className="text-sm text-muted">{t("races.hub.readiness.disclaimer")}</p>
-    </Card>
-  );
-}
-
-/** „Czy cel jest realny?”: cel na tle widełek z ostatnich biegów (#1285). Widełki, nie jedna liczba; bez ocen zdrowotnych. */
-export function GoalCheckCard({ check, goalS }: { check: GoalCheck; goalS: number }) {
-  const { verdict, range, basis } = check;
-  return (
-    <Card className="flex flex-col gap-3">
-      <SectionTitle>{t("races.hub.goalCheck.title")}</SectionTitle>
-      {verdict === "not_enough_data" || !range || !basis ? (
-        <p className="text-md text-ink">{t("races.hub.goalCheck.not_enough_data", { min: GOAL_CHECK_MIN_RUNS, count: check.usedCount })}</p>
-      ) : (
-        <>
-          <p className="text-md text-ink">
-            {t("races.hub.goalCheck.basis", { km: formatKm(basis.distanceKm), time: formatDuration(basis.durationS), date: dayLabel(basis.date) })}
-          </p>
-          <p className="text-md font-semibold text-ink">
-            {t("races.hub.goalCheck.range", { fast: formatDuration(range.fast), slow: formatDuration(range.slow) })}
-          </p>
-          <p className="text-md text-ink">{t(`races.hub.goalCheck.${verdict}`, { goal: formatDuration(goalS) })}</p>
-        </>
-      )}
-      {check.skippedPaused > 0 ? <p className="text-sm text-muted">{t("races.hub.goalCheck.skipped", { count: check.skippedPaused })}</p> : null}
-      <p className="text-sm text-muted">{t("races.hub.goalCheck.disclaimer")}</p>
     </Card>
   );
 }

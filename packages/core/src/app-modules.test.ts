@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultModules, effectiveModules, isModuleVisible, normalizeModules, toggleModule } from "./app-modules";
+import { defaultModules, effectiveModules, isModuleVisible, isStrengthOn, normalizeModules, toggleModule } from "./app-modules";
 
 describe("app modules", () => {
   it("derives defaults from the account type", () => {
@@ -36,6 +36,16 @@ describe("app modules", () => {
     }
     // switching off only hides: the same list without the module hides it again
     expect(isModuleVisible(toggleModule(["strength"], "strength", false), "strength")).toBe(false);
+  });
+});
+
+describe("isStrengthOn", () => {
+  it("the person's own choice or a plan from a coach", () => {
+    expect(isStrengthOn(["running", "strength"], false)).toBe(true);
+    expect(isStrengthOn(["running"], true)).toBe(true);
+    expect(isStrengthOn(null, true)).toBe(true);
+    expect(isStrengthOn(["running"], false)).toBe(false);
+    expect(isStrengthOn(null, false)).toBe(false);
   });
 });
 

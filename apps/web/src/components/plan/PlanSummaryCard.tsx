@@ -44,15 +44,19 @@ export function PlanSummaryView({ summary }: { summary: PlanSummary }) {
   );
 }
 
+const LAST_DAY = "9999-12-31";
+
 /** Karta po zakończeniu planu (ostatni dzień planu już minął) i tylko gdy był choć jeden bieg. */
 export function PlanSummaryCard({ today }: { today: string }) {
   const [summary, setSummary] = useState<PlanSummary | null>(null);
   useEffect(() => {
     let alive = true;
     void (async () => {
+      // A plan that still runs has no summary yet: that is known from the days ahead, without reading its whole history.
+      if ((await repos().plan.listRange(today, LAST_DAY)).some((d) => d.status !== "skipped")) return;
       const days = await repos().plan.all();
       const dates = days.filter((d) => d.status !== "skipped").map((d) => d.day).sort();
-      if (dates.length === 0 || today <= dates.at(-1)!) return;
+      if (dates.length === 0) return;
       const executed = await repos().plan.executed(dates[0]!, dates.at(-1)!);
       const s = planSummary(days.map((d) => ({ date: d.day, status: d.status })), executed.map((e) => ({ date: e.date, distanceKm: e.distanceKm })), today);
       if (alive && s && s.runs > 0) setSummary(s);

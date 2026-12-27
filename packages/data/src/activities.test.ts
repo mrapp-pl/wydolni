@@ -3,7 +3,12 @@ import { syntheticSamples } from "@wydolni/core/activity-fixtures";
 import { prepareImport, type ParsedActivity } from "@wydolni/core/activity-model";
 import { createActivitiesRepo, loadActivityDetail, loadActivityList, toLoadActivity } from "./activities";
 import { LOCAL_USER_ID } from "./index";
+import { withRemote } from "./remote";
 import { memoryStore } from "./store";
+import { supabaseRemote } from "./supabase";
+import { fakeSupabase } from "./testing/fake-supabase";
+
+const ME = "11111111-1111-4111-8111-111111111111";
 
 function setup() {
   let seq = 0;
@@ -29,6 +34,55 @@ function parsed(startedAt: string): ParsedActivity {
 }
 
 describe("createActivitiesRepo", () => {
+  it("finds the workouts a lost connection left without their samples", async () => {
+    const { repo } = setup();
+    await repo.addManual({ started_at: "2026-11-03T06:00:00Z", local_date: "2026-11-03" });
+    await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const { activity, stream } = await repo.addImported(prepareImport(parsed("2026-11-02T06:00:00.000Z")));
+    expect(await repo.unfinishedImports()).toEqual([]);
+    await repo.streams.remove(stream.id);
+    expect((await repo.unfinishedImports()).map((a) => a.id)).toEqual([activity.id]);
+  });
+
+  it("completes an unfinished import in place, also when repeated, and keeps what the user has added", async () => {
+    const { repo } = setup();
+    const { activity, stream } = await repo.addImported(prepareImport(parsed("2026-11-02T06:00:00.000Z")));
+    await repo.streams.remove(stream.id);
+    await repo.update(activity.id, { title: "Moja nazwa", notes: "wiatr" });
+    const data = { ...prepareImport(parsed("2026-11-02T06:00:02.000Z")), title: "Z pliku", rpe: 6 };
+    await repo.completeImport(activity.id, data);
+    await repo.completeImport(activity.id, data);
+    expect(await repo.list()).toMatchObject([{ id: activity.id, source: activity.source, started_at: data.startedAt, title: "Moja nazwa", notes: "wiatr", rpe: 6 }]);
+    expect(await repo.streams.list()).toHaveLength(1);
+    // removed by the user meanwhile: saved as a new workout
+    await repo.remove(activity.id);
+    expect((await repo.completeImport(activity.id, data)).activity.id).not.toBe(activity.id);
+  });
+
+  it("merges an unfinished import into the whole copy: only blanks are filled", async () => {
+    const { repo } = setup();
+    const { activity: half } = await repo.addImported(prepareImport(parsed("2026-11-02T06:00:00.000Z")));
+    const { activity: whole } = await repo.addImported(prepareImport(parsed("2026-11-02T06:00:02.000Z")));
+    await repo.update(half.id, { title: "Z połówki", notes: "wiatr" });
+    await repo.update(whole.id, { title: "Cały" });
+    await repo.mergeUnfinished(half.id, whole.id);
+    expect(await repo.list()).toMatchObject([{ id: whole.id, title: "Cały", notes: "wiatr" }]);
+    await repo.mergeUnfinished(whole.id, whole.id);
+    expect(await repo.list()).toHaveLength(1);
+  });
+
+  it("a second try after a lost connection replaces only the half-saved copy of that workout", async () => {
+    const { repo } = setup();
+    const long = prepareImport(parsed("2026-11-01T06:00:00.000Z"));
+    const other = { ...long, totals: { ...long.totals, distanceM: 1000 } };
+    const { activity: kept } = await repo.addImported(other);
+    const { activity: half } = await repo.addImported(long);
+    const { activity: saved } = await repo.addImportedAgain(long);
+    expect((await repo.list()).map((a) => a.id).sort()).toEqual([kept.id, saved.id].sort());
+    expect(await repo.getStream(half.id)).toBeNull();
+    expect(await repo.getStream(saved.id)).not.toBeNull();
+  });
+
   it("wpis ręczny z domyślnymi polami i właścicielem lokalnym", async () => {
     const { repo } = setup();
     const a = await repo.addManual({
@@ -49,6 +103,17 @@ describe("createActivitiesRepo", () => {
       avg_hr: null,
     });
     expect(a.id).toBe("id-000");
+  });
+
+  it("getStreams: one read for several activities; one without a stream is missing", async () => {
+    const { repo } = setup();
+    const a = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const b = await repo.addImported(prepareImport(parsed("2026-11-03T06:00:00.000Z")));
+    await repo.addImported(prepareImport(parsed("2026-11-05T06:00:00.000Z")));
+    const found = await repo.getStreams([a.activity.id, b.activity.id, "unknown"]);
+    expect([...found.keys()].sort()).toEqual([a.activity.id, b.activity.id].sort());
+    expect(found.get(b.activity.id)).toEqual(b.stream);
+    expect((await repo.getStreams([])).size).toBe(0);
   });
 
   it("import: aktywność + strumień zredukowany, bez pliku źródłowego", async () => {
@@ -89,6 +154,28 @@ describe("createActivitiesRepo", () => {
     expect(await repo.findDuplicate("2026-11-02T06:00:00.000Z")).toBeNull();
   });
 
+  it("ocena wysiłku i nazwa z zegarka trafiają do wiersza; ponowny import nie zmienia tego, co wpisał użytkownik", async () => {
+    const { repo } = setup();
+    const file = prepareImport({ ...parsed("2026-11-01T06:00:00.000Z"), format: "fit", title: "Podbiegi", rpe: 7 });
+    const { activity } = await repo.addImported(file);
+    expect(activity).toMatchObject({ source: "fit", title: "Podbiegi", rpe: 7 });
+
+    await repo.update(activity.id, { rpe: 4, title: "Mój tytuł" });
+    const again = await repo.importActivity(file);
+    expect(again.status).toBe("duplicate");
+    expect(again.activity).toMatchObject({ id: activity.id, rpe: 4, title: "Mój tytuł" });
+    await repo.update(activity.id, { rpe: null });
+    await repo.importActivity(file);
+    expect(await repo.list()).toHaveLength(1);
+    expect((await repo.get(activity.id))!.rpe).toBeNull();
+  });
+
+  it("plik bez oceny → rpe null", async () => {
+    const { repo } = setup();
+    const { activity } = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    expect(activity.rpe).toBeNull();
+  });
+
   it("zmiana jednostki i notatki, usunięcie razem ze strumieniem", async () => {
     const { repo } = setup();
     const { activity } = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
@@ -115,6 +202,60 @@ describe("createActivitiesRepo", () => {
     expect(detail?.laps).toEqual(stream.laps);
     expect(await repo.list()).toHaveLength(1);
     expect(await repo.streams.list()).toHaveLength(1);
+  });
+
+  it("brings a deleted run back on an account, with its recording under the id of the new row", async () => {
+    const fake = fakeSupabase({ userId: ME });
+    const repo = createActivitiesRepo(withRemote(memoryStore(), supabaseRemote(fake.client)));
+    const { activity } = await repo.addImported(prepareImport(parsed("2026-11-01T06:00:00.000Z")));
+    const stream = await repo.getStream(activity.id);
+    await repo.remove(activity.id);
+    const restored = await repo.restore(activity, stream);
+    expect(await repo.list()).toHaveLength(1);
+    expect((await repo.getStream(restored.activity.id))?.samples).toEqual(stream!.samples);
+    expect(fake.rows("activity_streams").at(-1)?.storage_path).toBe(`${ME}/${restored.activity.id}/stream.json`);
+  });
+
+  it.each(["the recording and the clean-up fail", "the row is saved but the answer is lost"])("a second undo saves the run once: %s", async (failure) => {
+    const fake = fakeSupabase({ userId: ME });
+    let armed = false;
+    let down = false;
+    const client = new Proxy(fake.client, {
+      get(target, key, receiver) {
+        if (key !== "from") return Reflect.get(target, key, receiver);
+        return (table: string) => {
+          if (down) throw new Error("Failed to fetch");
+          const query = target.from(table as "activities");
+          if (!armed || table !== "activities") return query;
+          return new Proxy(query, {
+            get(q, method) {
+              const value: unknown = Reflect.get(q, method);
+              if (method !== "insert" || typeof value !== "function") return typeof value === "function" ? value.bind(q) : value;
+              return (row: never) => {
+                down = true;
+                if (failure.startsWith("the recording")) return q.insert(row);
+                return { select: () => ({ single: async () => (await q.insert(row).select("*").single(), Promise.reject(new Error("Failed to fetch"))) }) };
+              };
+            },
+          });
+        };
+      },
+    });
+    const repo = createActivitiesRepo(withRemote(memoryStore(), supabaseRemote(client)));
+    const data = prepareImport(parsed("2026-11-01T06:00:00.000Z"));
+    const { activity: other } = await repo.addImported(data);
+    const { activity } = await repo.addImported(data);
+    const stream = await repo.getStream(activity.id);
+    await repo.remove(activity.id);
+    armed = true;
+    await expect(repo.restore(activity, stream)).rejects.toThrow();
+    expect(fake.rows("activities")).toHaveLength(2);
+    armed = false;
+    down = false;
+    const { activity: restored } = await repo.restore(activity, stream);
+    expect((await repo.list()).map((a) => a.id).sort()).toEqual([other.id, restored.id].sort());
+    expect(await repo.getStream(other.id)).not.toBeNull();
+    expect(await repo.getStream(restored.id)).not.toBeNull();
   });
 
   it("cofnięcie usunięcia ręcznego wpisu (bez strumienia)", async () => {
@@ -176,17 +317,18 @@ describe("loadActivityList", () => {
 
 describe("toLoadActivity", () => {
   it("maps an activity row to the training-load input", () => {
-    expect(toLoadActivity({ local_date: "2026-12-01", duration_s: 3600, rpe: 6, sport: "run", catalog_unit_code: "easy" })).toEqual({
+    expect(toLoadActivity({ local_date: "2026-12-01", duration_s: 3600, rpe: 6, sport: "run", catalog_unit_code: "easy", avg_hr: 142 })).toEqual({
       date: "2026-12-01",
       durationS: 3600,
       rpe: 6,
       sport: "run",
       unitCode: "easy",
+      avgHr: 142,
     });
   });
 
   it("treats a missing duration as 0 and keeps a missing RPE as null", () => {
-    const a = toLoadActivity({ local_date: "2026-12-01", duration_s: null, rpe: null, sport: "ride", catalog_unit_code: null });
+    const a = toLoadActivity({ local_date: "2026-12-01", duration_s: null, rpe: null, sport: "ride", catalog_unit_code: null, avg_hr: null });
     expect(a.durationS).toBe(0);
     expect(a.rpe).toBeNull();
   });

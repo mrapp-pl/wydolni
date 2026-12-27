@@ -3,17 +3,19 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { minimumSession } from "@wydolni/core/plan-adapt";
+import { parsePlanPaces } from "@wydolni/core/plan-paces";
 import { dayHrLimit, estimateDayDurationS, formatKm, parseWorkKm } from "@wydolni/core/plan-week";
 import { approxDuration } from "@wydolni/core/time";
 import { WATER, waterProgress } from "@wydolni/core/water";
 import type { TomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { catalogCodeFromId, planDayHeadline, planDayKm, planDayLine, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { MEAL_FOCUS_HREF } from "@/components/nutrition/focus-link";
 import { fmt } from "@/components/nutrition/format";
 import type { Athlete } from "@/components/plan/data";
-import { repos } from "@/components/plan/data";
-import { applyChanges, toAdaptDay } from "@/components/plan/adapt";
-import { unitPaceText } from "@/components/plan/format";
+import { toAdaptDay } from "@/components/plan/adapt";
+import { useApplyChanges } from "@/components/plan/useApplyChanges";
+import { dayPaceText } from "@/components/plan/format";
 import { WorkoutExport } from "@/components/plan/WorkoutExport";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
 import { Badge, SectionTitle } from "@/components/plan/ui";
@@ -26,6 +28,9 @@ import type { FoodTodayData } from "./model";
 import { Caption } from "@/components/ui/Caption";
 import { Notice } from "@/components/ui/Notice";
 import { useSave } from "@/components/ui/useSave";
+import { CoachNote } from "@/components/plan/CoachNote";
+import { CoachPlansLine } from "@/components/plan/CoachPlansLine";
+import { DayOwnText } from "@/components/plan/DayOwnText";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
 function approxDurationText(seconds: number | null): string | null {
@@ -54,26 +59,21 @@ function Workout({
   athlete,
   executedKm,
   raceName,
-  primary,
-  onChanged,
 }: {
   row: PlanDayRow;
   athlete: Athlete;
   executedKm: number | null;
   raceName?: string;
-  primary: boolean;
-  onChanged: () => void;
 }) {
   const code = catalogCodeFromId(row.catalog_unit_id);
   const race = isRaceDay(row);
   const km = planDayKm(row);
   const head = planDayHeadline(row, raceName);
   const t10k = athlete.zones.t10k;
-  const paces = race ? null : unitPaceText(code, t10k);
-  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones);
-  const duration = approxDurationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code)));
+  const paces = race ? null : dayPaceText(row.intensity, code, t10k);
+  const hr = row.hr_limit ?? dayHrLimit(code, athlete.zones.hr?.zones, row.intensity);
+  const duration = approxDurationText(row.planned_duration_s ?? (race ? null : estimateDayDurationS(km, parseWorkKm(row.intensity), t10k, code, parsePlanPaces(row.intensity))));
   const done = row.status === "done" || row.status === "changed";
-  const minimumChange = minimumSession(toAdaptDay(row));
 
   return (
     <article className="flex flex-col gap-3">
@@ -101,47 +101,53 @@ function Workout({
       </div>
       {head.catalog?.name && head.text !== head.catalog.name ? <p className="-mt-2 text-sm text-muted">{head.text}</p> : null}
 
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-        {km > 0 ? <Fact label={t("dashboard.today.distance")}>{formatKm(km)} km</Fact> : null}
-        {duration ? <Fact label={t("dashboard.today.time")}>{duration}</Fact> : null}
-        {paces ? <Fact label={t("dashboard.today.pace")}>{paces}</Fact> : null}
-        {hr ? <Fact label={t("dashboard.today.hrLabel")}>≤ {hr}</Fact> : null}
-      </dl>
+      {/* The coach's words come before the numbers: they say what today's session is about. */}
+      {row.coach_note ? <CoachNote text={row.coach_note} /> : null}
+      <DayOwnText row={row} />
+
+      {km > 0 || duration || paces || hr ? (
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+          {km > 0 ? <Fact label={t("dashboard.today.distance")}>{formatKm(km)} km</Fact> : null}
+          {duration ? <Fact label={t("dashboard.today.time")}>{duration}</Fact> : null}
+          {paces ? <Fact label={t("dashboard.today.pace")}>{paces}</Fact> : null}
+          {hr ? <Fact label={t("dashboard.today.hrLabel")}>≤ {hr}</Fact> : null}
+        </dl>
+      ) : null}
 
       {executedKm !== null ? <p className="text-sm text-muted">{t("dashboard.today.fromJournal", { km: formatKm(executedKm) })}</p> : null}
       {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
 
-      {row.status === "planned" && minimumChange ? (
-        <div className="flex flex-col gap-1">
+    </article>
+  );
+}
+
+/**
+ * What can be done with one planned session, behind "Więcej": the 10-minute version (when `shortRun`) and the file for
+ * the watch. Empty for a finished or skipped day.
+ */
+export function SessionOptions({ row, athlete, shortRun, onChanged }: { row: PlanDayRow; athlete: Athlete; shortRun: boolean; onChanged: () => void }) {
+  const saving = useApplyChanges(onChanged);
+  if (row.status !== "planned") return null;
+  const minimumChange = shortRun ? minimumSession(toAdaptDay(row)) : null;
+  return (
+    <>
+      {minimumChange ? (
+        <div className="flex flex-col items-start gap-1">
           <Button
-            variant="ghost"
-            size="sm"
+            variant="secondary"
             onClick={async () => {
-              await applyChanges([minimumChange], [row]);
-              onChanged();
+              if ((await saving.apply([minimumChange], [row])) !== null) onChanged();
             }}
+            disabled={saving.busy}
           >
             {t("dashboard.minimum.button")}
           </Button>
-          <p className="text-xs text-muted">{t("dashboard.minimum.hint")}</p>
+          <p className="max-w-prose text-sm text-muted">{t("dashboard.minimum.hint")}</p>
+          {saving.error}
         </div>
       ) : null}
-      {row.status === "planned" && !race ? <WorkoutExport row={row} athlete={athlete} /> : null}
-      {row.status === "planned" ? (
-        <div>
-          <Button
-            variant={primary ? "primary" : "secondary"}
-            onClick={async () => {
-              await repos().plan.setStatus(row.id, "done");
-              onChanged();
-            }}
-          >
-            <Icon name="check" size={18} />
-            {t("dashboard.today.done")}
-          </Button>
-        </div>
-      ) : null}
-    </article>
+      {isRaceDay(row) ? null : <WorkoutExport row={row} athlete={athlete} />}
+    </>
   );
 }
 
@@ -154,7 +160,7 @@ export function TomorrowLine({ preview, athlete, raceName }: { preview: Tomorrow
           what: preview.sessions
             .map((row) => {
               const what = planDayLine(row, raceName(row.race_id));
-              const pace = isRaceDay(row) ? null : unitPaceText(catalogCodeFromId(row.catalog_unit_id), athlete.zones.t10k);
+              const pace = isRaceDay(row) ? null : dayPaceText(row.intensity, catalogCodeFromId(row.catalog_unit_id), athlete.zones.t10k);
               return pace ? t("plan.today.tomorrowPace", { what, pace }) : what;
             })
             .join(" + "),
@@ -176,7 +182,7 @@ export function TomorrowLine({ preview, athlete, raceName }: { preview: Tomorrow
  * Jedzenie na dziś: zjedzone / cel z paskiem, makroskładniki, dzisiejsze posiłki i woda z szybkim dodaniem.
  * Liczby z modelu dnia żywienia — te same co na ekranie „Żywienie”.
  */
-export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; primary: boolean; onAddWater: (ml: number) => void | Promise<void> }) {
+export function FoodToday({ food, ownButton = true, onAddWater }: { food: FoodTodayData; ownButton?: boolean; onAddWater: (ml: number) => void | Promise<void> }) {
   const { kcal, macros, meals, water } = food;
   const waterState = waterProgress(water.ml, water.target);
   const { busy: waterBusy, error: waterError, run: runWater } = useSave();
@@ -191,10 +197,12 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
               {kcal.target !== null ? <span className="text-muted"> / {fmt(kcal.target, 0)} {t("dashboard.tiles.kcal.unit")}</span> : <span className="text-muted"> {t("dashboard.tiles.kcal.unit")}</span>}
             </span>
           </span>
-          <ButtonLink href="/app/zywienie" variant={primary ? "primary" : "secondary"} size="sm">
-            <Icon name="plus" size={16} />
-            {t("dashboard.today.foodAdd")}
-          </ButtonLink>
+          {ownButton ? (
+            <ButtonLink href={MEAL_FOCUS_HREF} variant="secondary" size="sm">
+              <Icon name="plus" size={16} />
+              {t("dashboard.today.foodAdd")}
+            </ButtonLink>
+          ) : null}
         </div>
         {kcal.target !== null ? (
           <>
@@ -206,7 +214,9 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
             </p>
           </>
         ) : (
-          <p className="text-xs text-muted">{t("dashboard.tiles.kcal.noTarget")}</p>
+          <Link href={kcal.missingHref ?? "/app/zywienie"} className="inline-flex min-h-10 items-center self-start text-sm text-ink underline underline-offset-2 hover:text-accent pointer-coarse:min-h-11">
+            {t("dashboard.tiles.kcal.noTarget")}
+          </Link>
         )}
       </div>
 
@@ -215,10 +225,13 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
           {macros.map((m) => (
             <div key={m.key} className="flex min-w-0 flex-col gap-1">
               <Caption as="dt" className="truncate">{m.label}</Caption>
-              <ProgressBar domain="food" fraction={m.target > 0 ? m.eaten / m.target : 0} label={m.label} />
-              <dd className="truncate text-xs text-ink">
-                <span className="font-semibold">{fmt(m.eaten, 0)}</span>
-                <span className="text-muted"> / {m.targetText} g</span>
+              {/* a group of a <dl> holds only dt and dd, so the bar belongs to the value */}
+              <dd className="flex min-w-0 flex-col gap-1 text-xs text-ink">
+                <ProgressBar domain="food" fraction={m.target > 0 ? m.eaten / m.target : 0} label={m.label} />
+                <span className="truncate">
+                  <span className="font-semibold">{fmt(m.eaten, 0)}</span>
+                  <span className="text-muted"> / {m.targetText} g</span>
+                </span>
               </dd>
             </div>
           ))}
@@ -264,9 +277,20 @@ export function FoodToday({ food, primary, onAddWater }: { food: FoodTodayData; 
   );
 }
 
+/** Food for the day in its own card, so today's session stays short. `actions` = the screen's action row (food-only users). */
+export function FoodTodayCard({ food, actions, ownButton = true, onAddWater }: { food: FoodTodayData; actions?: ReactNode; ownButton?: boolean; onAddWater: (ml: number) => void | Promise<void> }) {
+  return (
+    <Card className="flex flex-col gap-4">
+      <SectionTitle>{t("dashboard.focus.food")}</SectionTitle>
+      <FoodToday food={food} ownButton={ownButton} onAddWater={onAddWater} />
+      {actions}
+    </Card>
+  );
+}
+
 /**
- * „Dziś”: trening z planu (tylko gdy ktoś biega) z dystansem, szacowanym czasem, tempami i limitem tętna,
- * a pod nim jedzenie (tryb lifestyle i „oba”, po zgodzie na dziennik żywienia).
+ * „Dziś”: trening z planu z dystansem, szacowanym czasem, tempami, limitem tętna i uwagą trenera; pod nim jedna główna
+ * akcja ekranu (`actions`), a wieczorem linijka o jutrze.
  */
 export function TodayCard({
   rows,
@@ -274,89 +298,70 @@ export function TodayCard({
   executedKm,
   raceName,
   weekHasPlan,
-  showWorkout,
+  trained = false,
   tomorrow = null,
-  food,
-  onAddWater,
-  onChanged,
+  actions,
 }: {
   rows: PlanDayRow[];
   athlete: Athlete;
   executedKm: number | null;
   raceName: (id: string | null) => string | undefined;
   weekHasPlan: boolean;
-  showWorkout: boolean;
+  /** a finished training today, also without running: a day without a planned run is then not called free */
+  trained?: boolean;
   /** wieczorna linijka „Jutro: …” (core `tomorrowPreview`); null = nie pokazuj */
   tomorrow?: TomorrowPreview<PlanDayRow> | null;
-  /** null = bez sekcji jedzenia (tryb biegacza, brak zgody albo dzień jeszcze się wczytuje) */
-  food: FoodTodayData | null;
-  onAddWater: (ml: number) => void | Promise<void>;
-  onChanged: () => void;
+  actions?: ReactNode;
 }) {
   return (
     <Card className="flex flex-col gap-4">
       <SectionTitle
         action={
-          showWorkout ? (
-            <ButtonLink href="/app/plan" variant="ghost" size="sm">
-              {t("dashboard.today.openPlan")}
-              <Icon name="chevronRight" size={16} />
-            </ButtonLink>
-          ) : null
+          <ButtonLink href="/app/plan" variant="ghost" size="sm">
+            {t("dashboard.today.openPlan")}
+            <Icon name="chevronRight" size={16} />
+          </ButtonLink>
         }
       >
         {t("dashboard.today.title")}
       </SectionTitle>
 
-      {showWorkout ? (
-        rows.length > 0 ? (
-          rows.map((row, i) => (
-            <Workout
-              key={row.id}
-              row={row}
-              athlete={athlete}
-              executedKm={i === 0 ? executedKm : null}
-              raceName={raceName(row.race_id)}
-              primary={i === 0}
-              onChanged={onChanged}
-            />
-          ))
-        ) : weekHasPlan ? (
-          <div className="flex items-center gap-3">
-            <DomainIcon domain="rest" icon="moon" />
-            <div className="flex flex-col">
-              <span className="text-lg font-semibold text-ink">{t("dashboard.today.rest")}</span>
-              <span className="text-sm text-muted">
-                {executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.restSub")}
-              </span>
-            </div>
+      {rows.length > 0 ? (
+        rows.map((row, i) => <Workout key={row.id} row={row} athlete={athlete} executedKm={i === 0 ? executedKm : null} raceName={raceName(row.race_id)} />)
+      ) : weekHasPlan ? (
+        <div className="flex items-center gap-3">
+          <DomainIcon domain="rest" icon="moon" />
+          <div className="flex flex-col">
+            <h3 className="text-lg font-semibold text-ink">{t(executedKm !== null ? "dashboard.today.trained" : trained ? "dashboard.today.noRun" : "dashboard.today.rest")}</h3>
+            {executedKm !== null || !trained ? (
+              <p className="text-sm text-muted">{executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.restSub")}</p>
+            ) : null}
           </div>
-        ) : (
+        </div>
+      ) : (
+        <>
+          <CoachPlansLine />
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted">{t("dashboard.today.noPlan")}</p>
+            <p className="text-sm text-muted">{executedKm !== null ? t("dashboard.today.fromJournal", { km: formatKm(executedKm) }) : t("dashboard.today.noPlan")}</p>
             <ButtonLink href="/app/plan" variant="secondary" size="sm">
               {t("dashboard.today.makePlan")}
             </ButtonLink>
           </div>
-        )
-      ) : null}
+        </>
+      )}
 
-      {showWorkout && tomorrow ? <TomorrowLine preview={tomorrow} athlete={athlete} raceName={raceName} /> : null}
-
-      {showWorkout && athlete.zones.t10k === null && rows.length > 0 ? (
+      {athlete.zones.t10k === null && rows.length > 0 ? (
         <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted">
           {t("dashboard.today.profileHint")}
-          <Link href="/app/profil" className="font-semibold text-ink underline-offset-2 hover:underline">
+          <Link href="/app/profil" className="inline-flex min-h-10 items-center font-semibold text-ink underline-offset-2 hover:underline pointer-coarse:min-h-11 pointer-coarse:min-w-11">
             {t("dashboard.today.openProfile")}
           </Link>
         </p>
       ) : null}
 
-      {food ? (
-        <div className={showWorkout ? "border-t border-line pt-4" : ""}>
-          <FoodToday food={food} primary={!showWorkout} onAddWater={onAddWater} />
-        </div>
-      ) : null}
+      {actions}
+
+      {tomorrow ? <TomorrowLine preview={tomorrow} athlete={athlete} raceName={raceName} /> : null}
     </Card>
   );
 }

@@ -25,4 +25,10 @@ describe("applyFitnessSuggestion", () => {
     await applyFitnessSuggestion({ addVersion }, row({ lt1_hr: 150, lt2_hr: 170 }), suggestion, "2026-12-06", "n");
     expect(addVersion.mock.calls[0]![0]).toMatchObject({ source: "lab_test", lt1Hr: 150 });
   });
+  it("keeps the zone limits copied from a lab report", async () => {
+    const addVersion = vi.fn(async (_input: unknown) => row());
+    const report = [110, 130, 150, 165, 178, 190];
+    await applyFitnessSuggestion({ addVersion }, row({ hr_zones: { source: "lab", zones: [], report } }), suggestion, "2026-12-06", "n");
+    expect(addVersion.mock.calls[0]![0]).toMatchObject({ source: "lab_test", hrZones: { report } });
+  });
 });

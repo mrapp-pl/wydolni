@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { moveId, nextProgramTitle, parsePastedRows, removeWeek, setsToNumber, type StrengthProgram, type WeekRemovalSession } from "@wydolni/core";
+import { buildBlock, insertBlock, removeBlock, type StrengthBlock } from "@wydolni/core/strength-blocks";
+import { moveId, parsePastedRows, setsToNumber } from "@wydolni/core/strength-paste";
+import { nextProgramTitle } from "@wydolni/core/strength-program-title";
+import { removeWeek, type WeekRemovalSession } from "@wydolni/core/strength-week";
+import type { StrengthProgram } from "@wydolni/core/strength";
 import { matchExercise, suggestExercises } from "@wydolni/core/strength-catalog";
 import { findLibraryEntry, suggestFromLibrary, type LibraryEntry } from "@wydolni/core/strength-library";
 import type { LoadedProgram } from "@wydolni/data/strength";
@@ -21,7 +25,9 @@ import { LibraryPicker, type PickedExercise } from "./LibraryPicker";
 import { StrengthExportButton } from "./StrengthExportButton";
 import { StrengthImport } from "./StrengthImport";
 import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
+import { StrengthBlocks } from "./StrengthBlocks";
 import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
+import { useStrengthBlocks } from "./useStrengthBlocks";
 
 interface Loaded {
   programs: StrengthProgram[];
@@ -155,13 +161,15 @@ function ProgramView({
   reload: () => void;
 }) {
   const programId = loaded.program.id;
-  const executionHref = scoped ? `/app/trener/podopieczni/${loaded.program.athleteId}` : "/app/trener/silowy/wykonanie";
+  const executionHref = scoped ? `/app/trener/podopieczni/${loaded.program.athleteId}/silownia` : "/app/trener/silowy/wykonanie";
   const maxWeek = Math.max(loaded.program.weeks, ...loaded.sessions.map((s) => s.session.week), ...loaded.accessory.map((s) => s.session.week));
   const current = Math.min(week, maxWeek);
   const sessions = loaded.sessions.filter((s) => s.session.week === current);
   const accessory = loaded.accessory.find((s) => s.session.week === current) ?? null;
   const importedRef = useRef<HTMLParagraphElement>(null);
   const [notice, setNotice] = useState("");
+  /** The row just added with "Dodaj ćwiczenie": it takes the focus. */
+  const [added, setAdded] = useState<{ id: string; n: number } | null>(null);
   const [copying, setCopying] = useState(false);
   const [addReps, setAddReps] = useState("");
   const [addKg, setAddKg] = useState("");
@@ -170,6 +178,8 @@ function ProgramView({
   const [removingWeek, setRemovingWeek] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const { blocks, save: saveBlocks } = useStrengthBlocks();
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const removal = removeWeek(
     loaded.program.weeks,
     [...loaded.sessions.map((s) => ({ s, accessory: false })), ...loaded.accessory.map((s) => ({ s, accessory: true }))].map(
@@ -202,6 +212,20 @@ function ProgramView({
       setNotice(t("strength.coach.saveDenied"));
     }
     reload();
+  }
+
+  /** A coach cannot remove what the athlete has already logged (the database keeps it): say that, do not ask or try. */
+  function keptForAthlete(items: LoadedProgram["sessions"][number]["items"]): boolean {
+    if (!scoped || !items.some((i) => i.log !== null)) return false;
+    setNotice(t("strength.coach.removeLogged"));
+    return true;
+  }
+
+  async function addRow(sessionId: string) {
+    await run(async () => {
+      const { id } = await repo.addPrescription(sessionId, { exercise: "" });
+      setAdded((old) => ({ id, n: (old?.n ?? 0) + 1 }));
+    });
   }
 
   async function addWeek() {
@@ -310,6 +334,55 @@ function ProgramView({
     });
   }
 
+  function selectRow(id: string, on: boolean) {
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  /** Saves the ticked rows of one training as a block (device-local). Returns a message on a problem, else null. */
+  function saveBlock(sessionId: string, name: string): string | null {
+    const rows = (loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? [])
+      .map((i) => i.prescription)
+      .filter((rx) => selected.has(rx.id));
+    const built = buildBlock(name, rows, blocks, () => crypto.randomUUID());
+    if (!built.ok) return t(built.error === "empty_name" ? "strength.coach.blockEmptyName" : "strength.coach.blockNoRows");
+    saveBlocks([...blocks, built.block]);
+    setSelected(new Set());
+    setNotice(t("strength.coach.blockSaved", { name: built.block.name, count: built.block.rows.length }));
+    return null;
+  }
+
+  /** Inserts a block at `index` (0 = first) in one step: rows are added, then the order is stored once. */
+  async function insertSavedBlock(sessionId: string, label: string, block: StrengthBlock, index: number) {
+    const items = (loaded.sessions.find((s) => s.session.id === sessionId)?.items ?? []).map((i) => i.prescription);
+    const plan = insertBlock(block, sessionId, items, index, () => crypto.randomUUID());
+    await run(async () => {
+      const created = new Map<string, string>();
+      for (const rx of plan.inserted) {
+        const row = await repo.addPrescription(sessionId, {
+          exercise: rx.exercise, catalog_key: rx.catalogKey ?? undefined, reps_text: rx.repsText, sets: rx.sets ?? undefined,
+          rir: rx.rir, tempo: rx.tempo, rest_text: rx.restText, load_text: rx.loadText,
+          coach_comment: rx.coachComment, video_url: rx.videoUrl, optional: rx.optional,
+        });
+        created.set(rx.id, row.id);
+      }
+      const order = [...items.map((rx) => ({ id: rx.id, position: plan.moved.find((m) => m.id === rx.id)?.position ?? rx.position })),
+        ...plan.inserted.map((rx) => ({ id: created.get(rx.id) ?? rx.id, position: rx.position }))]
+        .sort((a, b) => a.position - b.position).map((x) => x.id);
+      await repo.reorder(sessionId, order);
+      setNotice(t("strength.coach.blockInserted", { name: block.name, count: block.rows.length, label }));
+    });
+  }
+
+  function deleteBlock(block: StrengthBlock) {
+    saveBlocks(removeBlock(blocks, block.id));
+    setNotice(t("strength.coach.blockRemoved", { name: block.name }));
+  }
+
   const nextLabel = (): string => {
     const used = new Set(sessions.map((s) => s.session.label));
     for (let c = 65; c < 91; c++) if (!used.has(String.fromCharCode(c))) return String.fromCharCode(c);
@@ -384,7 +457,7 @@ function ProgramView({
             action={
               <div className="flex gap-1">
                 <Button size="sm" variant="ghost" onClick={() => void run(() => repo.copySession(session.id, nextLabel()))}>{t("strength.coach.copySession")}</Button>
-                <Button size="sm" variant="ghost" onClick={() => setRemoving({ id: session.id, label: session.label })}>{t("strength.coach.removeSession")}</Button>
+                <Button size="sm" variant="ghost" onClick={() => { if (!keptForAthlete(items)) setRemoving({ id: session.id, label: session.label }); }}>{t("strength.coach.removeSession")}</Button>
               </div>
             }
           >
@@ -413,12 +486,15 @@ function ProgramView({
                 onPaste={(rowId, text) => void paste(session.id, rowId, text)}
                 onMove={(rowId, d) => void move(session.id, rowId, d)}
                 onDuplicate={(rowId) => void duplicate(session.id, rowId)}
-                onRemove={(rowId) => void run(() => repo.removePrescription(rowId))}
+                selected={selected.has(prescription.id)}
+                onSelect={selectRow}
+                onRemove={(rowId) => { if (!keptForAthlete(items.filter((x) => x.prescription.id === rowId))) void run(() => repo.removePrescription(rowId)); }}
+                focusKey={added?.id === prescription.id ? added.n : 0}
               />
             ))}
           </ul>
           <div className="mt-3 flex flex-wrap gap-2">
-            <Button variant="secondary" size="sm" onClick={() => void run(() => repo.addPrescription(session.id, { exercise: "" }))}>
+            <Button variant="secondary" size="sm" onClick={() => void addRow(session.id)}>
               {t("strength.coach.addRow")}
             </Button>
             <Button
@@ -430,6 +506,14 @@ function ProgramView({
               {t("strength.picker.open")}
             </Button>
           </div>
+          <StrengthBlocks
+            selectedCount={items.filter((i) => selected.has(i.prescription.id)).length}
+            rowCount={items.length}
+            blocks={blocks}
+            onSave={(name) => saveBlock(session.id, name)}
+            onInsert={(block, index) => void insertSavedBlock(session.id, session.label, block, index)}
+            onRemove={deleteBlock}
+          />
           {picking === session.id ? (
             <LibraryPicker
               label={session.label}

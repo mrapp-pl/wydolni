@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayRange, daysBetween, isDay, localDay, mealDayChoices, parseMealDay } from "./local-day";
+import { addDays, dayRange, daysBetween, isDay, localDay, mealDayChoices, parseMealDay, withoutOpenDay } from "./local-day";
 
 describe("localDay", () => {
   it("dzień w Warszawie, nie w UTC (23:30 UTC = już następny dzień)", () => {
@@ -52,5 +52,16 @@ describe("dzień posiłku (przeniesienie wpisu)", () => {
     expect(parseMealDay("2026-02-31")).toBeNull();
     expect(parseMealDay("2026-2-3")).toBeNull();
     expect(parseMealDay("jutro")).toBeNull();
+  });
+});
+
+describe("withoutOpenDay", () => {
+  it("drops only today's growing counts and keeps the other fields and days", () => {
+    const days = [
+      { day: "2026-12-22", weightKg: 65, intakeKcal: 2400, steps: 9000 },
+      { day: "2026-12-23", weightKg: 64.8, intakeKcal: 400, steps: 900 },
+    ];
+    expect(withoutOpenDay(days, "2026-12-23")).toEqual([days[0], { day: "2026-12-23", weightKg: 64.8, intakeKcal: null, steps: null }]);
+    expect(withoutOpenDay(days, null)).toEqual(days);
   });
 });

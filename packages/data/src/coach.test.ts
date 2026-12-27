@@ -137,7 +137,7 @@ describe("loadOwnContext", () => {
     });
 
     const races = createRacesRepo(store);
-    const race = await races.add({ name: "Półmaraton Warszawski", raceDate: "2027-03-28", distanceKm: 21.0975, priority: "A", goalTimeS: 6300 });
+    const race = await races.add({ name: "Półmaraton Warszawski", raceDate: "2027-03-28", distanceKm: 21.0975, priority: "A", goalTimeS: 6300, predictedTimeS: 6120 });
     await createPlanRepo(store).add({ day: "2026-11-13", unit: "E1", title: "8 km spokojnie", distanceKm: 8 });
     await createPlanRepo(store).add({ day: "2026-11-30", title: "Poza zakresem", distanceKm: 5 });
     const profile = createProfileRepo(store);
@@ -162,6 +162,7 @@ describe("loadOwnContext", () => {
     expect(text).toContain("2026-11-13: 8 km spokojnie, jednostka E1, zaplanowany");
     expect(text).not.toContain("Poza zakresem");
     expect(text).toContain("2027-03-28: Półmaraton Warszawski, 21,10 km, priorytet A, cel 1:45:00");
+    expect(text).not.toContain("prognoza"); // zapisana dawniej prognoza startu nie trafia do asystenta
     expect(text).toContain("Tempo na 10 km z profilu (T10K): 5:00/km");
     expect(text).toContain("Tętno progowe (LTHR): 168");
     expect(text).not.toContain("Stary trening");
@@ -173,6 +174,23 @@ describe("loadOwnContext", () => {
     expect(text).not.toContain("Trening ze Stravy");
     expect(text).not.toContain("12,35");
     expect(text).not.toContain("2026-11-11 bieg");
+  });
+
+  it("wyniki badań wpisane przez trenera nie trafiają do AI (T10K jest sportowca i zostaje)", async () => {
+    const { store } = await seeded();
+    const profile = createProfileRepo(store);
+    const own = await loadOwnContext(store, TODAY);
+    expect(own).toContain("Tętno maksymalne: 186");
+    const byCoach = await profile.addVersion({ validFrom: "2026-11-01", source: "lab_test", hrMax: 191, lthr: 173, paceZones: { basis: null, t10k: 300 } });
+    await profile.zones.update(byCoach.id, { created_by: "cccccccc-cccc-4ccc-8ccc-cccccccccccc" });
+    const text = await loadOwnContext(store, TODAY);
+    expect(text).not.toMatch(/191|173|Tętno maksymalne|Tętno progowe/);
+    expect(text).toContain("T10K");
+    // Przyjęty wynik startu: własna wersja z HRmax przeniesionym od trenera i własnym LTHR.
+    await profile.addVersion({ validFrom: "2026-11-05", source: "race", hrMax: 191, lthr: 169, paceZones: { basis: null, t10k: 298 } });
+    const later = await loadOwnContext(store, TODAY);
+    expect(later).not.toContain("191");
+    expect(later).toContain("Tętno progowe (LTHR): 169");
   });
 
   it("bez zgody na Dane o zdrowiu: bez wagi, snu, tętna spoczynkowego i celów zdrowotnych", async () => {

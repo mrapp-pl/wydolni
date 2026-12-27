@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { t } from "@wydolni/ui-tokens/i18n";
 import { PanelJump } from "./PanelJump";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -22,6 +23,10 @@ describe("PanelJump", () => {
     expect(html).toContain(">Plan<");
     expect(html).toContain(">Kalendarz<");
     expect(html).toContain(">Jedzenie<");
+  });
+
+  it("offers the year page, which has no menu item", () => {
+    expect(renderToStaticMarkup(<PanelJump />)).toContain(t("nav.jump.yearDescription"));
   });
 
   it("compact trigger has an accessible name and no visible text", () => {

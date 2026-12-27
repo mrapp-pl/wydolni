@@ -16,6 +16,16 @@ export function isIsoDate(value: string): boolean {
   }
 }
 
+/** Years a day in an address may have; others are typing errors, and the database has no year 0. */
+const LINK_YEARS = { min: 2000, max: 2100 } as const;
+
+/** The day from an address (`?dzien=2026-12-01`), or null when it is missing, not a real date or far out of range. */
+export function linkedDay(value: string | null | undefined): string | null {
+  if (!value || !isIsoDate(value)) return null;
+  const year = Number(value.slice(0, 4));
+  return year >= LINK_YEARS.min && year <= LINK_YEARS.max ? value : null;
+}
+
 // Ścisłe: nieistniejący dzień (np. 2027-02-31) rzuca. setUTCFullYear, bo Date.UTC mapuje lata 0–99 na 19xx.
 function toUtc(date: string): Date {
   const m = DATE_RE.exec(date);

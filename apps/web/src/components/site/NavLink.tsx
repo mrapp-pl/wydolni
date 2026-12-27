@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ComponentProps } from "react";
-import { isCurrentPath } from "@wydolni/core";
+import { isCurrentPath } from "@wydolni/core/nav-path";
 import { currentLinkClass } from "./nav-link-class";
 
 /** Link menu publicznego: na bieżącej stronie ma aria-current="page" (czytniki ekranu) i pogrubienie. */

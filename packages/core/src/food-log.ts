@@ -19,6 +19,8 @@ export interface FoodLogEntry {
   proteinG?: number | null;
   carbsG?: number | null;
   fatG?: number | null;
+  /** kiedy zjedzono (UTC ISO), gdy plik podał godzinę (import CSV, #2204); brak = bez godziny */
+  eatenAt?: string | null;
 }
 
 /** Wpis bez dnia i pory — pozycja szablonu. */

@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { birthYearProblem, isEmail, normalizeEmail, passwordProblem, resendSecondsLeft, safeRedirectPath, validateRegistration } from "./account";
+import {
+  birthYearProblem,
+  isEmail,
+  normalizeEmail,
+  passwordProblem,
+  resendSecondsLeft,
+  safeRedirectPath,
+  trustedSiteOrigin,
+  validateInviteSignup,
+  validateRegistration,
+  welcomePath,
+} from "./account";
 
 describe("passwordProblem", () => {
   it("min. 8 znaków, litera i cyfra", () => {
@@ -88,5 +99,48 @@ describe("resendSecondsLeft", () => {
   });
   it("cofnięty zegar nie daje więcej niż pełny odstęp", () => {
     expect(resendSecondsLeft(10_000, 0)).toBe(60);
+  });
+});
+
+describe("validateInviteSignup", () => {
+  it("bez hasła: adres znormalizowany, rok jako liczba", () => {
+    expect(validateInviteSignup({ email: " Ala@Example.PL ", birthYear: " 1990 ", ageConfirmed: true }, 2026)).toEqual({
+      ok: true,
+      value: { email: "ala@example.pl", birthYear: 1990 },
+    });
+  });
+  it("zbiera błędy adresu, roku i oświadczenia 16+", () => {
+    expect(validateInviteSignup({ email: "nie-adres", birthYear: "2015", ageConfirmed: false }, 2026)).toEqual({
+      ok: false,
+      errors: { email: true, birthYear: "range", age: true },
+    });
+    expect(validateInviteSignup({ email: "a@b.pl", birthYear: "90", ageConfirmed: true }, 2026)).toEqual({ ok: false, errors: { birthYear: "format" } });
+  });
+});
+
+describe("trustedSiteOrigin", () => {
+  it("zwraca sam origin dla http(s)", () => {
+    expect(trustedSiteOrigin(" https://www.wydolni.pl/ ")).toBe("https://www.wydolni.pl");
+    expect(trustedSiteOrigin("http://127.0.0.1:3100/app")).toBe("http://127.0.0.1:3100");
+  });
+  it("brak albo zły adres = null (fail-closed)", () => {
+    expect(trustedSiteOrigin(undefined)).toBeNull();
+    expect(trustedSiteOrigin("")).toBeNull();
+    expect(trustedSiteOrigin("www.wydolni.pl")).toBeNull();
+    expect(trustedSiteOrigin("javascript:alert(1)")).toBeNull();
+    expect(trustedSiteOrigin("ftp://wydolni.pl")).toBeNull();
+  });
+});
+
+describe("welcomePath", () => {
+  it("ze strony zaproszenia: /witaj z powrotem na zaproszenie", () => {
+    const path = `/app/zaproszenie/${"a".repeat(64)}`;
+    expect(welcomePath(path)).toBe(`/witaj?dalej=${encodeURIComponent(path)}`);
+    expect(safeRedirectPath(decodeURIComponent(welcomePath(path).split("dalej=")[1] ?? ""))).toBe(path);
+  });
+  it("z innych ekranów (i z nieprawidłowego tokenu) zwykłe /witaj", () => {
+    expect(welcomePath("/app")).toBe("/witaj");
+    expect(welcomePath("/app/zaproszenie/zly")).toBe("/witaj");
+    expect(welcomePath(null)).toBe("/witaj");
   });
 });

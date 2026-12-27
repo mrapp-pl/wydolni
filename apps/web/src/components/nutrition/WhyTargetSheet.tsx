@@ -17,6 +17,8 @@ export function targetReasonLine(r: TargetReason): string {
       return r.runKcal > 0 ? t("nutrition.target.why.energy", { tdee: fmt(r.tdeeKcal, 0), run: fmt(r.runKcal, 0) }) : t("nutrition.target.why.energyNoRun", { tdee: fmt(r.tdeeKcal, 0) });
     case "run":
       return t(`nutrition.target.why.run.${r.source}`, { km: fmt(r.km, 1) });
+    case "strength":
+      return t(r.planned ? "nutrition.target.why.strength.planned" : "nutrition.target.why.strength.logged", { minutes: fmt(r.minutes, 0), kcal: fmt(r.kcal, 0) });
     case "dayKind":
       return t(`nutrition.target.why.dayKind.${r.source}`, { kind: t(`nutrition.dayKind.${r.kind}`).toLowerCase() });
     case "deficit":
@@ -37,7 +39,7 @@ export function targetReasonLine(r: TargetReason): string {
 /** "Why this number?" link and sheet for the day target: lists what core used, adds no calculation. Escape or × closes it. */
 export function WhyTargetSheet({ model }: { model: DayModel }) {
   const [open, setOpen] = useState(false);
-  const reasons = dayTargetReasons({ target: model.target, kind: model.kind, kindSource: model.kindSource, runKm: model.runKm, runSource: model.runSource, energySource: model.energySource, weightKg: model.weightKg });
+  const reasons = dayTargetReasons({ target: model.target, kind: model.kind, kindSource: model.kindSource, runKm: model.runKm, runSource: model.runSource, energySource: model.energySource, weightKg: model.weightKg, strengthMin: model.strengthMin, strengthPlanned: model.strengthPlanned });
   return (
     <>
       <TextButton onClick={() => setOpen(true)} aria-haspopup="dialog" className="self-start">

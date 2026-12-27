@@ -13,7 +13,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Row } from "@/components/ui/Row";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { strengthRepo } from "./data";
 
 // Missed sessions the user chose not to move — kept on this phone only (same key as in the browser).
@@ -59,8 +59,7 @@ type Outcome = { kind: "moved"; move: StrengthMoveProposal; name: string } | { k
  * @wydolni/core). One tap moves it (`planned_on`), "Cofnij" puts it back, "Nie teraz" hides it on this phone.
  */
 export function MissedStrengthCard() {
-  const { modules, ready } = useModules();
-  const on = ready && modules.includes("strength");
+  const { on } = useStrengthOn();
   const { data, today, reload } = useLocalData(load, on ? "on" : "off");
   const [dismissed, setDismissed] = useState<readonly string[] | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);

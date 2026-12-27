@@ -1,0 +1,116 @@
+import type { Tables } from "@wydolni/db";
+import { describe, expect, it } from "vitest";
+import type { ActivityRow, ActivityStreamRow } from "./activities";
+import type { AiMessage, AiSession, AiSettings, CoachAthlete } from "./coach";
+import { createConsentsRepo } from "./consents";
+import type { GoalRow } from "./goals";
+import type { HabitLogRow, HabitRow } from "./habits";
+import { migrateDeviceToAccount } from "./migrate";
+import { createNutritionRepo, type Food, type FoodFavorite, type Meal, type MealTemplate, type NutritionDay, type NutritionSettings, type Recipe, type SettingsInput, type WaterDay } from "./nutrition";
+import type { PlanDayRow } from "./plan";
+import type { ProfileRow, ZonesRow } from "./profile";
+import type { RaceResultRow, RaceRow } from "./races";
+import { withRemote } from "./remote";
+import type { Shoe } from "./shoes";
+import { memoryStore } from "./store";
+import type { StrengthExerciseLogRow, StrengthLibraryRow, StrengthPrescriptionRow, StrengthProgramRow, StrengthSessionRow, StrengthSetLogRow } from "./strength";
+import { type AccountTable, supabaseRemote, TABLE_SPECS, type TableSpec } from "./supabase";
+import { fakeSupabase, seedProfile, TABLE_COLUMNS } from "./testing/fake-supabase";
+import type { WellnessDay } from "./wellness";
+
+// PostgREST refuses a whole row when one of its fields has no column (PGRST204), so a field that exists only in our own
+// type makes the form fail for everybody with an account, while local mode works.
+
+const ME = "11111111-1111-4111-8111-111111111111";
+
+/** The row the repositories write to each account table. A new table must be added here (the type is exhaustive). */
+interface WrittenRows extends Record<AccountTable, object> {
+  shoes: Shoe;
+  races: RaceRow;
+  race_results: RaceResultRow;
+  plan_days: PlanDayRow;
+  athlete_zones: ZonesRow;
+  wellness_days: WellnessDay;
+  meals: Meal;
+  recipes: Recipe;
+  nutrition_settings: NutritionSettings;
+  nutrition_days: NutritionDay;
+  food_favorites: FoodFavorite;
+  meal_templates: MealTemplate;
+  water_days: WaterDay;
+  goals: GoalRow;
+  habits: HabitRow;
+  habit_logs: HabitLogRow;
+  coach_athletes: CoachAthlete;
+  ai_sessions: AiSession;
+  ai_messages: AiMessage;
+  ai_settings: AiSettings;
+  foods: Food;
+  strength_programs: StrengthProgramRow;
+  strength_sessions: StrengthSessionRow;
+  strength_prescriptions: StrengthPrescriptionRow;
+  strength_exercise_logs: StrengthExerciseLogRow;
+  strength_set_logs: StrengthSetLogRow;
+  strength_library: StrengthLibraryRow;
+  profiles: ProfileRow;
+  activities: ActivityRow;
+  activity_streams: ActivityStreamRow;
+}
+type FieldsWithoutColumn = { [K in AccountTable]: Exclude<keyof WrittenRows[K], keyof Tables<K>> extends infer F extends string ? `${K}.${F}` : never }[AccountTable];
+/** Every such field needs a `toDb` that takes it out. The type check fails when one is missing from this list, or is too many. */
+const WITHOUT_COLUMN: Record<FieldsWithoutColumn, unknown> = {
+  "activities.catalog_unit_code": "E1", // becomes catalog_unit_id
+  "nutrition_settings.water_ml_per_kg": 35, // only without an account
+};
+
+const SETTINGS: SettingsInput = { sex: "male", birth_year: 1985, height_cm: 181, weight_kg: 76, deficit_per_day: 250, water_ml_per_kg: null };
+
+function account() {
+  const fake = fakeSupabase({ userId: ME });
+  seedProfile(fake, ME);
+  const device = memoryStore();
+  return { fake, device, store: withRemote(device, supabaseRemote(fake.client)) };
+}
+
+describe("every field written to the account has a column", () => {
+  it("reads the columns of all account tables", () => {
+    for (const table of Object.keys(TABLE_SPECS)) expect(TABLE_COLUMNS.get(table)?.has("created_at"), table).toBe(true);
+  });
+
+  it.each(Object.entries(WITHOUT_COLUMN))("%s is taken out before the write", (path, value) => {
+    const [table, field] = path.split(".") as [AccountTable, string];
+    const spec: TableSpec = TABLE_SPECS[table];
+    const written = Object.keys(spec.toDb?.({ user_id: ME, [field]: value }, ME) ?? { [field]: value });
+    expect(written.filter((key) => !TABLE_COLUMNS.get(table)!.has(key))).toEqual([]);
+  });
+
+  it("the fake account refuses an unknown column like the real one", async () => {
+    const { fake } = account();
+    const { error } = await fake.client.from("nutrition_settings").insert({ user_id: ME, water_ml_per_kg: 35 } as never);
+    expect(error?.code).toBe("PGRST204");
+  });
+});
+
+describe("nutrition settings on the account", () => {
+  it("saves them, new and changed, without the water target", async () => {
+    const { fake, store } = account();
+    const repo = createNutritionRepo(store);
+    await repo.saveSettings({ ...SETTINGS, water_ml_per_kg: 40 });
+    await repo.saveSettings({ ...SETTINGS, weight_kg: 75, water_ml_per_kg: 40 });
+    expect(fake.rows("nutrition_settings")).toHaveLength(1);
+    expect(fake.rows("nutrition_settings")[0]).not.toHaveProperty("water_ml_per_kg");
+    expect((await repo.getSettings())?.weight_kg).toBe(75);
+    expect(await store.getAllKeys!()).toEqual([]);
+  });
+
+  it("moving the settings from the device works when they have a water target; that value is not moved", async () => {
+    const { device, store } = account();
+    await createNutritionRepo(device).saveSettings({ ...SETTINGS, water_ml_per_kg: 36 });
+    await createConsentsRepo(store).grant("nutrition_data", { text: "invented consent", channel: "web" });
+    const result = await migrateDeviceToAccount(store, (await store.remote!.current())!);
+    expect(result.moved.nutrition_settings).toBe(1);
+    const saved = await createNutritionRepo(store).getSettings();
+    expect(saved).toMatchObject({ sex: "male", weight_kg: 76 });
+    expect(saved).not.toHaveProperty("water_ml_per_kg");
+  });
+});

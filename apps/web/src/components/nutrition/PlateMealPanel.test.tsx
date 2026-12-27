@@ -7,7 +7,7 @@ import type { DayData, Repos } from "./model";
 describe("PlateMealPanel", () => {
   it("starts with the hint and the food picker, with no weight fields or confirm button, and is not a nested form", () => {
     const html = renderToStaticMarkup(
-      <PlateMealPanel data={{ day: "2026-12-08", foods: [], favorites: [], recent: [], portions: [] } as unknown as DayData} repos={{} as Repos} mealType="lunch" onSaved={() => {}} />,
+      <PlateMealPanel data={{ day: "2026-12-08", foods: [], favorites: [], recent: [], portions: [] } as unknown as DayData} repos={{} as Repos} mealType="lunch" eatenAt={() => null} onSaved={() => {}} />,
     );
     expect(html).toContain(t("nutrition.add.plateMode.hint"));
     expect(html).toContain('role="status"');

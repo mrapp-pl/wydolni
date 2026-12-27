@@ -8,6 +8,7 @@ import { checkNumber, toField, type NumberCheck } from "@/components/nutrition/f
 import { Select } from "@/components/nutrition/ui";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
+import { focusInvalidSoon } from "@/components/ui/FormErrors";
 import { SectionTitle } from "@/components/ui/SectionTitle";
 
 // Formularz karty podopiecznego (nowa karta i edycja). Zakresy liczb jak w bazie (migracja 20261112190000).
@@ -75,6 +76,7 @@ export function AthleteForm({ athlete, onSave, onCancel }: { athlete?: CoachAthl
   async function submit(event: FormEvent) {
     event.preventDefault();
     setSubmitted(true);
+    focusInvalidSoon(event.currentTarget as HTMLFormElement);
     if (!v.name.trim() || birthYear.error || weight.error || height.error || hrmax.error || lthr.error) return;
     setSaving(true);
     try {

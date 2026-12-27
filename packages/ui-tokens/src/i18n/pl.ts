@@ -28,7 +28,11 @@ import { plRecovery } from "./pl-recovery";
 import { plTrailGuide } from "./pl-trailguide";
 import { plPlansIcs } from "./pl-plans-ics";
 import { plRoadmap } from "./pl-roadmap";
+import { plStepTest } from "./pl-step-test";
 import { plStrength } from "./pl-strength";
+import { plCoachInvite } from "./pl-coach-invite";
+import { plCoachZones } from "./pl-coach-zones";
+import { plCoachHub } from "./pl-coach-hub";
 
 export const pl = {
   plans: { zero5k: { ics: plPlansIcs } },
@@ -97,6 +101,14 @@ export const pl = {
       day: "Kalendarz: {date}",
       dayDescription: "Otwórz ten dzień w kalendarzu",
       none: "Nic nie pasuje. Spróbuj innego słowa albo daty.",
+      yearDescription: "Podsumowanie roku z dziennika",
+      keywords: {
+        nutrition: "żywienie dieta kalorie posiłki woda",
+        journal: "treningi aktywności biegi",
+        races: "zawody biegi wyścigi",
+        trends: "wykresy waga sen statystyki",
+        settings: "moduły eksport kopia konto zgody",
+      },
       close: "Zamknij",
     },
     footerMenu: "Na skróty",
@@ -114,7 +126,8 @@ export const pl = {
     groupHealth: "Zdrowie i cele",
     groupTools: "Narzędzia i konto",
     assistant: "Asystent",
-    coach: "Podopieczni",
+    coach: "Karty podopiecznych",
+    athletes: "Podopieczni",
     strength: "Siłownia",
     connections: "Połączenia",
     calendar: "Kalendarz",
@@ -133,7 +146,8 @@ export const pl = {
       connections: "Pliki z zegarka, kalendarz, eksporty",
       settings: "Kopia i usunięcie danych, zgody, wygląd",
       assistant: "Asystent do pytań o trening",
-      coach: "Zaproszenia i podopieczni",
+      coach: "Karty podopiecznych dla asystenta",
+      athletes: "Treningi, plan i rozmowy z podopiecznymi",
       strength: "Plan siłowy i odhaczanie serii",
     },
   },
@@ -278,6 +292,17 @@ export const pl = {
   },
   // Akcje w pustych stanach tylko wtedy, gdy prowadzą do czegoś, co już działa (bez martwych przycisków).
   panel: {
+    shortcuts: {
+      title: "Skróty klawiszowe",
+      meal: "Dodaj posiłek",
+      workout: "Dodaj trening",
+      weight: "Wpisz wagę i sen",
+      jump: "Szybkie przejście (jak Ctrl+K)",
+      help: "Ta lista",
+      note: "Skróty nie działają podczas pisania w polu tekstowym. Wszystko jest też dostępne z menu i klawiszem Tab.",
+      enabled: "Skróty włączone na tym urządzeniu",
+      close: "Zamknij",
+    },
     today: {
       title: "Dziś",
       empty: "Nie masz nic zaplanowanego na dziś.",
@@ -386,7 +411,7 @@ export const pl = {
     placeholderTime10k: "50:00",
     placeholderTimeHm: "1:45:00",
     placeholderTimeMarathon: "4:00:00",
-    loadErrorHint: "Dane na tym urządzeniu mogą być chwilowo niedostępne. Spróbuj ponownie.",
+    loadErrorHint: "Dane mogą być chwilowo niedostępne. Spróbuj ponownie.",
     retry: "Spróbuj ponownie",
     updatedNow: "Zaktualizowano przed chwilą",
     updatedMinutes: {
@@ -448,4 +473,8 @@ export const pl = {
   recovery: plRecovery,
   roadmap: plRoadmap,
   strength: plStrength,
+  coachInvite: plCoachInvite,
+  coachHub: plCoachHub,
+  coachZones: plCoachZones,
+  stepTest: plStepTest,
 } as const;

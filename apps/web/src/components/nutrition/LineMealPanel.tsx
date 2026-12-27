@@ -12,14 +12,21 @@ import { RangeValue } from "@/components/ui/RangeValue";
 import { checkNumber, fmt, toField } from "./format";
 import type { DayData, Repos } from "./model";
 
-type Props = { data: DayData; repos: Repos; mealType: MealType; onSaved: () => void };
+type Props = {
+  data: DayData;
+  repos: Repos;
+  mealType: MealType;
+  /** Eating time from the form's "Godzina" field, read at the moment of saving. */
+  eatenAt: () => string | null;
+  onSaved: () => void;
+};
 
 /**
  * "Type one line" meal logging: a deterministic parser from `@wydolni/core` (no AI, no network) proposes items with
  * editable grams; nothing is saved until the user confirms. Portion-based amounts show a kcal range, typed weights a number.
  * Not a nested form (it lives inside the add-meal form): Enter in the field parses, buttons are `type="button"`.
  */
-export function LineMealPanel({ data, repos, mealType, onSaved }: Props) {
+export function LineMealPanel({ data, repos, mealType, eatenAt, onSaved }: Props) {
   const [text, setText] = useState("");
   const [parsed, setParsed] = useState<ParsedMealLine | null>(null);
   const [edits, setEdits] = useState<Record<number, string>>({});
@@ -50,6 +57,7 @@ export function LineMealPanel({ data, repos, mealType, onSaved }: Props) {
     if (busy || loggable.length === 0) return;
     setBusy(true);
     setFailed(false);
+    const eaten_at = eatenAt();
     try {
       for (const { resolved } of loggable) {
         if (!resolved) continue;
@@ -57,7 +65,7 @@ export function LineMealPanel({ data, repos, mealType, onSaved }: Props) {
         if (!food) continue;
         const entry = foodEntry(food, resolved.grams, "g");
         if (!entry) continue;
-        await repos.nutrition.addMeal({ day: data.day, meal_type: mealType, name: food.name, ...entry });
+        await repos.nutrition.addMeal({ day: data.day, meal_type: mealType, eaten_at, name: food.name, ...entry });
       }
       setStatus(tp("nutrition.add.line.added", loggable.length));
       setParsed(null);

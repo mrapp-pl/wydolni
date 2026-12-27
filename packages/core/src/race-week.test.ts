@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { parseRaceDate, raceWeekPlan, RACE_WEEK_DAYS } from "./race-week";
+import { addDays, dayRange } from "./calendar";
+import { parseRaceDate, raceWeekPlan, raceWeekSleep, RACE_WEEK_DAYS } from "./race-week";
 
 describe("parseRaceDate", () => {
   it("accepts ISO and Polish formats", () => {
@@ -47,5 +48,34 @@ describe("raceWeekPlan", () => {
   it("returns null for invalid dates", () => {
     expect(raceWeekPlan("2027-02-30", "2027-01-01")).toBeNull();
     expect(raceWeekPlan("2027-04-18", "nope")).toBeNull();
+  });
+});
+
+describe("raceWeekSleep (#2165)", () => {
+  const today = "2026-12-16";
+  const nights = (end: string, n: number, sleepHours: number) => dayRange(end, n).map((day) => ({ day, sleepHours }));
+  const usual = nights(addDays(today, -5), 28, 7.2);
+  const race = addDays(today, 3);
+
+  it("reports the last nights when they are at least 30 minutes below the usual", () => {
+    expect(raceWeekSleep([...usual, ...nights(today, 5, 6.4)], race, today)).toEqual({ avgHours: 6.4, usualHours: 7.2, diffMin: 48 });
+    expect(raceWeekSleep([...usual, ...nights(today, 5, 6.7)], race, today)?.diffMin).toBe(30);
+    expect(raceWeekSleep([...usual, ...nights(today, 5, 6.8)], race, today)).toBeNull();
+    expect(raceWeekSleep([...usual, ...nights(today, 5, 8)], race, today)).toBeNull();
+  });
+
+  it("is silent on race day, after it and more than 7 days before", () => {
+    const short = [...usual, ...nights(today, 5, 6)];
+    expect(raceWeekSleep(short, today, today)).toBeNull();
+    expect(raceWeekSleep(short, addDays(today, -1), today)).toBeNull();
+    expect(raceWeekSleep(short, addDays(today, 8), today)).toBeNull();
+    expect(raceWeekSleep(short, addDays(today, 7), today)).not.toBeNull();
+    expect(raceWeekSleep(short, addDays(today, 1), today)).not.toBeNull();
+  });
+
+  it("needs 4 recent nights and 14 nights of history", () => {
+    expect(raceWeekSleep([...usual, ...nights(today, 3, 6)], race, today)).toBeNull();
+    expect(raceWeekSleep([...nights(addDays(today, -5), 13, 7.2), ...nights(today, 5, 6)], race, today)).toBeNull();
+    expect(raceWeekSleep([], race, "nope")).toBeNull();
   });
 });

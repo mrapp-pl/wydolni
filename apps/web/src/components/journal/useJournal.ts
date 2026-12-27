@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createActivitiesRepo, type ActivitiesRepo, type ActivityRow } from "@wydolni/data/activities";
 import { loadShoesForJournal, type Shoe } from "@wydolni/data/shoes";
+import type { KeyValueStore } from "@wydolni/data";
 import { getStore } from "@/lib/data";
 
-/** Repozytorium dziennika na magazynie trybu lokalnego (localStorage). */
-export function useActivitiesRepo() {
-  return useMemo(() => createActivitiesRepo(getStore()), []);
+/** Repozytorium dziennika: magazyn panelu (urządzenie / konto) albo podany magazyn (np. podopiecznego trenera, tylko odczyt). */
+export function useActivitiesRepo(store?: KeyValueStore) {
+  return useMemo(() => createActivitiesRepo(store ?? getStore()), [store]);
 }
 
 /** Lista aktywności od najnowszej; null = jeszcze wczytujemy. */
@@ -45,9 +46,11 @@ export function useActivities() {
  * Buty do pola „Buty” w dzienniku i historia treningów do podpowiedzi pary.
  * `shoes` = null, gdy modułu butów nie ma w magazynie (pole ukryte) albo jeszcze wczytujemy.
  */
-export function useJournalShoes(repo: ActivitiesRepo, version = 0) {
+export function useJournalShoes(repo: ActivitiesRepo, version = 0, off = false) {
   const [state, setState] = useState<{ shoes: Shoe[] | null; history: ActivityRow[] }>({ shoes: null, history: [] });
   useEffect(() => {
+    // Podgląd trenera: buty sportowca nie są udostępniane, więc nie czytamy żadnych.
+    if (off) return;
     let alive = true;
     void Promise.all([loadShoesForJournal(getStore()), repo.list()]).then(([shoes, history]) => {
       if (alive) setState({ shoes, history });
@@ -55,6 +58,6 @@ export function useJournalShoes(repo: ActivitiesRepo, version = 0) {
     return () => {
       alive = false;
     };
-  }, [repo, version]);
+  }, [repo, version, off]);
   return state;
 }

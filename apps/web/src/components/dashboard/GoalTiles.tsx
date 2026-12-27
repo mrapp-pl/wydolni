@@ -21,7 +21,7 @@ function Tile({ tile }: { tile: TileModel }) {
       >
         <span className="flex min-w-0 items-center gap-2">
           <DomainIcon domain={tile.domain} icon={tile.icon} />
-          <Caption className="truncate">{tile.label}</Caption>
+          <Caption className="min-w-0 break-words">{tile.label}</Caption>
         </span>
         <span className="flex min-w-0 items-end justify-between gap-2">
           <span className="flex min-w-0 flex-col gap-0.5">

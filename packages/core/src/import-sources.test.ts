@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { importFreshness, summarizeImportSources } from "./import-sources";
+import { importCounts, importFreshness, summarizeImportSources } from "./import-sources";
+
+describe("importCounts", () => {
+  it("lists only what the source brought, in a stable order", () => {
+    expect(importCounts({ workouts: 20, sleepNights: 0, restingHr: 0, hrv: 0, weight: 0 })).toEqual([{ id: "workouts", count: 20 }]);
+    expect(importCounts({ workouts: 0, sleepNights: 3, restingHr: 2, hrv: 0, weight: 1 }).map((c) => c.id)).toEqual(["sleepNights", "restingHr", "weight"]);
+    expect(importCounts({ workouts: 0, sleepNights: 0, restingHr: 0, hrv: 0, weight: 0 })).toEqual([]);
+  });
+});
 
 describe("summarizeImportSources", () => {
   it("returns nothing for no data and ignores manual/strava rows", () => {

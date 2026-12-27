@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Alert, View } from "react-native";
-import { countAllData, deleteAllData, LOCAL_COLLECTIONS, type DataModule } from "@wydolni/data/account";
+import type { CsvExportKind } from "@wydolni/data/csv-export";
+import { countAllData, deleteAllData, moduleCounts } from "@wydolni/data/account";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -11,11 +12,9 @@ import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useAccount } from "@/lib/account";
-import { useModules } from "@/lib/modules";
+import { useStrengthOn } from "@/lib/coaching";
 import { store } from "@/lib/data";
 import { removeExportFiles, shareCsv, shareExport } from "./exportFile";
-
-const MODULE_ORDER: DataModule[] = ["journal", "plan", "races", "profile", "nutrition", "shoes", "wellness", "goals", "assistant"];
 
 type Message = { tone: "ok" | "bad"; text: string } | null;
 
@@ -23,6 +22,7 @@ const EMPTY_KEY = {
   training: "settings.data.export.more.csvEmpty",
   body: "settings.data.export.more.bodyEmpty",
   strength: "settings.data.export.more.strengthEmpty",
+  races: "settings.data.export.more.racesEmpty",
 } as const;
 
 /** „Twoje dane” w trybie lokalnym: podsumowanie, eksport (udostępnienie pliku) i usunięcie z potwierdzeniem. */
@@ -32,14 +32,9 @@ export function DataSettings() {
   const signedIn = useAccount().status === "signedIn";
   const [message, setMessage] = useState<Message>(null);
   const [busy, setBusy] = useState(false);
-  const strengthOn = useModules().modules.includes("strength");
+  const strengthOn = useStrengthOn().on;
 
-  const modules = counts
-    ? MODULE_ORDER.map((module) => ({
-        module,
-        count: LOCAL_COLLECTIONS.filter((c) => c.module === module).reduce((sum, c) => sum + counts[c.name], 0),
-      })).filter((m) => m.count > 0)
-    : [];
+  const modules = counts ? moduleCounts(counts) : [];
 
   async function exportData() {
     setBusy(true);
@@ -50,7 +45,7 @@ export function DataSettings() {
     else setMessage({ tone: "bad", text: t("settings.data.export.error") });
   }
 
-  async function exportCsv(kind: "training" | "body" | "strength") {
+  async function exportCsv(kind: CsvExportKind) {
     setBusy(true);
     const result = await shareCsv(kind);
     setBusy(false);
@@ -130,6 +125,10 @@ export function DataSettings() {
           <Button variant="secondary" label={t("settings.data.export.more.strengthAction")} onPress={() => exportCsv("strength")} disabled={busy} />
         </>
       ) : null}
+      <AppText variant="label">{t("settings.data.export.more.racesTitle")}</AppText>
+      <AppText tone="muted">{t("settings.data.export.more.racesLead")}</AppText>
+      {counts && counts.races === 0 ? <AppText tone="muted">{t("settings.data.export.more.racesEmpty")}</AppText> : null}
+      <Button variant="secondary" label={t("races.shareCsv")} onPress={() => exportCsv("races")} disabled={busy || !counts || counts.races === 0} />
       <AppText variant="caption" tone="muted">
         {t("settings.data.export.more.phoneHint")}
       </AppText>

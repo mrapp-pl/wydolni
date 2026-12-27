@@ -78,7 +78,7 @@ describe("obciążenie treningowe: sesyjne RPE (Foster 2001) i model CTL/ATL (Ba
   });
 
   it("sRPE = minuty × RPE: 60 min × 5 = 300; 45 min × 6 = 270; 90 min × 3 = 270 jednostek", () => {
-    expect(sessionLoad(act("2026-05-01", 3600, 5))).toEqual({ load: 300, estimated: false });
+    expect(sessionLoad(act("2026-05-01", 3600, 5))).toEqual({ load: 300, estimated: false, source: "rpe" });
     expect(sessionLoad(act("2026-05-01", 2700, 6)).load).toBe(270);
     expect(sessionLoad(act("2026-05-01", 5400, 3)).load).toBe(270);
   });
@@ -88,7 +88,7 @@ describe("obciążenie treningowe: sesyjne RPE (Foster 2001) i model CTL/ATL (Ba
     expect(estimateRpe({ unitCode: "E1" })).toBe(3);
     expect(estimateRpe({})).toBe(4);
     // 60 min × 3 = 180
-    expect(sessionLoad(act("2026-05-01", 3600, null, { unitCode: "E1" }))).toEqual({ load: 180, estimated: true });
+    expect(sessionLoad(act("2026-05-01", 3600, null, { unitCode: "E1" }))).toEqual({ load: 180, estimated: true, source: "guess" });
   });
 
   it("jeden impuls 600 w dniu końcowym: CTL = 600/42 = 14,3; ATL = 600/7 = 85,7; forma = −71,4", () => {

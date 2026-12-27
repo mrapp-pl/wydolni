@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Nowsze strony publiczne (/starty, /plany/maraton, tabele, kalkulator prędkości pionowej, RSS zmian).
 // Bez logowania, sieci i sekretów. Telefon (375 px) i desktop (1280 px): jeden h1, brak poziomego przewijania,

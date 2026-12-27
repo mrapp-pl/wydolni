@@ -2,7 +2,7 @@
 // pusta lista = plan zgodny z zasadami. Daty jako "YYYY-MM-DD" (tylko przenoszone do naruszeń).
 
 import { parseDecimal } from "./calculators";
-import { type Level, type UnitCategory, getUnit, isRotatedUnit } from "./catalog";
+import { type Level, type Phase, type UnitCategory, getUnit, isRotatedUnit } from "./catalog";
 import type { PaceZone } from "./paces";
 import { round1 } from "./round";
 import { pluralPl } from "./text";
@@ -21,12 +21,16 @@ export interface PlannedSession {
   quality?: boolean;
   /** długi bieg; domyślnie z katalogu */
   long?: boolean;
+  /** dose and paces were fitted to this runner's level (`level-plan.ts`), so the A/B/C recommendation does not apply */
+  fitted?: boolean;
 }
 
 export type WeekKind = "build" | "recovery" | "taper" | "race";
 
 export interface WeekPlan {
   kind?: WeekKind;
+  /** training phase; "S" (race-specific) allows a larger share of hard running */
+  phase?: Phase;
   sessions: PlannedSession[];
 }
 
@@ -85,6 +89,27 @@ export const WEEK_RULES = {
   maxSpecificPerBlock: 5,
 } as const;
 
+/**
+ * Largest share of hard running in a week of the race-specific phase ("S"); every other week keeps
+ * `WEEK_RULES.maxIntensityShare` (20%). Owner's number: change it only here.
+ */
+export const SPECIFIC_PHASE_INTENSITY_SHARE = 0.25;
+
+/** Share of hard running allowed in a week of the given phase. */
+export const maxIntensityShareFor = (phase: Phase | undefined): number =>
+  phase === "S" ? SPECIFIC_PHASE_INTENSITY_SHARE : WEEK_RULES.maxIntensityShare;
+
+/**
+ * Largest share of the long run by the number of running days: with fewer runs one of them has to be a bigger part of
+ * the week (three equal runs are already 33% each). Six and more days keep the classic 30%.
+ */
+export function maxLongShareFor(runs: number): number {
+  if (runs <= 3) return 0.45;
+  if (runs === 4) return 0.4;
+  if (runs === 5) return 0.36;
+  return WEEK_RULES.maxLongShare;
+}
+
 /** Strefy powyżej drugiego zakresu — liczą się do 20% intensywności. */
 export const INTENSE_ZONES: readonly PaceZone[] = ["Q", "THM", "T10K", "T5K", "I", "R"];
 
@@ -96,6 +121,16 @@ export const SESSION_LIMITS: readonly { zones: PaceZone[]; maxShare: number; max
   { zones: ["T10K"], maxShare: 0.12, label: "tempo 10 km" },
   { zones: ["THM"], maxShare: 0.2, label: "tempo półmaratonu" },
 ];
+
+/** Race-pace sessions may be a bit larger close to the race (phases S and T); the week's total still applies. */
+export const SPECIFIC_SESSION_SHARE: Partial<Record<PaceZone, number>> = { T5K: 0.12, T10K: 0.16 };
+
+/** Session limit (share of the week's km) for a zone in the given phase; null = no limit for this zone. */
+export function sessionShareFor(zone: PaceZone, phase: Phase | undefined): number | null {
+  const base = SESSION_LIMITS.find((l) => l.zones.includes(zone))?.maxShare ?? null;
+  const specific = phase === "S" || phase === "T" ? SPECIFIC_SESSION_SHARE[zone] : undefined;
+  return base === null ? null : Math.max(base, specific ?? 0);
+}
 
 // --- tydzień -----------------------------------------------------------------
 
@@ -127,6 +162,7 @@ export function weekVolumeKm(week: WeekPlan): number {
 export function validateWeek(week: WeekPlan, options: { level?: Level } = {}): Violation[] {
   const sessions = week.sessions.map(resolve);
   const total = weekVolumeKm(week);
+  const runs = sessions.filter((s) => s.distanceKm > 0).length;
   const violations: Violation[] = [];
 
   const quality = sessions.filter((s) => s.quality && !s.long);
@@ -149,11 +185,12 @@ export function validateWeek(week: WeekPlan, options: { level?: Level } = {}): V
 
   if (total > 0) {
     const intense = sum(sessions.flatMap((s) => INTENSE_ZONES.map((z) => s.workKm?.[z] ?? 0)));
-    if (intense > total * WEEK_RULES.maxIntensityShare) {
+    const maxShare = maxIntensityShareFor(week.phase);
+    if (intense > total * maxShare + 1e-9) {
       violations.push({
         code: "INTENSITY_OVER_20",
         severity: "error",
-        message: `Intensywność powyżej drugiego zakresu to ${pct(intense / total)} tygodnia (${km(intense)}); limit 20% (80/20).`,
+        message: `Intensywność powyżej drugiego zakresu to ${pct(intense / total)} tygodnia (${km(intense)}); limit ${pct(maxShare)}${maxShare === WEEK_RULES.maxIntensityShare ? " (80/20)" : ""}.`,
       });
     }
   }
@@ -175,12 +212,14 @@ export function validateWeek(week: WeekPlan, options: { level?: Level } = {}): V
       for (const limit of SESSION_LIMITS) {
         const work = sum(limit.zones.map((z) => s.workKm?.[z] ?? 0));
         if (work <= 0) continue;
-        const cap = Math.min(total * limit.maxShare, limit.maxKm ?? Number.POSITIVE_INFINITY);
-        if (work > cap) {
+        // a limit shared by several zones grows only when all the work is in the race-pace zone
+        const share = Math.min(...limit.zones.filter((z) => (s.workKm?.[z] ?? 0) > 0).map((z) => sessionShareFor(z, week.phase) ?? limit.maxShare));
+        const cap = Math.min(total * share, limit.maxKm ?? Number.POSITIVE_INFINITY);
+        if (work > cap + 1e-9) {
           violations.push({
             code: "SESSION_LIMIT",
             severity: "warning",
-            message: `Sesja: ${limit.label} ${km(work)}, limit ${km(cap)} (${pct(limit.maxShare)} tygodnia${limit.maxKm ? `, maks. ${limit.maxKm} km` : ""}).`,
+            message: `Sesja: ${limit.label} ${km(work)}, limit ${km(cap)} (${pct(share)} tygodnia${limit.maxKm ? `, maks. ${limit.maxKm} km` : ""}).`,
             date: s.date,
             ...(s.unit ? { unit: s.unit } : {}),
           });
@@ -189,7 +228,7 @@ export function validateWeek(week: WeekPlan, options: { level?: Level } = {}): V
     }
 
     if (s.long) {
-      const tooFar = total > 0 && s.distanceKm > total * WEEK_RULES.maxLongShare;
+      const tooFar = total > 0 && s.distanceKm > total * maxLongShareFor(runs) + 1e-9;
       const tooLong = s.durationMin !== undefined && s.durationMin > WEEK_RULES.maxLongMinutes;
       if (tooFar || tooLong) {
         violations.push({
@@ -197,14 +236,14 @@ export function validateWeek(week: WeekPlan, options: { level?: Level } = {}): V
           severity: "warning",
           message: tooLong
             ? `Długi bieg trwa ${Math.round(s.durationMin!)} min; maksimum ok. 2,5 h.`
-            : `Długi bieg to ${pct(s.distanceKm / total)} tygodnia; zalecane 25–30%.`,
+            : `Długi bieg to ${pct(s.distanceKm / total)} tygodnia; przy ${runs} ${pluralPl(runs, "biegu", "biegach", "biegach")} w tygodniu najwyżej ${pct(maxLongShareFor(runs))}.`,
           date: s.date,
           ...(s.unit ? { unit: s.unit } : {}),
         });
       }
     }
 
-    if (options.level && s.unit) {
+    if (options.level && s.unit && !s.fitted) {
       const u = getUnit(s.unit);
       if (u && !u.levels.includes(options.level)) {
         violations.push({

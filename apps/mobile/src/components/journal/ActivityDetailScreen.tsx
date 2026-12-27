@@ -2,6 +2,7 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { View } from "react-native";
 import { chartSeries, DECOUPLING_OK_PCT, detectIntervals, hrDrift, splits } from "@wydolni/core/activity-analysis";
+import { isRunLike } from "@wydolni/core/activity-model";
 import { bestEfforts, type BestEffortKey } from "@wydolni/core/best-efforts";
 import { canExportGpx } from "@wydolni/core/activity-gpx-export";
 import { getUnit } from "@wydolni/core/catalog";
@@ -21,12 +22,13 @@ import { PaceRhythm } from "@/components/ui/PaceRhythm";
 import { Screen } from "@/components/ui/Screen";
 import { Stat as UiStat } from "@/components/ui/Stat";
 import { useAppTheme } from "@/theme";
-import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, paceText, sportLabel } from "./format";
+import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, rate, sportLabel } from "./format";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { BestEffortsCard } from "./BestEffortsCard";
 import { CompareRunCard } from "./CompareRunCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { HrBandsCard } from "./HrBandsCard";
+import { LastMealLine } from "./LastMealLine";
 import { RaceReviewCard } from "./RaceReviewCard";
 import { SmallWinCard } from "./SmallWinCard";
 import { TrimCard } from "./TrimCard";
@@ -35,6 +37,7 @@ import { ShoePicker } from "./ShoePicker";
 import { RpePicker } from "./RpePicker";
 import { useToast } from "@/components/ui/Toast";
 import { notifyJournalChanged, useActivitiesRepo, useJournalShoes } from "./useJournal";
+import { useClimbHint } from "./useClimbHint";
 
 
 const EFFORT_LABEL: Record<BestEffortKey, MessageKey> = {
@@ -44,11 +47,11 @@ const EFFORT_LABEL: Record<BestEffortKey, MessageKey> = {
   "30min": "journal.efforts.min30",
 };
 
-function Stat({ label, value, suffix }: { label: string; value: string | null; suffix?: string }) {
+function Stat({ label, value, suffix, hint }: { label: string; value: string | null; suffix?: string; hint?: string }) {
   if (value === null) return null;
   return (
     <View style={{ width: "50%", paddingVertical: space.xs }}>
-      <UiStat label={label} value={value} unit={suffix} />
+      <UiStat label={label} value={value} unit={suffix} hint={hint} />
     </View>
   );
 }
@@ -137,18 +140,22 @@ export function ActivityDetailScreen({ id }: { id: string }) {
     };
   }, [repo, id, attempt]);
 
+  const climbHint = useClimbHint(repo, data?.activity ?? null);
   const samples = data?.stream?.samples;
+  const watchLaps = data?.stream?.laps;
   const analysis = useMemo(() => {
     if (!samples?.length) return null;
-    return { splits: splits(samples), intervals: detectIntervals(samples), drift: hrDrift(samples) };
-  }, [samples]);
+    return { splits: splits(samples), intervals: detectIntervals(samples, { laps: watchLaps }), drift: hrDrift(samples) };
+  }, [samples, watchLaps]);
 
   // Brand motif from the user's own recording: pace per full km (the same rule as the web activity screen).
   const rhythmPaces = analysis ? analysis.splits.filter((x) => !x.partial).map((x) => x.paceSPerKm) : [];
 
   // Altitude samples of the same recording (the web screen draws the same motif); null when the file has none.
   // Strava data never enters our own analyses (same rule as the web card).
-  const efforts = useMemo(() => (data?.activity?.source === "strava" || !samples?.length ? [] : bestEfforts(samples)), [data?.activity?.source, samples]);
+  // Fastest 5 and 10 km per kilometre make sense for a run only: a ride would show "2:28/km" as its best effort.
+  const withEfforts = data?.activity != null && data.activity.source !== "strava" && isRunLike(data.activity.sport);
+  const efforts = useMemo(() => (withEfforts && samples?.length ? bestEfforts(samples) : []), [withEfforts, samples]);
   const eleSamples = useMemo(() => (samples?.length ? chartSeries(samples, { windowS: 45 }).flatMap((p) => (p.ele === null ? [] : [p.ele])) : []), [samples]);
   const eleRange = eleSamples.length >= 2 ? { min: Math.round(Math.min(...eleSamples)), max: Math.round(Math.max(...eleSamples)) } : null;
 
@@ -263,6 +270,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
   const avgDrop = drops.length ? drops.reduce((x, y) => x + y, 0) / drops.length : null;
   const unitInfo = a.catalog_unit_code ? getUnit(a.catalog_unit_code) : undefined;
 
+  const speed = rate(a);
   return (
     <Screen keyboardShouldPersistTaps="handled">
       <Stack.Screen options={{ title: activityTitle(a) }} />
@@ -274,13 +282,14 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         <View style={{ flexDirection: "row", flexWrap: "wrap" }}>
           <Stat label={t("journal.stat.distance")} value={kmText(a.distance_m)} suffix={t("journal.unitSuffix.km")} />
           <Stat label={t("journal.stat.duration")} value={durationText(a.duration_s)} />
-          <Stat label={t("journal.stat.pace")} value={paceText(a.duration_s, a.distance_m)} suffix={t("journal.unitSuffix.pace")} />
+          <Stat label={speed?.label ?? t("journal.stat.pace")} value={speed?.value ?? null} suffix={speed?.unit} />
           <Stat label={t("journal.stat.avgHr")} value={num(a.avg_hr)} suffix={t("journal.unitSuffix.bpm")} />
           <Stat label={t("journal.stat.maxHr")} value={num(a.max_hr)} suffix={t("journal.unitSuffix.bpm")} />
-          <Stat label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} suffix={t("journal.unitSuffix.meter")} />
+          <Stat label={t("journal.stat.elevation")} value={num(a.elevation_gain_m)} suffix={t("journal.unitSuffix.meter")} hint={climbHint} />
           <Stat label={t("journal.stat.cadence")} value={num(a.avg_cadence)} suffix={t("journal.unitSuffix.spm")} />
           <Stat label={t("journal.stat.power")} value={num(a.avg_power)} suffix={t("journal.unitSuffix.watt")} />
         </View>
+        <LastMealLine activity={a} />
       </Section>
 
       {rhythmPaces.length >= 3 ? (
@@ -322,7 +331,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
 
       <HrBandsCard source={a.source} samples={samples} />
 
-      {a.source !== "strava" ? (
+      {withEfforts ? (
         <Section title={t("journal.efforts.title")} note={t("journal.efforts.note")}>
           {efforts.length === 0 ? (
             <AppText tone="muted">{t("journal.efforts.empty")}</AppText>
@@ -348,7 +357,7 @@ export function ActivityDetailScreen({ id }: { id: string }) {
       ) : null}
 
       {intervals ? (
-        <Section title={t("journal.detail.intervals")} note={t("journal.detail.intervalsNote")}>
+        <Section title={t(intervals.source === "laps" ? "journal.detail.intervalsWatch" : "journal.detail.intervals")} note={t(intervals.source === "laps" ? "journal.detail.intervalsWatchNote" : "journal.detail.intervalsNote")}>
           <Table
             head={[t("journal.detail.rep"), t("journal.detail.distance"), t("journal.detail.pace"), t("journal.detail.hr"), t("journal.detail.rest")]}
             flex={[0.6, 1, 1, 1, 1.2]}
@@ -356,21 +365,23 @@ export function ActivityDetailScreen({ id }: { id: string }) {
               const rest = intervals.rests[i];
               return [
                 String(rep.index),
-                `${Math.round(rep.distanceM)} m`,
-                formatPace(rep.paceSPerKm),
+                rep.distanceM > 0 ? `${Math.round(rep.distanceM)} m` : formatDuration(rep.durationS),
+                rep.paceSPerKm > 0 ? formatPace(rep.paceSPerKm) : null,
                 rep.avgHr === null ? null : String(Math.round(rep.avgHr)),
-                rest ? `${formatDuration(rest.durationS)}${rest.hrDrop !== null ? ` −${Math.round(rest.hrDrop)}` : ""}` : "",
+                rest && rest.durationS > 0 ? `${formatDuration(rest.durationS)}${Math.round(rest.hrDrop ?? 0) > 0 ? ` −${Math.round(rest.hrDrop!)}` : ""}` : "",
               ];
             })}
           />
-          <AppText>
-            {t("journal.detail.spread", {
-              fast: formatPace(intervals.spread.fastestPaceSPerKm),
-              slow: formatPace(intervals.spread.slowestPaceSPerKm),
-              range: Math.round(intervals.spread.rangeSPerKm),
-            })}
-          </AppText>
-          {avgDrop !== null ? <AppText>{t("journal.detail.recovery", { bpm: Math.round(avgDrop) })}</AppText> : null}
+          {intervals.spread.avgPaceSPerKm > 0 ? (
+            <AppText>
+              {t("journal.detail.spread", {
+                fast: formatPace(intervals.spread.fastestPaceSPerKm),
+                slow: formatPace(intervals.spread.slowestPaceSPerKm),
+                range: Math.round(intervals.spread.rangeSPerKm),
+              })}
+            </AppText>
+          ) : null}
+          {avgDrop !== null && Math.round(avgDrop) > 0 ? <AppText>{t("journal.detail.recovery", { bpm: Math.round(avgDrop) })}</AppText> : null}
         </Section>
       ) : null}
 
@@ -423,9 +434,9 @@ export function ActivityDetailScreen({ id }: { id: string }) {
 
       <EfficiencyLineCard repo={repo} activity={a} />
 
-      <FitnessUpdateCard activityId={a.id} source={a.source} localDate={a.local_date} samples={samples} />
+      <FitnessUpdateCard activityId={a.id} source={a.source} sport={a.sport} rpe={a.rpe} localDate={a.local_date} samples={samples} />
 
-      <BestEffortsCard source={a.source} samples={samples} />
+      <BestEffortsCard source={a.source} sport={a.sport} samples={samples} />
 
       <TrimCard title={a.title} sport={a.sport} startedAt={a.started_at} localDate={a.local_date} source={a.source} samples={samples} />
 

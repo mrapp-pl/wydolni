@@ -4,6 +4,7 @@
 
 import { addDays } from "./calendar";
 import { type AdaptiveTdee, type EnergyDay, adaptiveTdee } from "./adaptive-tdee";
+import { withoutOpenDay } from "./local-day";
 import { mean } from "./stats";
 
 export interface TrendDay {
@@ -125,9 +126,11 @@ export interface TrendSeries {
 
 /**
  * Serie zakresu `weeks` tygodni kończącego się na `end`. `days` może zawierać też dni sprzed zakresu
- * (średnia 7-dniowa wagi i TDEE potrzebują historii).
+ * (średnia 7-dniowa wagi i TDEE potrzebują historii). Z `today` kalorie i kroki dzisiejszego, niezamkniętego dnia
+ * nie wchodzą do serii ani średnich.
  */
-export function buildTrendSeries(days: TrendDay[], options: { end: string; weeks: number; formulaTdee?: number | null }): TrendSeries {
+export function buildTrendSeries(allDays: TrendDay[], options: { end: string; weeks: number; formulaTdee?: number | null; today?: string }): TrendSeries {
+  const days = withoutOpenDay(allDays, options.today);
   const count = options.weeks * 7;
   const start = addDays(options.end, -(count - 1));
   const byDay = new Map(days.map((d) => [d.day, d]));
@@ -171,16 +174,16 @@ export const COMPARISON_MIN_COUNT = 3;
 
 /**
  * Porównanie średniej z ostatnich `weeks` tygodni (do `end`) ze średnią z `weeks` tygodni wcześniej.
- * Zwraca null, gdy w którymkolwiek okresie jest mniej niż `COMPARISON_MIN_COUNT` pomiarów.
+ * Zwraca null, gdy w którymkolwiek okresie jest mniej niż `COMPARISON_MIN_COUNT` pomiarów. `today` jak w `buildTrendSeries`.
  */
-export function comparePeriods(days: TrendDay[], metric: TrendMetric, options: { end: string; weeks: number }): PeriodComparison | null {
+export function comparePeriods(days: TrendDay[], metric: TrendMetric, options: { end: string; weeks: number; today?: string }): PeriodComparison | null {
   const count = Math.round(options.weeks) * 7;
   if (!(count > 0)) return null;
   const currentStart = addDays(options.end, -(count - 1));
   const previousStart = addDays(currentStart, -count);
   const cur: number[] = [];
   const prev: number[] = [];
-  for (const d of days) {
+  for (const d of withoutOpenDay(days, options.today)) {
     const v = d[metric];
     if (!has(v)) continue;
     if (d.day >= currentStart && d.day <= options.end) cur.push(v);
@@ -225,23 +228,21 @@ export interface GroupComparison {
 }
 
 /**
- * Porównanie średniej wskaźnika w dniach z warunkiem i bez (z przesunięciem `lag` dni: 1 = następny dzień).
+ * Porównanie średniej wskaźnika w dniach z warunkiem i bez, w obrębie tego samego dnia. Sen należy do dnia przebudzenia
+ * (`sleepDay` w health-import.ts), więc poranne tętno i HRV po nocy z wpisu dnia D są też we wpisie dnia D (#2161).
  * Null, gdy którakolwiek grupa ma mniej niż `minSamples` dni.
  */
 export function compareGroups(
   days: TrendDay[],
-  options: { condition: (d: TrendDay) => boolean | null; metric: TrendMetric; lag?: number; minSamples?: number },
+  options: { condition: (d: TrendDay) => boolean | null; metric: TrendMetric; minSamples?: number },
 ): GroupComparison | null {
-  const lag = options.lag ?? 0;
   const minSamples = options.minSamples ?? INSIGHT.minSamples;
-  const byDay = new Map(days.map((d) => [d.day, d]));
   const yes: number[] = [];
   const no: number[] = [];
   for (const d of days) {
     const cond = options.condition(d);
     if (cond === null) continue;
-    const target = byDay.get(lag === 0 ? d.day : addDays(d.day, lag));
-    const v = target?.[options.metric];
+    const v = d[options.metric];
     if (!has(v)) continue;
     (cond ? yes : no).push(v);
   }
@@ -266,7 +267,7 @@ export function trendInsights(days: TrendDay[]): Insight[] {
   const out: Insight[] = [];
   const sleep = pl(INSIGHT.shortSleepHours);
 
-  const rhr = compareGroups(days, { condition: sleepShort, metric: "rhr", lag: 1 });
+  const rhr = compareGroups(days, { condition: sleepShort, metric: "rhr" });
   if (rhr && Math.abs(rhr.diff) >= 1) {
     out.push({
       code: "SLEEP_SHORT_RHR",
@@ -278,7 +279,7 @@ export function trendInsights(days: TrendDay[]): Insight[] {
     });
   }
 
-  const hrv = compareGroups(days, { condition: sleepShort, metric: "hrv", lag: 1 });
+  const hrv = compareGroups(days, { condition: sleepShort, metric: "hrv" });
   if (hrv && Math.abs(hrv.diff) >= 2) {
     out.push({
       code: "SLEEP_SHORT_HRV",
@@ -287,7 +288,7 @@ export function trendInsights(days: TrendDay[]): Insight[] {
     });
   }
 
-  const mood = compareGroups(days, { condition: sleepShort, metric: "mood", lag: 0 });
+  const mood = compareGroups(days, { condition: sleepShort, metric: "mood" });
   if (mood && Math.abs(mood.diff) >= 0.3) {
     out.push({
       code: "SLEEP_SHORT_MOOD",
@@ -299,7 +300,6 @@ export function trendInsights(days: TrendDay[]): Insight[] {
   const energy = compareGroups(days, {
     condition: (d) => (has(d.steps) ? d.steps >= INSIGHT.activeSteps : null),
     metric: "energy",
-    lag: 0,
   });
   if (energy && Math.abs(energy.diff) >= 0.3) {
     out.push({

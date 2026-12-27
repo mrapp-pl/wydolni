@@ -12,6 +12,8 @@ export interface MacroBar {
   /** Replaces the formatted target in the text (e.g. a range "250–300"); `target` still drives the bar. */
   targetText?: string;
   unit: string;
+  /** Small muted line under the bar (e.g. "4,1 g/kg"); omit for none. */
+  caption?: string;
 }
 
 /**
@@ -59,6 +61,7 @@ export function MacroBars({
                 <div className={`h-full rounded-pill ${DOMAIN_FILL[domain]}`} style={{ width: `${Math.round(p.fraction * 100)}%` }} />
               </div>
             ) : null}
+            {bar.caption ? <span className="text-sm text-muted tabular-nums">{bar.caption}</span> : null}
           </li>
         );
       })}

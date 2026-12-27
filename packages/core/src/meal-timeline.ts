@@ -52,23 +52,24 @@ export function mealTimeline<T extends TimelineMealInput>(
 ): MealTimeline<T> {
   const blockMinutes = options.blockMinutes ?? TIMELINE_BLOCK_MINUTES;
   const longGap = options.longGapMinutes ?? TIMELINE_LONG_GAP_MINUTES;
-  const timed: { meal: T; minutes: number; index: number }[] = [];
+  // Order and gaps by the real instant: the wall clock jumps on the DST nights (#core-edge-audit).
+  const timed: { meal: T; minutes: number; at: number; index: number }[] = [];
   const untimed: T[] = [];
   meals.forEach((meal, index) => {
     const minutes = meal.eaten_at === null ? null : minutesOfDay(meal.eaten_at);
     if (minutes === null) untimed.push(meal);
-    else timed.push({ meal, minutes, index });
+    else timed.push({ meal, minutes, at: Date.parse(meal.eaten_at as string) / 60_000, index });
   });
-  timed.sort((a, b) => a.minutes - b.minutes || a.index - b.index);
+  timed.sort((a, b) => a.at - b.at || a.index - b.index);
 
   const blocks: TimelineBlock<T>[] = [];
-  let lastMinutes = 0;
-  for (const { meal, minutes } of timed) {
+  let lastAt = 0;
+  for (const { meal, minutes, at } of timed) {
     const current = blocks[blocks.length - 1];
-    if (current && minutes - lastMinutes <= blockMinutes) {
+    if (current && at - lastAt <= blockMinutes) {
       current.meals.push(meal);
     } else {
-      const gap = current ? minutes - lastMinutes : null;
+      const gap = current ? Math.round(at - lastAt) : null;
       blocks.push({
         time: warsawLocalTime(meal.eaten_at as string),
         minutes,
@@ -78,7 +79,7 @@ export function mealTimeline<T extends TimelineMealInput>(
         longGapBefore: gap !== null && gap >= longGap,
       });
     }
-    lastMinutes = minutes;
+    lastAt = at;
   }
   for (const block of blocks) {
     block.totals = mealTotals(block.meals);

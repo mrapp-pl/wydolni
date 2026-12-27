@@ -1,4 +1,5 @@
-// Strefy tętna. Trzy źródła w kolejności ważności:
+// Strefy tętna. Źródła w kolejności ważności:
+// 0. granice pięciu stref przepisane z raportu z badania (`HrReportLimits`) — bez przeliczania,
 // 1. badanie wydolnościowe (LT1/LT2) — górna granica easy z LT1, próg wokół LT2,
 // 2. LTHR (Friel),
 // 3. HRmax (% z tabeli współczynników w paces.ts).
@@ -25,6 +26,8 @@ export interface HrZoneSet {
   /** źródło nadrzędne (najważniejsze dostępne) */
   source: HrZoneSource;
   zones: HrZone[];
+  /** five-zone limits typed from the lab report; present only when they decided the zones above */
+  report?: HrReportLimits;
 }
 
 export interface LabThresholds {
@@ -92,14 +95,91 @@ export function hrZonesFromLab({ lt1, lt2 }: LabThresholds): HrZone[] {
   ];
 }
 
-/** Wybiera najlepsze dostępne źródło i uzupełnia brakujące strefy z HRmax. */
-export function resolveHrZones(input: { hrmax?: number; lthr?: number; lab?: LabThresholds }): HrZoneSet | null {
+// ── Five zones exactly as printed in a lab report ────────────────────────────
+
+/**
+ * Limits copied from the report, bpm: [bottom of zone 1, top of zone 1, top of 2, top of 3, top of 4, top of zone 5].
+ * A top belongs to its own zone and the next zone starts one beat higher, so "130–150, 150–165" (shared limit) and
+ * "130–150, 151–165" both read as 150 → zone 2, 151 → zone 3. Same convention as LT1 (E ends at LT1 inclusive).
+ */
+export type HrReportLimits = readonly [number, number, number, number, number, number];
+
+export const HR_REPORT_LIMIT_COUNT = 6;
+/** Accepted heart rate, bpm — the same range as the other heart-rate fields of the profile form. */
+export const HR_REPORT_RANGE = { min: 60, max: 240 } as const;
+
+export type HrReportErrorCode = "missing" | "range" | "order";
+export type HrReportCheck =
+  | { kind: "empty" }
+  | { kind: "ok"; limits: HrReportLimits }
+  /** one entry per field; null = this field is fine */
+  | { kind: "error"; errors: (HrReportErrorCode | null)[] };
+
+/**
+ * Checks six typed limits (null = empty field, NaN = not a number). All empty = no report limits; otherwise every field
+ * is required, whole bpm within `HR_REPORT_RANGE`, each strictly higher than the previous one.
+ */
+export function checkHrReportLimits(values: readonly (number | null)[]): HrReportCheck {
+  const v = Array.from({ length: HR_REPORT_LIMIT_COUNT }, (_, i) => values[i] ?? null);
+  if (v.every((x) => x === null)) return { kind: "empty" };
+  const inRange = (x: number) => Number.isInteger(x) && x >= HR_REPORT_RANGE.min && x <= HR_REPORT_RANGE.max;
+  let previous = -Infinity;
+  const errors = v.map((x): HrReportErrorCode | null => {
+    if (x === null) return "missing";
+    if (!inRange(x)) return "range";
+    const ordered = x > previous;
+    previous = Math.max(previous, x);
+    return ordered ? null : "order";
+  });
+  return errors.some((e) => e !== null) ? { kind: "error", errors } : { kind: "ok", limits: v as unknown as HrReportLimits };
+}
+
+/** Safe read of limits from stored JSON (`athlete_zones.hr_zones.report`); anything malformed → null (calculated zones). */
+export function readHrReportLimits(hrZones: unknown): HrReportLimits | null {
+  if (typeof hrZones !== "object" || hrZones === null) return null;
+  const raw = (hrZones as Record<string, unknown>).report;
+  if (!Array.isArray(raw) || raw.length !== HR_REPORT_LIMIT_COUNT || !raw.every((x): x is number => typeof x === "number")) return null;
+  const check = checkHrReportLimits(raw);
+  return check.kind === "ok" ? check.limits : null;
+}
+
+export interface HrReportZone {
+  zone: 1 | 2 | 3 | 4 | 5;
+  min: number;
+  max: number;
+}
+
+/** The five report zones with inclusive, gap-free bounds. */
+export function hrReportZones(limits: HrReportLimits): HrReportZone[] {
+  return ([1, 2, 3, 4, 5] as const).map((zone) => ({ zone, min: zone === 1 ? limits[0] : limits[zone - 1]! + 1, max: limits[zone]! }));
+}
+
+/**
+ * Report zones → named zones of the app:
+ *   1 + 2 → E and L (easy ends at the top of zone 2), 3 → Z2 („drugi zakres”), 4 → Q (threshold), 5 → I (VO₂max).
+ * `hrBands()` then cuts at the tops of zones 2, 3 and 4: easy = 1–2, steady = 3, threshold = 4, hard = 5. The outer
+ * bands stay open, so beats below zone 1 or above the top of zone 5 are still counted. Race-pace zones (THM, T10K, T5K)
+ * are not in such a report — `resolveHrZones` keeps calculating them from HRmax.
+ */
+export function hrZonesFromReport(limits: HrReportLimits): HrZone[] {
+  const [z1, z2, z3, z4, z5] = hrReportZones(limits) as [HrReportZone, HrReportZone, HrReportZone, HrReportZone, HrReportZone];
+  const zone = (code: HrZoneCode, from: HrReportZone, to: HrReportZone): HrZone => ({ code, min: from.min, max: to.max, source: "lab" });
+  return [zone("E", z1, z2), zone("L", z1, z2), zone("Z2", z3, z3), zone("Q", z4, z4), zone("I", z5, z5)];
+}
+
+/** Wybiera najlepsze dostępne źródło i uzupełnia brakujące strefy z HRmax. Granice z raportu wygrywają ze wszystkim. */
+export function resolveHrZones(input: { hrmax?: number; lthr?: number; lab?: LabThresholds; report?: HrReportLimits | null }): HrZoneSet | null {
   const { hrmax, lthr, lab } = input;
+  const checked = input.report ? checkHrReportLimits(input.report) : null;
+  const report: { report?: HrReportLimits } = checked?.kind === "ok" ? { report: checked.limits } : {};
   const valid = (n: number | undefined): n is number => n !== undefined && Number.isFinite(n) && n > 0;
 
   let source: HrZoneSource;
   let primary: HrZone[];
-  if (lab && valid(lab.lt1) && valid(lab.lt2) && lab.lt1 < lab.lt2) {
+  if (report.report) {
+    source = "lab";
+    primary = hrZonesFromReport(report.report);
+  } else if (lab && valid(lab.lt1) && valid(lab.lt2) && lab.lt1 < lab.lt2) {
     source = "lab";
     primary = hrZonesFromLab(lab);
   } else if (valid(lthr)) {
@@ -111,13 +191,13 @@ export function resolveHrZones(input: { hrmax?: number; lthr?: number; lab?: Lab
     return null;
   }
 
-  if (!valid(hrmax)) return { source, zones: primary };
+  if (!valid(hrmax)) return { source, zones: primary, ...report };
   const fallback = hrZonesFromHrmax(hrmax);
   const zones = HR_ZONE_CODES.flatMap((code) => {
     const zone = primary.find((z) => z.code === code) ?? fallback.find((z) => z.code === code);
     return zone ? [zone] : [];
   });
-  return { source, zones };
+  return { source, zones, ...report };
 }
 
 /** Strefa 1–5 wg metody Karvonena (rezerwa tętna), granice w uderzeniach/min, włącznie. */

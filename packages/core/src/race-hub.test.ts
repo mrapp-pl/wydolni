@@ -66,7 +66,12 @@ describe("raceBlockSummary", () => {
   ];
 
   it("dni od poprzedniego startu do dnia przed startem, wykonanie i najbliższe dni", () => {
-    const s = raceBlockSummary({ raceDate: "2027-01-17", today: "2027-01-09", days, previousRaceDate: "2026-12-20", executedKm: 21.04 })!;
+    const executed = [
+      { date: "2026-12-01", distanceKm: 300 }, // przed poprzednim startem — inny blok
+      { date: "2027-01-05", distanceKm: 12.04 },
+      { date: "2027-01-08", distanceKm: 9 },
+    ];
+    const s = raceBlockSummary({ raceDate: "2027-01-17", today: "2027-01-09", days, previousRaceDate: "2026-12-20", executed })!;
     expect(s.from).toBe("2027-01-05");
     expect(s.to).toBe("2027-01-16");
     expect(s.days).toBe(5);
@@ -76,6 +81,18 @@ describe("raceBlockSummary", () => {
     expect(s.executedKm).toBe(21);
     expect(s.weeks).toBe(2);
     expect(s.next.map((d) => d.day)).toEqual(["2027-01-10", "2027-01-12", "2027-01-14"]);
+  });
+
+  it("dzień planu z biegiem w dzienniku jest wykonany, choć nikt go nie odhaczył", () => {
+    const s = raceBlockSummary({
+      raceDate: "2027-01-17",
+      today: "2027-01-13",
+      days,
+      previousRaceDate: "2026-12-20",
+      executed: [{ date: "2027-01-10", distanceKm: 16 }],
+    })!;
+    expect(s.pastDays).toBe(4);
+    expect(s.doneDays).toBe(2);
   });
 
   it("bez poprzedniego startu — 16 tygodni wstecz; bez planu → null", () => {

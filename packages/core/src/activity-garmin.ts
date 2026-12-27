@@ -8,3 +8,12 @@ import { sportFromKey } from "./sport-map";
 export function garminActivityType(typeKey: unknown): ActivitySport {
   return sportFromKey(typeKey);
 }
+
+/**
+ * Garmin `workout_rpe` (0–100 in steps of 10; FIT files and the account export) → the app's 1–10 scale. The watch writes
+ * 0 when the runner skipped the question, so 0, a missing field and values outside the scale all mean "not rated".
+ */
+export function fitRpe(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0 || value > 100) return null;
+  return Math.max(1, Math.round(value / 10));
+}

@@ -2,8 +2,8 @@
 // No good/bad judgement here (weight and kcal changes are not "better" or "worse"); rounding goes through core helpers.
 
 import { addDays } from "./calendar";
-import { dayRange } from "./local-day";
-import { round1 } from "./round";
+import { dayRange, withoutOpenDay } from "./local-day";
+import { round1, round2 } from "./round";
 import type { TrendDay } from "./trends";
 import { weightTrend } from "./wellness";
 
@@ -92,7 +92,7 @@ function snapshot(input: TrendsWeekDeltasInput, end: string): WeekSnapshot {
   return {
     kcalDays: kcal.length,
     avgKcal: mean(kcal),
-    runKm: input.runs.filter((r) => window.has(r.date)).reduce((s, r) => s + r.distanceKm, 0),
+    runKm: round2(input.runs.filter((r) => window.has(r.date)).reduce((s, r) => s + r.distanceKm, 0)),
     sleepNights: sleep.length,
     avgSleepHours: mean(sleep),
     weightEntries: weight.points.length,
@@ -100,9 +100,10 @@ function snapshot(input: TrendsWeekDeltasInput, end: string): WeekSnapshot {
   };
 }
 
-/** Deltas for the Trends screens: the last 7 days against the 7 before them (weight uses the weekly average). */
+/** Deltas for the Trends screens: the last 7 days against the 7 before them (weight uses the weekly average; calories skip today). */
 export function trendsWeekDeltas(input: TrendsWeekDeltasInput): WeekDelta[] {
-  return weekDeltas(snapshot(input, input.today), snapshot(input, addDays(input.today, -7)));
+  const closed = { ...input, days: withoutOpenDay(input.days, input.today) };
+  return weekDeltas(snapshot(closed, input.today), snapshot(closed, addDays(input.today, -7)));
 }
 
 /** Display params for one delta chip: signed difference and optional percent (`, +9%`); `fmt` formats numbers per locale. */

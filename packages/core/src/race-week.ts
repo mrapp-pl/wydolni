@@ -3,6 +3,7 @@
 // kalendarza (strefa Europe/Warsaw w todayLocal), bez toISOString. Import: `@wydolni/core/race-week`.
 
 import { addDays, daysBetween, isIsoDate, isoWeekday } from "./calendar";
+import { sleepBelowUsual, type SleepShort } from "./sleep-balance";
 
 export type RaceWeekTask = "pacePlan" | "organizer" | "morning" | "kit" | "bib" | "meeting" | "bag" | "race";
 
@@ -48,4 +49,14 @@ export function raceWeekPlan(raceDate: string, today: string): RaceWeekPlan | nu
     return { daysBefore, date, weekday: isoWeekday(date), task };
   });
   return { raceDate, daysUntil: daysBetween(today, raceDate), days };
+}
+
+/** Sleep note in race week (#2165): the last 5 nights (at least 4 logged) 30 minutes or more below the user's usual. */
+export const RACE_WEEK_SLEEP = { days: 5, minNights: 4, minBaselineNights: 14, shortMin: 30 } as const;
+
+/** Only 1–7 days before the race (never on race day); null with thin data or sleep close to the usual. */
+export function raceWeekSleep(nights: readonly { day: string; sleepHours?: number | null }[], raceDate: string, today: string): SleepShort | null {
+  if (!isIsoDate(raceDate) || !isIsoDate(today)) return null;
+  const until = daysBetween(today, raceDate);
+  return until >= 1 && until < RACE_WEEK_DAYS ? sleepBelowUsual(nights, today, RACE_WEEK_SLEEP) : null;
 }

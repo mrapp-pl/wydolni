@@ -10,7 +10,7 @@ Legend: **EmptyState** = shared `components/ui/EmptyState` (icon, one sentence, 
 
 | Route | Screen | Empty state today | Action | Loading | Verdict | Lane |
 |---|---|---|---|---|---|---|
-| `/app` | `DashboardScreen` | `FirstRunCard` (skippable, resumable) until first meal/plan; `WeekView` EmptyState "no plan" | *Make a plan* → `/app/plan` | no | OK | — |
+| `/app` | `DashboardScreen` | `FirstStepsCard` (dismissible checklist, hides itself when done) until first activity, meal or plan; `WeekView` EmptyState "no plan" | *Make a plan* → `/app/plan` | no | OK | — |
 | `/app/zywienie` | `NutritionScreen` → `MealsCard` | Plain "no meals" line | none (add-meal form is on the same screen) | yes | Gap: use EmptyState with the add-meal action (primary action rule, decision 70) | UX/Content (#1137) |
 | `/app/zywienie` | `FoodsCard` (foods, recipes) | Plain lines | none | yes | Gap, low: fine while the card sits under a disclosure (#1137) | UX/Content (#1137) |
 | `/app/zywienie` | `WellnessCard` trend | Plain line | none | yes | OK: a chart with no points, one line is enough | — |

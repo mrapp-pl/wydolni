@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Alert, View } from "react-native";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
+import { Alert, type TextInput, View } from "react-native";
 import { useRouter } from "expo-router";
 import { daysBetween, todayLocal } from "@wydolni/core/calendar";
 import { parseRaceDate } from "@wydolni/core/race-week";
@@ -30,6 +30,7 @@ import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { Screen } from "@/components/ui/Screen";
 import { SeasonCard } from "@/components/plan/SeasonCard";
+import { focusFirstInvalid } from "@/lib/focus-first-invalid";
 
 const DISTANCES = { k5: 5, k10: 10, hm: 21.0975, marathon: 42.195 } as const;
 type Dist = keyof typeof DISTANCES;
@@ -52,11 +53,23 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
+  // #2244: after a failed save the first invalid field takes focus (after the render that shows the errors).
+  const nameRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const dateRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const [failedTries, setFailedTries] = useState(0);
+  useEffect(() => {
+    if (failedTries === 0) return;
+    focusFirstInvalid(["name", "date"] as const, { name: name.trim() === "", date: parseRaceDate(date) === null }, { name: nameRef, date: dateRef });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only after a failed save, not while typing
+  }, [failedTries]);
   async function save() {
     if (saving) return;
     setSubmitted(true);
     const raceDate = parseRaceDate(date);
-    if (name.trim() === "" || raceDate === null) return;
+    if (name.trim() === "" || raceDate === null) {
+      setFailedTries((n) => n + 1);
+      return;
+    }
     setSaving(true);
     setFailed(false);
     try {
@@ -83,7 +96,7 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
   return (
     <Card>
       <AppText variant="title">{t("races.form.titleNew")}</AppText>
-      <Field label={t("races.form.name")} marker="required" value={name} onChangeText={setName} error={submitted && name.trim() === "" ? t("races.form.nameError") : undefined} />
+      <Field label={t("races.form.name")} marker="required" value={name} onChangeText={setName} inputRef={nameRef} error={submitted && name.trim() === "" ? t("races.form.nameError") : undefined} />
       <Field
         label={t("races.form.date")}
         hint={t("races.form.dateHint")}
@@ -92,6 +105,7 @@ function RaceForm({ athlete, history, onDone }: { athlete: Athlete; history: His
         autoCorrect={false}
         value={date}
         onChangeText={setDate}
+        inputRef={dateRef}
         error={submitted && parseRaceDate(date) === null ? t("races.form.dateError") : undefined}
       />
       <Segmented

@@ -1,12 +1,12 @@
 // Adres strony wysyłany do statystyk odwiedzin (Vercel Web Analytics, bez cookies). Zasada: do statystyk trafia
 // tylko ścieżka strony, nigdy parametry (tokeny logowania, `?dalej=`, wyszukiwania) ani identyfikatory rekordów
-// użytkownika (aktywność, start, podopieczny). Trasy logowania i redakcji nie są liczone wcale.
+// użytkownika (aktywność, start, podopieczny, zaproszenie). Trasy logowania i redakcji nie są liczone wcale.
 
 /** Trasy, których nie liczymy (powroty z e-maili z tokenami, panel redakcji, API). */
 const SKIPPED_PREFIXES = ["/auth", "/admin", "/api", "/witaj", "/logowanie/nowe-haslo", "/embed"];
 
 /** Segmenty panelu, po których następuje identyfikator rekordu użytkownika. */
-const RECORD_SEGMENTS = new Set(["dziennik", "starty", "trener"]);
+const RECORD_SEGMENTS = new Set(["dziennik", "starty", "trener", "zaproszenie"]);
 
 const isPrefix = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 

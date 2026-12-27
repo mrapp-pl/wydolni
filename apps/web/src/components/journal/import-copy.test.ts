@@ -7,6 +7,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 describe("import z pliku — teksty na dotyku", () => {
   it("nie każe przeciągać i wyjaśnia, skąd wziąć plik", () => {
     expect(t("journal.import.drop")).not.toMatch(/przeci/i);
+    expect(t("journal.import.drop")).toMatch(/ZIP/);
     expect(t("journal.import.hint")).toMatch(/aplikacji zegarka/);
   });
 
@@ -22,5 +23,16 @@ describe("import z pliku — teksty na dotyku", () => {
     expect(at).toBeGreaterThan(-1);
     expect(src.indexOf('t("journal.import.hint")')).toBeGreaterThan(at);
     expect(t("journal.import.helpSummary")).toBe("Skąd wziąć plik?");
+  });
+
+  it("mówi krótko, skąd wziąć archiwum Stravy i Garmina", () => {
+    expect(t("journal.import.hintStrava")).toContain("Ustawienia → Moje konto → Pobierz lub usuń konto → Poproś o archiwum");
+    expect(t("journal.import.hintGarmin")).toContain("Export Your Data");
+    expect(t("journal.import.errors.ZIP_TOO_LARGE")).toMatch(/folderu activities/);
+  });
+
+  it("pierwszy import do pustego dziennika nie gubi podsumowania (ta sama karta w obu gałęziach)", () => {
+    const src = readFileSync(join(__dirname, "JournalScreen.tsx"), "utf8");
+    expect(src.match(/<ImportCard key="import"/g)).toHaveLength(2);
   });
 });

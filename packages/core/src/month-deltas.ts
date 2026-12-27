@@ -3,7 +3,10 @@
 // A metric is shown only when both periods have enough data. No good/bad judgement; dates are local YYYY-MM-DD.
 
 import { addDays, addMonths, daysBetween, startOfMonth } from "./calendar";
-import { round1 } from "./round";
+import { withoutOpenDay } from "./local-day";
+import { round1, round2 } from "./round";
+import { type StrengthLoadRow, withoutJournalDuplicates } from "./strength-load";
+import type { LoadActivity } from "./training-load";
 import type { TrendDay } from "./trends";
 import { weightTrend } from "./wellness";
 
@@ -67,7 +70,8 @@ function snapshot(input: MonthDeltasInput, w: MonthWindow) {
     daysBetween(w.start, w.end) + 1,
   );
   return {
-    runKm: runs.reduce((s, r) => s + r.distanceKm, 0),
+    // two decimals first: 225.95 summed from parts is 225.9499…, and the year screen would show 226 next to our 225.9
+    runKm: round2(runs.reduce((s, r) => s + r.distanceKm, 0)),
     sessions: runs.length,
     longRunKm: runs.reduce((m, r) => Math.max(m, r.distanceKm), 0),
     kcalDays: kcal.length,
@@ -93,8 +97,9 @@ function delta(key: MonthDeltaKey, current: number, previous: number, digits: 0 
 export function monthDeltas(input: MonthDeltasInput): MonthDelta[] {
   const R = MONTH_DELTA_RULES;
   const w = monthWindows(input.today);
-  const cur = snapshot(input, w.current);
-  const prev = snapshot(input, w.previous);
+  const closed = { ...input, days: withoutOpenDay(input.days, input.today) };
+  const cur = snapshot(closed, w.current);
+  const prev = snapshot(closed, w.previous);
   const out: MonthDelta[] = [];
   if (prev.runKm >= R.minPrevKm) out.push(delta("runKm", cur.runKm, prev.runKm, 1, true));
   if (prev.sessions >= R.minPrevSessions) out.push(delta("sessions", cur.sessions, prev.sessions, 0, true));
@@ -115,4 +120,41 @@ export function monthDeltaParams(d: MonthDelta, fmt: (n: number, digits: number)
   const digits = d.key === "kcal" || d.key === "sessions" ? 0 : 1;
   const sign = (n: number, dg: number) => (n > 0 ? `+${fmt(n, dg)}` : n < 0 ? `−${fmt(Math.abs(n), dg)}` : fmt(0, dg));
   return { value: fmt(d.current, digits), delta: sign(d.diff, digits), pct: d.pct === null ? "" : `, ${sign(d.pct, 0)}%` };
+}
+
+export interface MonthStrengthInput {
+  /** today, local `YYYY-MM-DD` */
+  today: string;
+  /** strength-module sessions as estimated load rows (`strengthLoadActivities`; date = the day of training) */
+  module: readonly Pick<StrengthLoadRow, "date" | "durationS" | "otherDay">[];
+  /** journal activities of any sport (date = local day) */
+  journal: readonly Pick<LoadActivity, "date" | "durationS" | "sport">[];
+}
+
+export interface MonthStrength {
+  /** strength sessions this month so far (module + journal `strength`; a day logged in both counts the journal) */
+  sessions: number;
+  /** the same span of the previous month */
+  prevSessions: number;
+  /** all training this month so far, whole minutes (journal of any sport + module sessions not already in the journal) */
+  trainingMinutes: number;
+}
+
+/**
+ * Strength line for the month card (#2194): sessions vs the same span of last month and total training time.
+ * Uses the same windows as `monthDeltas`. Null when neither period has a strength session.
+ */
+export function monthStrength(input: MonthStrengthInput): MonthStrength | null {
+  const w = monthWindows(input.today);
+  const valid = <T extends { durationS: number }>(a: T) => num(a.durationS) && a.durationS > 0;
+  const journal = input.journal.filter(valid);
+  const module = withoutJournalDuplicates(input.module.filter(valid), journal);
+  const inW = (win: MonthWindow) => (a: { date: string }) => a.date >= win.start && a.date <= win.end;
+  const sessions = (win: MonthWindow) =>
+    module.filter(inW(win)).length + journal.filter((a) => a.sport === "strength").filter(inW(win)).length;
+  const cur = sessions(w.current);
+  const prev = sessions(w.previous);
+  if (cur === 0 && prev === 0) return null;
+  const seconds = [...journal, ...module].filter(inW(w.current)).reduce((sum, a) => sum + a.durationS, 0);
+  return { sessions: cur, prevSessions: prev, trainingMinutes: Math.round(seconds / 60) };
 }

@@ -3,9 +3,11 @@
 
 import type { AppModule } from "@wydolni/core/app-modules";
 import { isAllowedHeightCm } from "@wydolni/core/athlete";
+import { readHrReportLimits } from "@wydolni/core/zones";
 import type { Json, Tables } from "@wydolni/db";
 import { type CollectionOptions, localCollection } from "./collection";
 import { LOCAL_USER_ID } from "./index";
+import type { NutritionSettings } from "./nutrition";
 import type { KeyValueStore } from "./store";
 
 export type ProfileRow = Tables<"profiles">;
@@ -42,7 +44,14 @@ export function readPaceZones(value: Json | null | undefined): StoredPaceZones {
   return { basis, t10k: pos(value.t10k) ? value.t10k : null };
 }
 
+/** The limit of `profiles.display_name`. */
+export const DISPLAY_NAME_MAX_LENGTH = 80;
+
+/** Characters as the database counts them (an emoji is one, not two). */
+export const displayNameLength = (name: string): number => [...name].length;
+
 export interface ProfileInput {
+  /** Name shown to the other side of a coach link; saved trimmed, empty = no name (null). */
   displayName?: string | null;
   birthYear?: number | null;
   level?: AthleteLevel | null;
@@ -69,7 +78,10 @@ export interface ZonesInput {
   lt1PaceSecPerKm?: number | null;
   lt2PaceSecPerKm?: number | null;
   paceZones: StoredPaceZones;
-  /** wynik resolveHrZones z core (do podglądu historii); zapisywany jako JSON */
+  /**
+   * wynik resolveHrZones z core, zapisywany jako JSON. Strefy to migawka do podglądu historii; `report` (granice
+   * przepisane z raportu z badania) to dane wejściowe — czyta je `athleteInputFromZones`.
+   */
   hrZones?: unknown;
   raceResultId?: string | null;
   note?: string | null;
@@ -85,6 +97,24 @@ export function createProfileRepo(store: KeyValueStore, options: CollectionOptio
   const zones = localCollection<ZonesRow>(store, "athlete_zones", options);
   const now = options.now ?? (() => new Date());
 
+  /**
+   * Keeps the birth year and height in the nutrition settings equal to the profile: a coach with access to the diet
+   * reads them there, not in the profile, and must get the same calorie target. Only updates settings that exist. The
+   * profile is already saved, so a refusal (for example no nutrition consent) is not an error here.
+   */
+  async function syncNutritionBody(saved: ProfileRow): Promise<void> {
+    try {
+      const settings = localCollection<NutritionSettings>(store, "nutrition_settings", options);
+      const row = (await settings.list((s) => s.user_id === LOCAL_USER_ID))[0];
+      if (!row) return;
+      const birth_year = saved.birth_year ?? row.birth_year;
+      const height_cm = saved.height_cm ?? row.height_cm;
+      if (birth_year !== row.birth_year || height_cm !== row.height_cm) await settings.update(row.id, { birth_year, height_cm });
+    } catch {
+      // The athlete's own target comes from the profile, so it stays right.
+    }
+  }
+
   async function history(): Promise<ZonesRow[]> {
     return (await zones.list((z) => z.user_id === LOCAL_USER_ID)).sort(newestFirst);
   }
@@ -99,9 +129,11 @@ export function createProfileRepo(store: KeyValueStore, options: CollectionOptio
       if (input.heightCm !== undefined && input.heightCm !== null && !isAllowedHeightCm(input.heightCm)) {
         throw new RangeError("height_cm out of range (120-230)");
       }
+      const displayName = input.displayName?.trim() || null;
+      if (displayName !== null && displayNameLength(displayName) > DISPLAY_NAME_MAX_LENGTH) throw new RangeError("display_name too long");
       const existing = await profiles.get(LOCAL_USER_ID);
       const patch = {
-        ...(input.displayName !== undefined ? { display_name: input.displayName } : {}),
+        ...(input.displayName !== undefined ? { display_name: displayName } : {}),
         ...(input.birthYear !== undefined ? { birth_year: input.birthYear } : {}),
         ...(input.level !== undefined ? { level: input.level } : {}),
         ...(input.heightCm !== undefined ? { height_cm: input.heightCm } : {}),
@@ -111,7 +143,11 @@ export function createProfileRepo(store: KeyValueStore, options: CollectionOptio
         ...(input.ageConfirmed === true && !existing?.age_confirmed_at ? { age_confirmed_at: now().toISOString() } : {}),
         ...(input.ageConfirmed === false ? { age_confirmed_at: null } : {}),
       };
-      if (existing) return profiles.update(LOCAL_USER_ID, patch);
+      if (existing) {
+        const saved = await profiles.update(LOCAL_USER_ID, patch);
+        if (input.birthYear !== undefined || input.heightCm !== undefined) await syncNutritionBody(saved);
+        return saved;
+      }
       return profiles.insert({
         display_name: null,
         birth_year: null,
@@ -177,6 +213,7 @@ export type ProfileRepo = ReturnType<typeof createProfileRepo>;
 export function athleteInputFromZones(row: ZonesRow | null | undefined) {
   if (!row) return null;
   const pace = readPaceZones(row.pace_zones);
+  const hrReport = readHrReportLimits(row.hr_zones);
   return {
     basis: pace.basis,
     t10k: pace.t10k,
@@ -185,5 +222,12 @@ export function athleteInputFromZones(row: ZonesRow | null | undefined) {
     lt1: row.lt1_hr,
     lt2: row.lt2_hr,
     lt2PaceSecPerKm: row.lt2_pace_s_per_km,
+    ...(hrReport ? { hrReport } : {}),
   };
 }
+
+/**
+ * Czy wersję stref dodał ktoś inny niż właściciel konta, czyli jego trener (`zones_write`). Własna wersja ma zawsze id
+ * właściciela; pusty autor = trener, który usunął swoje konto.
+ */
+export const isCoachVersion = (row: Pick<ZonesRow, "created_by">): boolean => row.created_by !== LOCAL_USER_ID;

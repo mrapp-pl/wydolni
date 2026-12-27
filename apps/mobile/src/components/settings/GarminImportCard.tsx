@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
-import { previewGarminTexts, wellnessValuesFromRow, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
+import { previewedFields, previewGarminTexts, wellnessValuesFromRow, type HealthImportPreview, type PreviewField } from "@wydolni/core/health-import-preview";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey, type PluralKey } from "@wydolni/ui-tokens/i18n";
@@ -50,7 +50,7 @@ export function GarminImportCard({ onSaved }: { onSaved?: () => void } = {}) {
   async function confirm(preview: HealthImportPreview) {
     setState({ kind: "saving" });
     try {
-      for (const row of preview.rows) await repo.saveDay(row.day, wellnessValuesFromRow(row), "garmin");
+      await repo.saveDays(preview.rows.map((row) => ({ day: row.day, values: wellnessValuesFromRow(row) })), "garmin");
       setState({ kind: "saved", days: preview.days });
       onSaved?.();
     } catch {
@@ -76,10 +76,10 @@ export function GarminImportCard({ onSaved }: { onSaved?: () => void } = {}) {
   );
 }
 
-/** Preview-and-confirm block shared by the Garmin and Fitbit cards; `fieldsLine` overrides the Garmin field counts. */
+/** Preview-and-confirm block shared by the Garmin and Fitbit cards. */
 export function Preview({
-  preview, names, unrecognized, fieldsLine, onConfirm, onCancel,
-}: { preview: HealthImportPreview; names: string[]; unrecognized: string[]; fieldsLine?: string; onConfirm: () => void; onCancel: () => void }) {
+  preview, names, unrecognized, onConfirm, onCancel,
+}: { preview: HealthImportPreview; names: string[]; unrecognized: string[]; onConfirm: () => void; onCancel: () => void }) {
   const skippedLines = Object.entries(preview.skipped).map(([reason, count]) => `${t(`${P}.reason.${reason}` as MessageKey)}: ${count}`);
   const implausibleLines = (Object.entries(preview.implausible) as [PreviewField, number][]).map(([f, count]) => t(`${P}.implausible` as MessageKey, { field: fieldName(f), count }));
   const listed = preview.overwrites.slice(0, MAX_LISTED_DAYS).map((o) => `${o.day} (${o.fields.map(fieldName).join(", ")})`);
@@ -93,7 +93,7 @@ export function Preview({
       ) : (
         <>
           <AppText>{t(`${P}.summary` as MessageKey, { days: preview.days, from: preview.from ?? "", to: preview.to ?? "", newDays: preview.newDays })}</AppText>
-          <AppText tone="muted">{fieldsLine ?? t(`${P}.fields` as MessageKey, { sleep: preview.fieldCounts.sleep_minutes, rhr: preview.fieldCounts.resting_hr, hrv: preview.fieldCounts.hrv_ms })}</AppText>
+          <AppText tone="muted">{t(`${P}.fields` as MessageKey, { list: previewedFields(preview).map((f) => `${fieldName(f.field)}: ${f.days}`).join(" · ") })}</AppText>
         </>
       )}
       {preview.overwrites.length > 0 ? (

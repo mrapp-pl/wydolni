@@ -29,7 +29,7 @@ const addVersion = vi.fn<(input: unknown) => Promise<ZonesRow>>(async () => zone
 const current = vi.fn<(day: string) => Promise<ZonesRow | null>>(async () => zones);
 const profile = { current, addVersion };
 
-async function mount(props: { source?: string; samples?: typeof fast } = {}) {
+async function mount(props: { source?: string; samples?: typeof fast; sport?: string; rpe?: number | null } = {}) {
   const host = document.createElement("div");
   document.body.append(host);
   await act(async () =>
@@ -37,6 +37,8 @@ async function mount(props: { source?: string; samples?: typeof fast } = {}) {
       <FitnessUpdateCard
         activityId="a1"
         source={props.source ?? "file"}
+        sport={props.sport ?? "run"}
+        rpe={props.rpe ?? null}
         localDate="2026-11-12"
         samples={props.samples ?? fast}
         profile={profile}
@@ -64,6 +66,16 @@ describe("FitnessUpdateCard", () => {
     expect(host.textContent).toMatch(/\/km/);
     expect(host.textContent).not.toMatch(/\d:60/);
     expect(addVersion).not.toHaveBeenCalled();
+  });
+
+  it("never offers slower paces after an easy run, only after an all-out one", async () => {
+    const easy = syntheticSamples([{ durationS: 3600, speed: 2.8 }], { withDistance: true }); // 5:57/km
+    expect((await mount({ samples: easy, rpe: 3 })).textContent).toBe("");
+    expect((await mount({ samples: easy, rpe: 10 })).textContent).toContain("wolniej niż Twoje obecne tempa");
+  });
+
+  it("a bike ride never changes running paces", async () => {
+    expect((await mount({ sport: "ride" })).textContent).toBe("");
   });
 
   it("accept saves a new zones version from today and confirms", async () => {

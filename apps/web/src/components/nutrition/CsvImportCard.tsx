@@ -62,6 +62,7 @@ export function CsvImportCard({ repos, onSaved }: { repos: Repos; onSaved?: () =
         protein_g: e.proteinG ?? null,
         carbs_g: e.carbsG ?? null,
         fat_g: e.fatG ?? null,
+        eaten_at: e.eatenAt ?? null,
         note: t(`${p}.note` as MessageKey),
       }),
     );
@@ -118,6 +119,9 @@ function Preview({ state, onConfirm, onCancel }: { state: Extract<State, { kind:
       ) : (
         <>
           <p className="text-sm text-ink">{t(`${p}.summary` as MessageKey, { days, meals: fresh.length })}</p>
+          {result.timeColumn ? (
+            <p className="text-sm text-muted">{t(`${p}.timeColumn` as MessageKey, { count: fresh.filter((e) => e.eatenAt).length })}</p>
+          ) : null}
           <div>
             <p className="text-sm font-semibold text-ink">{t(`${p}.firstRows` as MessageKey)}</p>
             <ul className="list-disc pl-5 text-sm text-muted">

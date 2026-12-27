@@ -1,3 +1,4 @@
+import type { ComponentRef, Ref } from "react";
 import { Pressable, type PressableProps } from "react-native";
 import { layout, radius, space } from "@wydolni/ui-tokens";
 import { useAppTheme } from "@/theme";
@@ -7,7 +8,10 @@ import { AppText } from "./AppText";
 // wypełnienie `lane` bez obrysu, ghost = tekst w kolorze tuszu, danger = usuwanie (czerwony tekst, nigdy zieleń marki).
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 
-type ButtonProps = Omit<PressableProps, "children"> & { label: string; variant?: Variant };
+/** Host view of the button, e.g. to move screen-reader focus back to it. */
+export type ButtonHost = ComponentRef<typeof Pressable>;
+
+type ButtonProps = Omit<PressableProps, "children"> & { label: string; variant?: Variant; ref?: Ref<ButtonHost> };
 
 export function Button({ label, variant = "primary", disabled, style, ...props }: ButtonProps) {
   const { c } = useAppTheme();

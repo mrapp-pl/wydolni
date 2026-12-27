@@ -1,11 +1,11 @@
-// Wellness import from CSV (weight, sleep, resting HR, HRV by day): pure mapping, no I/O, nothing is written here.
+// Wellness import from CSV (weight, sleep, resting HR, HRV, steps and the daily self-ratings by day): pure mapping, no I/O, nothing is written here.
 // Scale apps and hand-kept spreadsheets export CSV; the result feeds the existing preview-and-confirm flow.
 // Device exports (Oura, Withings, Fitbit) are recognised by their own column names and units (issue #2105).
 
 import { warsawDateTimeToIso, warsawLocalDate } from "./activity-model";
 import { detectDelimiter, norm, parseDay, parseNumber, splitRows } from "./csv-util";
 import { isSamsungHealthCsv, mapSamsungHealthCsv } from "./samsung-health";
-import { HEALTH_LIMITS, type HealthRecord } from "./health-import";
+import { HEALTH_LIMITS, type HealthRecord, type RatingKind } from "./health-import";
 import { buildHealthImportPreview, type HealthImportPreview } from "./health-import-preview";
 import { type WellnessRow } from "./wellness";
 
@@ -44,7 +44,9 @@ export interface WellnessCsvOptions {
   weightUnit?: "kg" | "lb";
 }
 
-type Field = "day" | "weight" | "sleep" | "restingHr" | "hrv";
+type Field = "day" | "weight" | "sleep" | "restingHr" | "hrv" | "steps" | RatingKind;
+const VALUE_FIELDS = ["weight", "sleep", "restingHr", "hrv", "steps", "readiness", "mood", "energy"] as const satisfies readonly Field[];
+const RATINGS = ["readiness", "mood", "energy"] as const satisfies readonly RatingKind[];
 
 // Order matters inside a list only for readability: the first header (left to right) matching any alias wins,
 // except `day`, where the aliases are tried in this order (a sleep export has both a start and an end time —
@@ -62,6 +64,11 @@ const ALIASES: Record<Field, readonly string[]> = {
     "lowest heart rate", "lowest resting heart rate", "average resting heart rate", "resting heart rate bpm", "heart rate resting",
   ],
   hrv: ["hrv", "hrv ms", "zmiennosc rytmu serca", "average hrv", "average hrv ms", "hrv rmssd", "rmssd", "rmssd ms"],
+  steps: ["kroki", "liczba krokow", "steps", "step count", "daily steps"],
+  // Headers are compared after `norm`: "Gotowość (1–10)" → "gotowosc 1 10".
+  readiness: ["gotowosc", "gotowosc 1 10", "readiness", "readiness 1 10"],
+  mood: ["nastroj", "nastroj 1 5", "mood", "mood 1 5"],
+  energy: ["energia", "energia 1 5", "energy", "energy 1 5"],
 };
 
 /** Header signatures of device exports (normalised names). */
@@ -165,6 +172,14 @@ function parseSleepMinutes(raw: string, header: string): number | null | "bad" {
   return Math.round(n * 60);
 }
 
+/** Whole count: "10500", "10 500", and "10,500" / "10.500" with a thousands separator (Fitbit). NaN = not a whole number. */
+function parseCount(raw: string): number | null {
+  const t = raw.trim().replace(/\s/g, "");
+  if (t === "") return null;
+  if (/^\d{1,3}([.,]\d{3})+$/.test(t)) return Number(t.replace(/[.,]/g, ""));
+  return /^\d+([.,]0+)?$/.test(t) ? Math.trunc(Number(t.replace(",", "."))) : Number.NaN;
+}
+
 const inRange = (v: number, r: { min: number; max: number }) => v >= r.min && v <= r.max;
 
 /** Maps a wellness CSV to neutral health records. Bad rows are skipped and reported by line; nothing is saved. */
@@ -245,7 +260,7 @@ function mapTable(text: string, options: WellnessCsvOptions): WellnessCsvResult 
       break;
     }
   }
-  for (const field of ["weight", "sleep", "restingHr", "hrv"] as const) {
+  for (const field of VALUE_FIELDS) {
     const i = normalized.findIndex((h, pos) => ALIASES[field].includes(h) && !taken(pos));
     if (i >= 0) index[field] = i;
   }
@@ -253,9 +268,7 @@ function mapTable(text: string, options: WellnessCsvOptions): WellnessCsvResult 
   const used = new Set(Object.values(index));
   const ignoredColumns = header.map((h) => h.trim().replace(/^﻿/, "")).filter((h, pos) => h !== "" && !used.has(pos));
   if (index.day === undefined) return fail("no_day_column", delimiter);
-  if (index.weight === undefined && index.sleep === undefined && index.restingHr === undefined && index.hrv === undefined) {
-    return fail("no_value_columns", delimiter);
-  }
+  if (VALUE_FIELDS.every((f) => index[f] === undefined)) return fail("no_value_columns", delimiter);
   const weightHeader = normalized[index.weight ?? -1] ?? "";
   const headerUnit: "kg" | "lb" | null = /\blbs?\b/.test(weightHeader) ? "lb" : /\bkg\b/.test(weightHeader) ? "kg" : null;
   // Fitbit writes a bare "Weight" in the unit set on the account — the file does not say which
@@ -264,8 +277,12 @@ function mapTable(text: string, options: WellnessCsvOptions): WellnessCsvResult 
   const dash = dashOrderOf(rows.slice(1).map((r) => r[index.day as number] ?? ""), layout);
   const sleepHeader = normalized[index.sleep ?? -1] ?? "";
 
+  // The app's own export and hand-kept sheets keep the typed precision; device exports are rounded like other device data.
+  const exact = layout === "generic";
+
   const records: HealthRecord[] = [];
   const errors: WellnessCsvRowError[] = [];
+  const dailySteps = new Map<string, HealthRecord>();
   const cell = (r: string[], field: Field): string => (index[field] === undefined ? "" : (r[index[field] as number] ?? ""));
   const cleanNumber = (raw: string) => parseNumber(raw.replace(/(kg|lbs?|bpm|ms)$/i, "").trim());
 
@@ -282,8 +299,8 @@ function mapTable(text: string, options: WellnessCsvOptions): WellnessCsvResult 
     const at = `${day}T10:00:00Z`;
     const next: HealthRecord[] = [];
     const rowErrors: WellnessCsvRowError[] = [];
-    const numeric = (field: "weight" | "restingHr" | "hrv", range: { min: number; max: number }, toKg = 1): number | null => {
-      const v = cleanNumber(cell(r, field));
+    const numeric = (field: Exclude<Field, "day" | "sleep">, range: { min: number; max: number }, toKg = 1): number | null => {
+      const v = field === "steps" ? parseCount(cell(r, field)) : cleanNumber(cell(r, field));
       if (v === null) return null;
       if (!Number.isFinite(v)) {
         rowErrors.push({ line, reason: "bad_number", column: field });
@@ -297,11 +314,22 @@ function mapTable(text: string, options: WellnessCsvOptions): WellnessCsvResult 
       return v;
     };
     const w = numeric("weight", HEALTH_LIMITS.weightKg, weightUnit === "lb" ? LB_TO_KG : 1);
-    if (w !== null) next.push({ kind: "weight", source: SOURCE, id: `csv:${line}:weight`, at, value: w, unit: weightUnit });
+    if (w !== null) next.push({ kind: "weight", source: SOURCE, id: `csv:${line}:weight`, at, value: w, unit: weightUnit, ...(exact && weightUnit === "kg" ? { exact } : {}) });
     const rhr = numeric("restingHr", HEALTH_LIMITS.restingHr);
     if (rhr !== null) next.push({ kind: "resting_hr", source: SOURCE, id: `csv:${line}:rhr`, at, bpm: rhr });
     const hrv = numeric("hrv", HEALTH_LIMITS.hrvMs);
-    if (hrv !== null) next.push({ kind: "hrv", source: SOURCE, id: `csv:${line}:hrv`, at, ms: hrv });
+    if (hrv !== null) next.push({ kind: "hrv", source: SOURCE, id: `csv:${line}:hrv`, at, ms: hrv, ...(exact ? { exact } : {}) });
+    const steps = numeric("steps", HEALTH_LIMITS.stepsPerRecord);
+    if (steps !== null) {
+      const record: HealthRecord = { kind: "steps", source: SOURCE, id: `csv:${line}:steps`, start: at, end: at, count: steps };
+      // Rows with a time add up to the day; a daily total repeated for the same day replaces the earlier one.
+      if (when.iso !== null) next.push(record);
+      else dailySteps.set(day, record);
+    }
+    for (const field of RATINGS) {
+      const value = numeric(field, field === "readiness" ? HEALTH_LIMITS.readiness : HEALTH_LIMITS.rating);
+      if (value !== null) next.push({ kind: field, source: SOURCE, id: `csv:${line}:${field}`, at, value });
+    }
     const sleep = parseSleepMinutes(cell(r, "sleep"), sleepHeader);
     if (sleep === "bad") rowErrors.push({ line, reason: "bad_number", column: "sleep" });
     else if (sleep !== null) {
@@ -314,9 +342,10 @@ function mapTable(text: string, options: WellnessCsvOptions): WellnessCsvResult 
       }
     }
     errors.push(...rowErrors);
-    if (next.length === 0 && rowErrors.length === 0) errors.push({ line, reason: "no_values" });
+    if (next.length === 0 && steps === null && rowErrors.length === 0) errors.push({ line, reason: "no_values" });
     records.push(...next);
   }
+  records.push(...dailySteps.values());
   return { records, errors, fileError: null, delimiter, layout, ignoredColumns, needsWeightUnit };
 }
 
@@ -342,7 +371,9 @@ export function previewWellnessCsv(text: string, existing: readonly WellnessRow[
   };
 }
 
-export const WELLNESS_CSV_HEADER = ["data", "waga kg", "sen h", "tętno spoczynkowe bpm", "HRV ms"] as const;
+export const WELLNESS_CSV_HEADER = [
+  "data", "waga kg", "sen h", "tętno spoczynkowe bpm", "HRV ms", "kroki", "gotowość 1–10", "nastrój 1–5", "energia 1–5",
+] as const;
 
 const has = (v: number | null | undefined): v is number => v !== null && v !== undefined && Number.isFinite(v);
 const decimal = (v: number | null | undefined, digits: number): string =>
@@ -358,7 +389,14 @@ export function wellnessToCsv(rows: readonly WellnessRow[]): string {
   const lines = [WELLNESS_CSV_HEADER.join(";")];
   const sorted = rows.slice().sort((a, b) => a.day.localeCompare(b.day));
   for (const r of sorted) {
-    const cells = [decimal(r.weight_kg, 2), sleepHm(r.sleep_minutes), decimal(r.resting_hr, 0), decimal(r.hrv_ms, 0)];
+    const cells = [
+      decimal(r.weight_kg, 2),
+      sleepHm(r.sleep_minutes),
+      decimal(r.resting_hr, 0),
+      decimal(r.hrv_ms, 1),
+      decimal(r.steps, 0),
+      ...RATINGS.map((f) => decimal(r[f], 0)),
+    ];
     if (cells.every((c) => c === "")) continue;
     lines.push([r.day, ...cells].join(";"));
   }

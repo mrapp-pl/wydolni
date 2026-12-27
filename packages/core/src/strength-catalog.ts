@@ -3,7 +3,7 @@
 // A static list of strength, core, mobility, plyometric and drill exercises (data: ./strength-exercises) with Polish
 // names, English names and aliases the way coaches write them in spreadsheets. It only powers suggestions: free text stays allowed everywhere, and a
 // prescription keeps the coach's own wording (`catalogKey` is optional).
-import { normalizeSearchText } from "./search-text";
+import { searchForm } from "./search-text";
 import { STRENGTH_EXERCISES } from "./strength-exercises";
 
 export type StrengthEquipment =
@@ -86,10 +86,7 @@ export function exerciseByKey(key: string | null | undefined): StrengthExercise 
   return BY_KEY.get(key) ?? null;
 }
 
-/** Search form: diacritics- and case-insensitive, hyphens as spaces ("single-leg" = "single leg"). */
-export function searchForm(text: string): string {
-  return normalizeSearchText(text.replace(/-/g, " "));
-}
+export { searchForm };
 
 /**
  * Polish inflection, cheaply: a final vowel of a word of 5+ letters is optional when filtering, so "łydka" finds

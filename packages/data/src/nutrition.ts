@@ -5,6 +5,8 @@
 // `nutrition_settings` (płeć, rok urodzenia, wzrost, deficyt, woda ml/kg) i `nutrition_days` (typ dnia, km biegu).
 
 import { addDays, weekDates } from "@wydolni/core/calendar";
+import { mealMinutesOnDay } from "@wydolni/core/eating-window";
+import { copiedMealTime } from "@wydolni/core/meal-time";
 import { normalizeBarcode } from "@wydolni/core/own-food";
 import { COPY_SOURCE_DAYS, rankFoods as rankLoggedFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { FREQUENT_FOOD, foodUsageCounts } from "@wydolni/core/food-search-rank";
@@ -87,10 +89,21 @@ export interface MealInput {
   fiber_g?: number | null;
   sodium_mg?: number | null;
   note?: string | null;
+  /** czas zjedzenia (ISO UTC, z `mealTimeToIso`); null = bez godziny; brak pola przy edycji zostawia zapisaną godzinę (#2199) */
+  eaten_at?: string | null;
 }
 
-/** Pozycja szablonu posiłku = posiłek bez dnia i pory (migawka wartości z chwili zapisu szablonu). */
-export type MealTemplateItem = Omit<MealInput, "day" | "meal_type">;
+export interface CopyMealsOptions {
+  /** only this meal type; none = the whole day */
+  fromType?: MealType | null;
+  /** another meal type on the target day */
+  toType?: MealType | null;
+  /** eating time of the copies (ISO UTC); none = the source's clock time moved to the target day */
+  eatenAt?: string | null;
+}
+
+/** Pozycja szablonu posiłku = posiłek bez dnia, pory i godziny (migawka wartości z chwili zapisu szablonu). */
+export type MealTemplateItem = Omit<MealInput, "day" | "meal_type" | "eaten_at">;
 
 export interface FoodInput {
   name: string;
@@ -216,7 +229,7 @@ function mealRow(input: MealInput): Omit<Meal, keyof BaseRow> {
     day: input.day,
     meal_type: input.meal_type,
     name: input.name.trim(),
-    eaten_at: null,
+    eaten_at: input.eaten_at ?? null,
     food_id: input.food_id ?? null,
     recipe_id: input.recipe_id ?? null,
     grams: input.grams ?? null,
@@ -354,8 +367,9 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     /** Edycja wpisu: nowe wartości (np. inna ilość albo pora) zastępują migawkę. */
     updateMeal(id: string, input: MealInput) {
-      const { user_id: _owner, ...row } = mealRow(input);
-      return meals.update(id, row);
+      const { user_id: _owner, eaten_at, ...row } = mealRow(input);
+      // No `eaten_at` in the input = keep the stored time (a plain edit of amount or type must not wipe it).
+      return meals.update(id, input.eaten_at === undefined ? row : { ...row, eaten_at });
     },
 
     removeMeal(id: string) {
@@ -365,17 +379,18 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     /**
      * Kopiuje posiłki z innego dnia (np. z wczoraj): cały dzień albo jedną porę (`fromType`), opcjonalnie
      * do innej pory (`toType`). Wartości to te same migawki co w oryginale. Zwraca liczbę skopiowanych wpisów.
+     * A copy keeps the source's Warsaw clock time on the target day (#2208), unless `eatenAt` sets one (#2239: "now").
      */
-    async copyMeals(fromDay: string, toDay: string, options: { fromType?: MealType | null; toType?: MealType | null } = {}) {
+    async copyMeals(fromDay: string, toDay: string, options: CopyMealsOptions = {}) {
       return (await this.copyMealsTracked(fromDay, toDay, options)).length;
     },
 
     /** Jak `copyMeals`, ale zwraca identyfikatory nowych wpisów (żeby dało się cofnąć dokładnie tę kopię). */
-    async copyMealsTracked(fromDay: string, toDay: string, options: { fromType?: MealType | null; toType?: MealType | null } = {}) {
+    async copyMealsTracked(fromDay: string, toDay: string, options: CopyMealsOptions = {}) {
       const source = await meals.list((m) => mine(m) && m.day === fromDay && (!options.fromType || m.meal_type === options.fromType));
       const ids: string[] = [];
       for (const m of source) {
-        const row = await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type }));
+        const row = await meals.insert(mealRow({ ...mealToItem(m), day: toDay, meal_type: options.toType ?? m.meal_type, eaten_at: options.eatenAt ?? copiedMealTime(fromDay, toDay, m.eaten_at) }));
         ids.push(row.id);
       }
       return ids;
@@ -397,11 +412,11 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
       for (const id of ids) await meals.remove(id);
     },
 
-    /** Own meals of the 30 days up to `day` as (type, time) samples; feeds `learnedMealTypeForHour`. Nothing is stored. */
+    /** Own meals of the 30 days up to `day` as (type, time) samples; feeds `learnedMealTypeForHour` (`at`) and `usualMealTime` (`minutes`: only a real `eaten_at`, never the save time). Nothing is stored. */
     async mealTimeSamples(day: string): Promise<MealTimeSample<Meal["meal_type"]>[]> {
       const from = addDays(day, -30);
       const rows = await meals.list((r) => mine(r) && r.day >= from && r.day <= day);
-      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at }));
+      return rows.map((r) => ({ meal_type: r.meal_type, at: r.eaten_at ?? r.created_at, minutes: mealMinutesOnDay(r.day, r.eaten_at) }));
     },
 
     /** Ostatnio zapisane pory posiłków (z 14 dni przed `day`) — podpowiedź „jak ostatnio”. */
@@ -483,18 +498,21 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     },
 
     /** Dodaje pozycje szablonu do dnia (do pory szablonu albo wskazanej); zwraca liczbę dodanych wpisów. */
-    async applyTemplate(id: string, day: string, mealType?: MealType | null, scale = 1) {
-      return (await this.applyTemplateTracked(id, day, mealType, scale)).length;
+    async applyTemplate(id: string, day: string, mealType?: MealType | null, scale = 1, eatenAt: string | null = null) {
+      return (await this.applyTemplateTracked(id, day, mealType, scale, eatenAt)).length;
     },
 
-    /** Like `applyTemplate`, but returns the ids of the new entries so exactly this application can be undone. */
-    async applyTemplateTracked(id: string, day: string, mealType?: MealType | null, scale = 1) {
+    /**
+     * Like `applyTemplate`, but returns the ids of the new entries so exactly this application can be undone.
+     * `eatenAt` = when it was eaten (#2239; the callers pass now for today); none = without a time.
+     */
+    async applyTemplateTracked(id: string, day: string, mealType?: MealType | null, scale = 1, eatenAt: string | null = null) {
       const template = await templates.get(id);
       if (!template) return [];
       const items = scaleTemplateItems(parseTemplateItems(template.items), scale);
       const type = mealType ?? template.meal_type ?? "snack";
       const ids: string[] = [];
-      for (const item of items) ids.push((await meals.insert(mealRow({ ...item, day, meal_type: type }))).id);
+      for (const item of items) ids.push((await meals.insert(mealRow({ ...item, day, meal_type: type, eaten_at: eatenAt }))).id);
       return ids;
     },
 
@@ -626,7 +644,10 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     async saveSettings(input: SettingsInput): Promise<NutritionSettings> {
       const current = (await settings.list(mine))[0];
-      return current ? settings.update(current.id, input) : settings.insert({ user_id: LOCAL_USER_ID, ...input });
+      // The profile is the source of truth; the copy here is what a coach with access to the diet reads.
+      const body = await this.profileBody();
+      const values = { ...input, birth_year: body?.birth_year ?? input.birth_year, height_cm: body?.height_cm ?? input.height_cm };
+      return current ? settings.update(current.id, values) : settings.insert({ user_id: LOCAL_USER_ID, ...values });
     },
 
     async getDay(day: string): Promise<NutritionDay | null> {
@@ -649,7 +670,7 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
     /** Wpisy planu na dzień albo null, gdy modułu planu jeszcze nie ma w magazynie. */
     async planDaysFor(day: string): Promise<Tables<"plan_days">[] | null> {
       const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
-      return plan ? plan.list((p) => mine(p) && p.day === day) : null;
+      return plan ? plan.listBetween("day", day, day, mine) : null;
     },
 
     /**
@@ -669,30 +690,30 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
 
     /** Posiłki z zakresu [from, to] (kalendarz żywienia). */
     mealsBetween(from: string, to: string) {
-      return meals.list((m) => mine(m) && m.day >= from && m.day <= to);
+      return meals.listBetween("day", from, to, mine);
     },
 
     /** Ręczne typy dni z zakresu [from, to]. */
     nutritionDaysBetween(from: string, to: string) {
-      return days.list((d) => mine(d) && d.day >= from && d.day <= to);
+      return days.listBetween("day", from, to, mine);
     },
 
     /** Wpisy planu z zakresu [from, to] albo null, gdy planu jeszcze nie ma w magazynie. */
     async planDaysBetween(from: string, to: string): Promise<Tables<"plan_days">[] | null> {
       const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
-      return plan ? plan.list((p) => mine(p) && p.day >= from && p.day <= to) : null;
+      return plan ? plan.listBetween("day", from, to, mine) : null;
     },
 
     /** Aktywności z dziennika z danego dnia albo null, gdy dziennika jeszcze nie ma w magazynie. */
     async activitiesFor(day: string): Promise<Tables<"activities">[] | null> {
       const activities = await optionalCollection<Tables<"activities">>(store, "activities", options);
-      return activities ? activities.list((a) => mine(a) && a.local_date === day) : null;
+      return activities ? activities.listBetween("local_date", day, day, mine) : null;
     },
 
     /** Aktywności z dziennika z zakresu [from, to] albo null, gdy dziennika jeszcze nie ma w magazynie. */
     async activitiesBetween(from: string, to: string): Promise<Tables<"activities">[] | null> {
       const activities = await optionalCollection<Tables<"activities">>(store, "activities", options);
-      return activities ? activities.list((a) => mine(a) && a.local_date >= from && a.local_date <= to) : null;
+      return activities ? activities.listBetween("local_date", from, to, mine) : null;
     },
 
     /** Eksport i usunięcie danych żywienia (moduł konta zbiera to ze wszystkich repozytoriów). */

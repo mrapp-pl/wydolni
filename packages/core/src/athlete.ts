@@ -2,7 +2,7 @@
 // (web, mobile i agenci liczą to samo). Źródła: wynik bazowy (start/test) i dane z badania.
 
 import { DISTANCE_KM, type PaceRange, type PaceZone, type T10kSource, type ThresholdPace, fitnessIndex, t10kFromResult, thresholdPace, trainingPaces } from "./paces";
-import { type HrZoneSet, resolveHrZones } from "./zones";
+import { type HrReportLimits, type HrZoneSet, resolveHrZones } from "./zones";
 
 export interface AthleteInput {
   basis?: T10kSource | null;
@@ -14,6 +14,8 @@ export interface AthleteInput {
   lt2?: number | null;
   /** tempo na LT2 z badania (s/km) */
   lt2PaceSecPerKm?: number | null;
+  /** five-zone limits copied from the lab report; win over every calculated heart-rate zone */
+  hrReport?: HrReportLimits | null;
 }
 
 export interface AthleteZones {
@@ -48,6 +50,7 @@ export function athleteZones(input: AthleteInput): AthleteZones {
     ...(num(input.hrmax) ? { hrmax: num(input.hrmax) } : {}),
     ...(num(input.lthr) ? { lthr: num(input.lthr) } : {}),
     ...(lt1 && lt2 ? { lab: { lt1, lt2 } } : {}),
+    ...(input.hrReport ? { report: input.hrReport } : {}),
   });
   const lt2Pace = num(input.lt2PaceSecPerKm);
   return {
@@ -66,7 +69,7 @@ export type ZoneSourceKind = "lab_test" | "race" | "field_test" | "manual";
 
 /** Źródło wersji stref: badanie > start > test 30 min > ręcznie. */
 export function zoneSourceOf(input: AthleteInput): ZoneSourceKind {
-  if (num(input.lt1) && num(input.lt2)) return "lab_test";
+  if (input.hrReport || (num(input.lt1) && num(input.lt2))) return "lab_test";
   if (input.basis && input.basis.kind !== "test30") return "race";
   if (input.basis?.kind === "test30") return "field_test";
   return "manual";

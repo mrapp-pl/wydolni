@@ -20,7 +20,7 @@ const today = "2026-12-09";
 async function mount(rows: ActivityRow[], streams: Record<string, typeof easy>) {
   const host = document.createElement("div");
   document.body.append(host);
-  const repo = { getStream: async (id: string) => (streams[id] ? ({ samples: streams[id] } as never) : null) };
+  const repo = { getStreams: async (ids: readonly string[]) => new Map(ids.flatMap((id) => (streams[id] ? [[id, { samples: streams[id] } as never] as const] : []))) };
   await act(async () =>
     createRoot(host).render(<WeekEffortCard repo={repo} profile={{ current: async () => zonesRow }} rows={rows} today={today} />),
   );

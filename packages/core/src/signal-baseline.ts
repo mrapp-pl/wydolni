@@ -137,3 +137,43 @@ export function hrvTrend(rows: readonly WellnessRow[], day: string): HrvTrend {
   while (daysBelow < HRV_TREND.maxStreak && hrvState(rows, addDays(day, -daysBelow)).state === "below") daysBelow++;
   return { ...now, daysBelow };
 }
+
+/** Resting HR above the usual for several days in a row. The usual is the median of the 28 days before the last 7. */
+export const RHR_ELEVATED = {
+  /** a day counts when it is at least usual + max(this many bpm, 1 SD) */
+  minBpm: 3,
+  /** days in a row (ending today, or yesterday when today has no value) */
+  minDays: 3,
+  /** the days looked at; the baseline ends before them, so a longer rise does not raise its own usual */
+  windowDays: 7,
+} as const;
+
+export interface RestingHrElevated {
+  days: number;
+  /** mean of those days, whole bpm */
+  avgBpm: number;
+  /** the user's usual, whole bpm */
+  usualBpm: number;
+}
+
+/**
+ * Null with fewer than 14 baseline days or a shorter run; a day without a value ends the run. One signal only: the
+ * caller must combine it with a second one before suggesting anything (`weekObservations` does).
+ */
+export function restingHrElevated(rows: readonly Pick<WellnessRow, "day" | "resting_hr">[], today: string): RestingHrElevated | null {
+  const R = RHR_ELEVATED;
+  const byDay = new Map(rows.flatMap((r): [string, number][] => (has(r.resting_hr) && r.resting_hr > 0 ? [[r.day, r.resting_hr]] : [])));
+  const windowFrom = addDays(today, -(R.windowDays - 1));
+  const baseFrom = addDays(windowFrom, -SIGNAL_BASELINE.days);
+  const base = [...byDay].filter(([d]) => d >= baseFrom && d < windowFrom).map(([, v]) => v);
+  if (base.length < SIGNAL_BASELINE.minDays) return null;
+  const usual = median(base);
+  const threshold = usual + Math.max(R.minBpm, sampleSd(base));
+  const run: number[] = [];
+  for (let day = byDay.has(today) ? today : addDays(today, -1); day >= windowFrom; day = addDays(day, -1)) {
+    const v = byDay.get(day);
+    if (v === undefined || v < threshold) break;
+    run.push(v);
+  }
+  return run.length >= R.minDays ? { days: run.length, avgBpm: Math.round(mean(run)), usualBpm: Math.round(usual) } : null;
+}

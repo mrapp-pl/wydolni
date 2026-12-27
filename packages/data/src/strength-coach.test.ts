@@ -50,6 +50,7 @@ function fakeCoachClient(seed: Record<string, Row[]>, opts: { linked?: boolean; 
       let found: Row[];
       if (this.call.op === "insert") {
         if (this.call.values!.athlete_id !== ATHLETE) return denied;
+        if (this.table === "strength_prescriptions" && this.call.values!.exercise === "") return { data: null, error: { code: "23514", message: "check" } };
         const row = { id: `id-${++seq}`, ...this.call.values! };
         list.push(row);
         found = [row];
@@ -206,5 +207,16 @@ describe("coach strength repo", () => {
     const denied = createCoachStrengthRepo(fakeCoachClient(seed(), { linked: false }).client, ATHLETE, COACH);
     expect(await denied.copyWeek("p1", 1, 2)).toEqual({ ok: true, data: [] }); // RLS hides the rows: nothing to copy, nothing written
     expect(await denied.copySession("s1", "B")).toEqual({ ok: false, reason: "no_access" });
+  });
+
+  it("a new row without a name is saved in the athlete's plan and read back as empty", async () => {
+    const { client } = fakeCoachClient({
+      strength_programs: [{ id: "p1", athlete_id: ATHLETE, author_id: COACH, title: "Siła", weeks: 1, status: "draft", notes: "", starts_on: null }],
+      strength_sessions: [{ id: "s1", athlete_id: ATHLETE, program_id: "p1", week: 1, label: "A", position: 1, planned_on: null }],
+    });
+    const repo = createCoachStrengthRepo(client, ATHLETE, COACH);
+    expect((await repo.addPrescription("s1", { exercise: "" })).ok).toBe(true);
+    const loaded = await repo.load("p1");
+    expect(loaded.ok && loaded.data?.sessions[0]?.items[0]?.prescription.exercise).toBe("");
   });
 });

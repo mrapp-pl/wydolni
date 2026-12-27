@@ -16,7 +16,8 @@ select tables_are('public', array[
 ], 'lista tabel public jest znana (nowa tabela = polityki + test)');
 
 select views_are('public', array[
-  'public_profiles', 'public_races', 'public_race_results', 'public_shoes', 'public_post_comments', 'public_ideas'
+  'public_profiles', 'public_races', 'public_race_results', 'public_shoes', 'public_post_comments', 'public_ideas',
+  'linked_profiles', 'linked_wellness_days', 'linked_races', 'linked_race_results', 'linked_meals'
 ], 'tylko znane widoki publiczne');
 
 select is_empty($$
@@ -48,10 +49,11 @@ select is_empty($$
   where table_schema = 'public' and grantee in ('anon', 'authenticated') and privilege_type = 'TRUNCATE'
 $$, 'klient nie ma TRUNCATE (omija RLS)');
 
-select is_empty($$
-  select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+select set_eq($$
+  select p.proname::text from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')
-$$, 'anon nie wywoła żadnej funkcji RPC');
+$$, array['coach_invite_preview'],
+  'anon wywoła tylko podgląd zaproszenia trenera (ważne?, kierunek, adres zamaskowany, imię) — żadnej innej funkcji RPC');
 
 select is_empty($$
   select conname from pg_constraint

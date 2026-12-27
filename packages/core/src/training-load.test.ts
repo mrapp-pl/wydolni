@@ -12,9 +12,9 @@ const run = (date: string, min: number, rpe: number | null, unitCode: string | n
 
 describe("sesyjne RPE", () => {
   it("minuty × RPE; bez oceny szacunek z rodzaju treningu", () => {
-    expect(sessionLoad(run("2026-11-01", 60, 5))).toEqual({ load: 300, estimated: false });
-    expect(sessionLoad(run("2026-11-01", 60, null, "V2"))).toEqual({ load: 420, estimated: true });
-    expect(sessionLoad(run("2026-11-01", 30, 11))).toEqual({ load: 120, estimated: true });
+    expect(sessionLoad(run("2026-11-01", 60, 5))).toEqual({ load: 300, estimated: false, source: "rpe" });
+    expect(sessionLoad(run("2026-11-01", 60, null, "V2"))).toEqual({ load: 420, estimated: true, source: "guess" });
+    expect(sessionLoad(run("2026-11-01", 30, 11))).toEqual({ load: 120, estimated: true, source: "guess" });
     expect(estimateRpe({ unitCode: "D2" })).toBe(5);
     expect(estimateRpe({ unitCode: "E1" })).toBe(3);
     expect(estimateRpe({ race: true })).toBe(9);

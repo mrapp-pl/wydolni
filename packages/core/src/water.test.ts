@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addWater, WATER, waterProgress, waterRange, waterStrip, waterTarget } from "./water";
+import { addWater, WATER, waterProgress, waterRange, waterStrip, waterTarget, waterWeekSummary } from "./water";
 
 describe("waterTarget", () => {
   it("33 ml/kg domyślnie, zaokrąglone do 50 ml", () => {
@@ -65,5 +65,40 @@ describe("waterStrip", () => {
     const strip = waterStrip({ ...base, targetMl: 0, water: [{ day: "2026-12-05", ml: 800 }, { day: "2026-12-04", ml: Number.NaN }] });
     expect(strip[6]).toMatchObject({ ml: 800, ratio: null });
     expect(strip[5]?.ml).toBeNull();
+  });
+});
+
+describe("waterWeekSummary", () => {
+  const dates = ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"];
+  const rows = (mls: number[]) => mls.map((ml, i) => ({ day: dates[i] as string, ml }));
+
+  it("is hidden under 4 logged days and shown at 4", () => {
+    expect(waterWeekSummary({ dates, water: rows([2000, 2000, 2000]), targetMl: 2000 })).toBeNull();
+    expect(waterWeekSummary({ dates, water: rows([2000, 2000, 2000, 2000]), targetMl: 2000 })).toMatchObject({ loggedDays: 4, totalDays: 7 });
+  });
+
+  it("is null without data and ignores rows outside the week or invalid", () => {
+    expect(waterWeekSummary({ dates, water: [], targetMl: 2000 })).toBeNull();
+    const outside = [{ day: "2026-11-01", ml: 2000 }, { day: "2026-11-02", ml: 2000 }, { day: dates[0] as string, ml: Number.NaN }, ...rows([1500, 1500, 1500]).slice(1)];
+    expect(waterWeekSummary({ dates, water: outside, targetMl: 2000 })).toBeNull();
+  });
+
+  it("averages logged days only and counts days that reached the target", () => {
+    const s = waterWeekSummary({ dates, water: rows([1000, 2000, 3000, 2000]), targetMl: 2000 });
+    expect(s).toMatchObject({ avgMl: 2000, targetMl: 2000, daysReached: 3, longRunBelowMl: null });
+  });
+
+  it("with a zero target reports the average only", () => {
+    const s = waterWeekSummary({ dates, water: rows([1000, 1000, 1000, 1000]), targetMl: 0, longRunDates: [dates[0] as string] });
+    expect(s).toMatchObject({ avgMl: 1000, targetMl: 0, daysReached: 0, longRunBelowMl: null });
+  });
+
+  it("adds the long-run note only when those logged days are below the target", () => {
+    const below = waterWeekSummary({ dates, water: rows([1500, 2500, 2500, 2500]), targetMl: 2000, longRunDates: [dates[0] as string] });
+    expect(below?.longRunBelowMl).toBe(1500);
+    const ok = waterWeekSummary({ dates, water: rows([2500, 2500, 2500, 2500]), targetMl: 2000, longRunDates: [dates[0] as string] });
+    expect(ok?.longRunBelowMl).toBeNull();
+    const unlogged = waterWeekSummary({ dates, water: rows([2500, 2500, 2500, 2500]), targetMl: 2000, longRunDates: [dates[6] as string] });
+    expect(unlogged?.longRunBelowMl).toBeNull();
   });
 });

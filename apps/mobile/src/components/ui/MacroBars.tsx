@@ -13,6 +13,8 @@ export interface MacroBar {
   /** Cel jako tekst, gdy to zakres (np. węglowodany „250–300”); pasek liczy się nadal do `target`. */
   targetText?: string;
   unit: string;
+  /** Mała linia pod paskiem (np. „4,1 g/kg”); bez niej nic. */
+  caption?: string;
 }
 
 /**
@@ -33,7 +35,7 @@ export function MacroBars({ bars, domain = "food", overLabel }: { bars: readonly
             key={bar.key}
             accessible
             accessibilityRole={bar.target ? "progressbar" : undefined}
-            accessibilityLabel={`${bar.label}: ${text}${p.state === "over" ? `, ${overLabel}` : ""}`}
+            accessibilityLabel={`${bar.label}: ${text}${p.state === "over" ? `, ${overLabel}` : ""}${bar.caption ? `, ${bar.caption}` : ""}`}
             accessibilityValue={
               bar.target
                 ? { min: 0, max: 100, now: Math.round(p.fraction * 100), text: `${text}${p.state === "over" ? `, ${overLabel}` : ""}` }
@@ -52,6 +54,11 @@ export function MacroBars({ bars, domain = "food", overLabel }: { bars: readonly
               <View style={{ height: 8, borderRadius: radius.pill, overflow: "hidden", backgroundColor: c.lane }}>
                 <View style={{ width: `${Math.round(p.fraction * 100)}%`, height: 8, borderRadius: radius.pill, backgroundColor: fill }} />
               </View>
+            ) : null}
+            {bar.caption ? (
+              <AppText variant="caption" tone="muted">
+                {bar.caption}
+              </AppText>
             ) : null}
           </View>
         );

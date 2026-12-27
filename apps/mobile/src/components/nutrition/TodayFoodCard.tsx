@@ -11,7 +11,9 @@ import { resolveNutritionDay } from "@wydolni/data/nutrition-day";
 import { createWellnessRepo } from "@wydolni/data/wellness";
 import { space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { strengthDayMinutes } from "@wydolni/data/strength-calendar";
 import { store } from "@/lib/data";
+import { useStrengthOn } from "@/lib/coaching";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -32,7 +34,7 @@ interface FoodToday {
   waterTargetMl: number;
 }
 
-async function loadFoodToday(today: string): Promise<FoodToday | null> {
+async function loadFoodToday(today: string, strengthOn: boolean): Promise<FoodToday | null> {
   // Nutrition diary is health data (art. 9 GDPR): no card without the nutrition consent.
   if (!(await consents.isGranted("nutrition_data"))) return null;
   const health = await consents.isGranted("health_data");
@@ -49,7 +51,9 @@ async function loadFoodToday(today: string): Promise<FoodToday | null> {
     nutrition.weekFor(today),
   ]);
   // Same day model as the Food screen, so both show one number.
+  const strength = strengthOn ? await strengthDayMinutes(store, today, activities, true) : null;
   const resolved = resolveNutritionDay({
+    strength,
     day: today,
     settings,
     profile,
@@ -83,17 +87,18 @@ async function loadFoodToday(today: string): Promise<FoodToday | null> {
 export function TodayFoodCard({ today }: { today: string }) {
   const [food, setFood] = useState<FoodToday | null>(null);
   const [version, setVersion] = useState(0);
+  const strengthOn = useStrengthOn().on;
 
   useEffect(() => {
     let alive = true;
-    loadFoodToday(today).then(
+    loadFoodToday(today, strengthOn).then(
       (loaded) => alive && setFood(loaded),
       () => alive && setFood(null),
     );
     return () => {
       alive = false;
     };
-  }, [today, version]);
+  }, [today, version, strengthOn]);
 
   const [waterSaving, setWaterSaving] = useState(false);
   const [waterError, setWaterError] = useState(false);

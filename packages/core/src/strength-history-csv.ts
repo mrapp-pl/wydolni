@@ -8,36 +8,17 @@
 // Warm-up sets and rows that are not sets (e.g. rest timers) are skipped; identical rows are counted once.
 
 import { detectDelimiter, norm, parseNumber, splitRows } from "./csv-util";
-import { warsawDateTimeToIso, warsawLocalDate } from "./activity-model";
-import { daysBetween, isIsoDate, startOfWeek } from "./calendar";
+import { warsawLocalDate } from "./activity-model";
+import { isIsoDate } from "./calendar";
 import { matchExercise } from "./strength-catalog";
+import type { HistorySession, HistorySet } from "./strength-history-rows";
 
 export const LB_TO_KG = 0.45359237;
 
 export type HistoryFormat = "strong" | "hevy";
 export type WeightUnit = "kg" | "lbs";
 
-export interface HistorySet {
-  reps: number | null;
-  /** kg, rounded to 0.25 kg after a lbs conversion */
-  loadKg: number | null;
-  /** from RPE as 10 − RPE (RPE 6–10 only), null without RPE */
-  rir: number | null;
-  distanceM: number | null;
-}
-
-export interface HistoryExercise {
-  name: string;
-  catalogKey: string | null;
-  sets: HistorySet[];
-}
-
-export interface HistorySession {
-  /** local day YYYY-MM-DD */
-  date: string;
-  workout: string;
-  exercises: HistoryExercise[];
-}
+export { historyLoggedAt, historyPrescription, historyWeekNumber, type HistoryExercise, type HistoryPrescription, type HistorySession, type HistorySet } from "./strength-history-rows";
 
 export interface StrengthHistoryImport {
   format: HistoryFormat;
@@ -225,41 +206,4 @@ export function parseStrengthHistoryCsv(text: string, options: { unit?: WeightUn
   if (sets === 0) return { ok: false, error: "empty" };
   const list = [...sessions.values()].sort((a, b) => a.date.localeCompare(b.date) || a.workout.localeCompare(b.workout));
   return { ok: true, value: { format: col.format, sessions: list, sets, skipped, duplicates, unknownExercises: [...unknown].sort((a, b) => a.localeCompare(b, "pl")) } };
-}
-
-// ---------- mapping to the plan/log shape (pure; the data layer only writes these rows) ----------
-
-export interface HistoryPrescription {
-  exercise: string;
-  catalogKey: string | null;
-  /** reps of the first set ("8"), or its distance ("40m"); "" when neither is known */
-  repsText: string;
-  sets: number;
-  /** heaviest load of the exercise ("100 kg"), "" for bodyweight */
-  loadText: string;
-}
-
-const kgText = (kg: number) => `${String(Math.round(kg * 100) / 100).replace(".", ",")} kg`;
-
-/** How an imported exercise reads as a prescription row (the plan side of the logged history). */
-export function historyPrescription(e: HistoryExercise): HistoryPrescription {
-  const first = e.sets.find((s) => s.reps !== null || s.distanceM !== null);
-  const loads = e.sets.map((s) => s.loadKg).filter((x): x is number => x !== null);
-  return {
-    exercise: e.name.slice(0, 120),
-    catalogKey: e.catalogKey,
-    repsText: first?.reps != null && first.reps > 0 ? String(first.reps) : first?.distanceM != null ? `${first.distanceM}m` : "",
-    sets: e.sets.length,
-    loadText: loads.length > 0 ? kgText(Math.max(...loads)) : "",
-  };
-}
-
-/** Week number of `date` counted from the week of the first imported day (1-based, Monday weeks). */
-export function historyWeekNumber(firstDate: string, date: string): number {
-  return Math.floor(daysBetween(startOfWeek(firstDate), date) / 7) + 1;
-}
-
-/** Timestamp stored as `logged_at` for an imported day: noon in Warsaw (keeps the day in any time zone shown). */
-export function historyLoggedAt(date: string): string {
-  return warsawDateTimeToIso(date, "12:00") ?? `${date}T11:00:00.000Z`;
 }

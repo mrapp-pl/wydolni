@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clientKey, createRateLimiter } from "./rate-limit";
+import { clientKey, createRateLimiter, retryAfterSeconds } from "./rate-limit";
 
 describe("createRateLimiter", () => {
   it("przepuszcza do limitu, potem blokuje, a po oknie znowu przepuszcza", () => {
@@ -40,5 +40,30 @@ describe("clientKey", () => {
   it("bez nagłówka lub z absurdalnie długim używa wspólnego kosza", () => {
     expect(clientKey(h(null))).toBe("unknown");
     expect(clientKey(h("x".repeat(200)))).toBe("unknown");
+  });
+});
+
+describe("retryAfterMs / retryAfterSeconds", () => {
+  it("says how long until the window has room again", () => {
+    const rl = createRateLimiter({ limit: 2, windowMs: 60_000 });
+    expect(rl.retryAfterMs("a", 0)).toBe(0);
+    rl.allow("a", 0);
+    rl.allow("a", 10_000);
+    expect(rl.retryAfterMs("a", 20_000)).toBe(40_000);
+    expect(rl.allow("a", 59_999)).toBe(false);
+    expect(rl.retryAfterMs("a", 59_999)).toBe(1);
+    expect(rl.allow("a", 60_000)).toBe(true);
+    expect(rl.retryAfterMs("b", 0)).toBe(0);
+  });
+
+  it("reads seconds or an HTTP date, clamps it and falls back to 60 s", () => {
+    const now = Date.parse("2026-12-21T10:00:00Z");
+    expect(retryAfterSeconds("17", now)).toBe(17);
+    expect(retryAfterSeconds("0", now)).toBe(1);
+    expect(retryAfterSeconds("99999", now)).toBe(600);
+    expect(retryAfterSeconds("Mon, 21 Dec 2026 10:00:30 GMT", now)).toBe(30);
+    expect(retryAfterSeconds(null, now)).toBe(60);
+    expect(retryAfterSeconds("soon", now)).toBe(60);
+    expect(retryAfterSeconds("-5", now, 30)).toBe(30);
   });
 });

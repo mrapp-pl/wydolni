@@ -67,6 +67,13 @@ describe("athleteInputFromZones", () => {
     });
   });
 
+  it("granice stref z raportu wracają z hr_zones; stara migawka i uszkodzona wartość = strefy wyliczane", () => {
+    const base = { pace_zones: null, hr_max: 190, lthr: null, lt1_hr: 150, lt2_hr: 172, lt2_pace_s_per_km: null };
+    const read = (hr_zones: unknown) => athleteInputFromZones({ ...base, hr_zones } as unknown as Tables<"athlete_zones">);
+    expect(read({ source: "lab", zones: [], report: [110, 130, 150, 165, 178, 190] })).toMatchObject({ hrReport: [110, 130, 150, 165, 178, 190] });
+    for (const old of [null, { source: "lab", zones: [] }, { report: [110, 130, 120, 165, 178, 190] }, "zepsute"]) expect(read(old)).not.toHaveProperty("hrReport");
+  });
+
   it("uszkodzone pace_zones dają pustą bazę zamiast błędu", () => {
     const row = { pace_zones: "zepsute", hr_max: null, lthr: null, lt1_hr: null, lt2_hr: null, lt2_pace_s_per_km: null } as unknown as Tables<"athlete_zones">;
     expect(athleteInputFromZones(row)).toMatchObject({ basis: null, t10k: null, hrmax: null });

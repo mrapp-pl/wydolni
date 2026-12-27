@@ -3,7 +3,8 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("./data", () => ({ repos: () => ({ plan: { replacePlanned: vi.fn() } }) }));
+const replacePlanned = vi.hoisted(() => vi.fn());
+vi.mock("./data", () => ({ repos: () => ({ plan: { replacePlanned } }) }));
 const download = vi.fn<(blob: Blob, name: string) => void>();
 vi.mock("../../lib/download", () => ({ downloadBlob: (b: Blob, n: string) => download(b, n) }));
 
@@ -53,5 +54,18 @@ describe("RunWalkPanel — eksport do kalendarza (.ics)", () => {
     await act(async () => button.click());
     expect(download).not.toHaveBeenCalled();
     expect(host.querySelector("[role=alert]")?.textContent).toContain("godzinę");
+  });
+});
+
+describe("RunWalkPanel: saving the plan", () => {
+  it("a failed save says so, keeps the panel open and can be repeated", async () => {
+    replacePlanned.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({ removed: 0, added: 30, coachKept: 0 });
+    const host = await mountOpen();
+    const save = () => [...host.querySelectorAll("button")].find((b) => b.textContent === "Zapisz plan");
+    await act(async () => save()!.click());
+    expect(host.textContent).toContain("Nie udało się zapisać planu. Spróbuj ponownie.");
+    await act(async () => save()!.click());
+    expect(host.textContent).not.toContain("Nie udało się zapisać planu.");
+    expect(save()).toBeUndefined();
   });
 });

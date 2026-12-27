@@ -25,7 +25,7 @@ describe("phone best efforts card (#1618)", () => {
     const web = read("./BestEffortsCard.tsx");
     for (const src of [screen, web]) {
       expect(src).toContain('from "@wydolni/core/best-efforts"');
-      expect(src).toMatch(/source === "strava"/);
+      expect(src).toMatch(/source [!=]== "strava"/);
     }
   });
   it("shows a short note instead of a blank block when there are no efforts", () => {

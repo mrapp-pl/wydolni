@@ -3,7 +3,7 @@ import type { AdaptChange } from "@wydolni/core/plan-adapt";
 import { catalogUnitId, type PlanDayRow } from "@wydolni/data/plan";
 
 const update = vi.fn<(id: string, patch: Record<string, unknown>) => Promise<void>>(async () => undefined);
-vi.mock("./data", () => ({ repos: () => ({ plan: { update } }) }));
+vi.mock("./data", () => ({ repos: () => ({ plan: { applyPatches: async (items: { row: PlanDayRow; patch: Record<string, unknown> }[]) => items.forEach((i) => void update(i.row.id, i.patch)) } }) }));
 
 import { applyChanges, changeText, toAdaptDay } from "./adapt";
 

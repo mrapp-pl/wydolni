@@ -1,11 +1,11 @@
 // „Mała wygrana”: jedno zdanie sukcesu po treningu, liczone wyłącznie względem siebie (bez porównań z innymi,
 // bez oceny tempa, bez słów medycznych). Tylko dane własne — wiersze ze Stravy są pomijane. Tydzień wg calendar.ts.
 
-import { daysBetween, startOfWeek } from "./calendar";
+import { addDays, daysBetween, startOfWeek } from "./calendar";
 import { isDistanceRecord, type RecordActivity } from "./records";
 import { weekStreak } from "./week-recap";
 
-export type WinKind = "first_activity" | "distance_record" | "longest_session" | "comeback" | "week_count" | "streak_milestone";
+export type WinKind = "first_activity" | "distance_record" | "longest_session" | "comeback" | "week_count" | "streak_milestone" | "climb_record";
 
 export interface SmallWin {
   kind: WinKind;
@@ -23,7 +23,15 @@ export const STREAK_MILESTONES: readonly number[] = [4, 8, 12, 26, 52];
 /** Przerwa (dni) od ostatniego treningu, od której pokazujemy „powrót”. */
 export const COMEBACK_MIN_DAYS = 14;
 
+/** „Najwięcej w górę” (#2231): okno porównania, minimum biegów z przewyższeniem w oknie i próg wygranej. */
+export const CLIMB_WIN = { weeks: 12, minRuns: 3, minGainM: 100 } as const;
+
 const own = (a: RecordActivity) => a.source !== "strava";
+/** Metry w górę biegu na zewnątrz; null dla marszu, bieżni i innych sportów oraz bez danych (zapisane 0 m = brak danych). */
+const runGain = (a: RecordActivity): number | null => {
+  const g = a.elevation_gain_m;
+  return (a.sport === "run" || a.sport === "trail_run") && typeof g === "number" && Number.isFinite(g) && g > 0 ? g : null;
+};
 
 /**
  * Zwycięstwa aktywności `activity` względem własnej `history` (bez niej samej), od najważniejszego.
@@ -49,6 +57,17 @@ export function detectWins(history: readonly RecordActivity[], activity: RecordA
   };
   if (longest((a) => a.distance_m) || longest((a) => a.duration_s)) {
     wins.push({ kind: "longest_session", priority: 2, message: "Najdłuższy trening do tej pory!" });
+  }
+
+  // Bieg z największym przewyższeniem od CLIMB_WIN.weeks tygodni (porównanie tylko z biegami, które mają przewyższenie).
+  const gain = runGain(activity);
+  if (gain !== null && gain >= CLIMB_WIN.minGainM) {
+    const from = addDays(activity.local_date, -7 * CLIMB_WIN.weeks);
+    const others = before.flatMap((h) => (h.local_date > from ? (runGain(h) ?? []) : []));
+    if (others.length >= CLIMB_WIN.minRuns && others.every((g) => g < gain)) {
+      const m = Math.round(gain);
+      wins.push({ kind: "climb_record", priority: 2.7, message: `Najwięcej w górę od ${CLIMB_WIN.weeks} tygodni — ${m} m!`, value: m });
+    }
   }
 
   const last = before.reduce((max, h) => (h.local_date > max ? h.local_date : max), before[0]!.local_date);

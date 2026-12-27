@@ -34,7 +34,7 @@ export function WeekRampNote({ weekStart, today }: { weekStart: string; today: s
   return (
     <Card>
       <AppText testID="week-ramp-tag">{t(`nutrition.calendar.rampTag.${state.tag.tag}`)}</AppText>
-      {state.tag.changePct !== null ? <AppText testID="week-ramp-change">{t("nutrition.calendar.rampTag.change", { sign: state.tag.changePct > 0 ? "+" : "", pct: String(state.tag.changePct) })}</AppText> : null}
+      {state.tag.changePct !== null ? <AppText testID="week-ramp-change">{t("nutrition.calendar.rampTag.change", { sign: state.tag.changePct > 0 ? "+" : "−", pct: String(Math.abs(state.tag.changePct)) })}</AppText> : null}
     </Card>
   );
 }

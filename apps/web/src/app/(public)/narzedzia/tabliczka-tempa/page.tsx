@@ -4,6 +4,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { tc } from "@wydolni/ui-tokens/i18n/content";
 import { PaceBandFallback } from "@/components/calc/ToolFallbacks";
 import { PaceBandTool } from "@/components/calc/PaceBandTool";
+import { TOOL_SPACE } from "@/components/calc/ToolSpace";
 import { toolFaq, faqJsonLd } from "@/components/calc/faq";
 import { ToolFaq } from "@/components/calc/ToolFaq";
 import { absoluteUrl, breadcrumbJsonLd, jsonLdHtml, webApplicationJsonLd } from "@/components/calc/seo";
@@ -41,7 +42,13 @@ export default function PaceBandPage() {
     <>
       <PageHeader title={t("calc.paceBand.title")} lead={t("calc.paceBand.lead")} />
       <Card>
-        <Suspense fallback={<PaceBandFallback />}>
+        <Suspense
+          fallback={
+            <div className={TOOL_SPACE.paceBand}>
+              <PaceBandFallback />
+            </div>
+          }
+        >
           <PaceBandTool
             imageTexts={{ button: tc("calc.paceBandImage.button"), done: tc("calc.paceBandImage.done"), error: tc("calc.paceBandImage.error") }}
           />

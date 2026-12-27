@@ -662,9 +662,10 @@ export type Database = {
       coach_links: {
         Row: {
           accepted_at: string | null
-          athlete_id: string
+          athlete_id: string | null
           coach_id: string | null
           created_at: string
+          direction: Database["public"]["Enums"]["coach_invite_direction"]
           expires_at: string | null
           id: string
           invite_token_hash: string | null
@@ -676,9 +677,10 @@ export type Database = {
         }
         Insert: {
           accepted_at?: string | null
-          athlete_id: string
+          athlete_id?: string | null
           coach_id?: string | null
           created_at?: string
+          direction?: Database["public"]["Enums"]["coach_invite_direction"]
           expires_at?: string | null
           id?: string
           invite_token_hash?: string | null
@@ -690,9 +692,10 @@ export type Database = {
         }
         Update: {
           accepted_at?: string | null
-          athlete_id?: string
+          athlete_id?: string | null
           coach_id?: string | null
           created_at?: string
+          direction?: Database["public"]["Enums"]["coach_invite_direction"]
           expires_at?: string | null
           id?: string
           invite_token_hash?: string | null
@@ -2511,6 +2514,81 @@ export type Database = {
       }
     }
     Views: {
+      linked_meals: {
+        Row: {
+          amount_unit: string | null
+          carbs_g: number | null
+          created_at: string | null
+          day: string | null
+          eaten_at: string | null
+          fat_g: number | null
+          fiber_g: number | null
+          food_id: string | null
+          grams: number | null
+          id: string | null
+          kcal: number | null
+          meal_type: Database["public"]["Enums"]["meal_type"] | null
+          name: string | null
+          protein_g: number | null
+          recipe_id: string | null
+          servings: number | null
+          sodium_mg: number | null
+          sugar_g: number | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
+      linked_profiles: {
+        Row: {
+          display_name: string | null
+          id: string | null
+          level: Database["public"]["Enums"]["athlete_level"] | null
+        }
+        Relationships: []
+      }
+      linked_race_results: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          official_time_s: number | null
+          race_id: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
+      linked_races: {
+        Row: {
+          created_at: string | null
+          distance_m: number | null
+          goal_time_s: number | null
+          id: string | null
+          name: string | null
+          priority: Database["public"]["Enums"]["race_priority"] | null
+          race_date: string | null
+          status: Database["public"]["Enums"]["race_status"] | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
+      linked_wellness_days: {
+        Row: {
+          created_at: string | null
+          day: string | null
+          hrv_ms: number | null
+          id: string | null
+          resting_hr: number | null
+          sleep_minutes: number | null
+          source: Database["public"]["Enums"]["data_source"] | null
+          steps: number | null
+          updated_at: string | null
+          user_id: string | null
+          weight_kg: number | null
+        }
+        Relationships: []
+      }
       public_ideas: {
         Row: {
           body: string | null
@@ -2591,9 +2669,33 @@ export type Database = {
         Args: { p_token: string }
         Returns: string
       }
+      accept_invite_as_athlete: {
+        Args: { p_token: string; p_permissions: Database["public"]["Enums"]["coach_permission"][]; p_consent_version: string; p_consent_hash: string }
+        Returns: string
+      }
+      accept_invite_as_coach: {
+        Args: { p_token: string; p_terms_version: string; p_terms_hash: string }
+        Returns: string
+      }
       accept_strength_coach_invite: {
         Args: { p_token: string; p_terms_version: string; p_terms_hash: string }
         Returns: string
+      }
+      allow_coach_zones_write: {
+        Args: { p_link_id: string; p_consent_version: string; p_consent_hash: string }
+        Returns: undefined
+      }
+      coach_invite_details: {
+        Args: { p_token: string }
+        Returns: { link_id: string; direction: string; inviter_name: string; permissions: Database["public"]["Enums"]["coach_permission"][]; expires_at: string }[]
+      }
+      coach_invite_email_matches: {
+        Args: { p_token: string; p_email: string }
+        Returns: boolean
+      }
+      coach_invite_preview: {
+        Args: { p_token: string }
+        Returns: { valid: boolean; direction: string; email_masked: string; inviter_name: string }[]
       }
       create_coach_invite: {
         Args: { p_email: string; p_permissions?: Database["public"]["Enums"]["coach_permission"][] }
@@ -2607,6 +2709,14 @@ export type Database = {
         Args: { p_confirm: string }
         Returns: undefined
       }
+      invite_athlete: {
+        Args: { p_email: string; p_permissions: Database["public"]["Enums"]["coach_permission"][]; p_terms_version: string; p_terms_hash: string }
+        Returns: { link_id: string; token: string }[]
+      }
+      invite_coach: {
+        Args: { p_email: string; p_permissions: Database["public"]["Enums"]["coach_permission"][]; p_consent_version: string; p_consent_hash: string }
+        Returns: { link_id: string; token: string }[]
+      }
       record_consent: {
         Args: { p_purpose: Database["public"]["Enums"]["consent_purpose"]; p_granted: boolean; p_document_version: string; p_text_hash: string; p_channel: Database["public"]["Enums"]["consent_channel"] }
         Returns: string
@@ -2615,6 +2725,10 @@ export type Database = {
         Args: { p_document: Database["public"]["Enums"]["legal_document"]; p_document_version: string; p_document_hash: string }
         Returns: string
       }
+      withdraw_coach_zones_write: {
+        Args: { p_link_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       activity_sport: "run" | "trail_run" | "treadmill" | "walk" | "hike" | "ride" | "swim" | "strength" | "other"
@@ -2622,15 +2736,16 @@ export type Database = {
       agent_run_status: "running" | "succeeded" | "failed" | "cancelled"
       athlete_level: "A" | "B" | "C"
       biological_sex: "male" | "female"
+      coach_invite_direction: "athlete_invites_coach" | "coach_invites_athlete"
       coach_link_status: "pending" | "active" | "revoked"
-      coach_permission: "activities" | "plan_read" | "plan_write" | "zones_read" | "zones_write" | "races_read" | "wellness_read" | "strength_read" | "strength_write"
+      coach_permission: "activities" | "plan_read" | "plan_write" | "zones_read" | "zones_write" | "races_read" | "wellness_read" | "strength_read" | "strength_write" | "nutrition_read"
       comment_status: "visible" | "hidden" | "removed"
       consent_channel: "web" | "ios" | "android"
       consent_purpose: "health_data" | "nutrition_data" | "profiling" | "ai_features" | "research_stats" | "marketing_email"
       data_source: "fit" | "gpx" | "manual" | "garmin" | "strava" | "health"
       food_source: "open_food_facts" | "curated" | "user"
       legal_document: "terms" | "privacy_policy" | "community_rules"
-      legal_event_type: "document_accepted" | "age_confirmed" | "account_deletion_requested" | "account_deleted" | "data_export_requested" | "strava_disconnected" | "strava_data_deleted" | "coach_terms_confirmed"
+      legal_event_type: "document_accepted" | "age_confirmed" | "account_deletion_requested" | "account_deleted" | "data_export_requested" | "strava_disconnected" | "strava_data_deleted" | "coach_terms_confirmed" | "coach_sharing_consented" | "coach_sharing_withdrawn"
       meal_type: "breakfast" | "second_breakfast" | "lunch" | "dinner" | "snack" | "pre_workout" | "during_workout" | "post_workout"
       news_status: "new" | "used" | "discarded"
       nutrition_day_kind: "rest" | "easy" | "quality" | "long" | "race"
@@ -2675,15 +2790,16 @@ export const Constants = {
       agent_run_status: ["running", "succeeded", "failed", "cancelled"],
       athlete_level: ["A", "B", "C"],
       biological_sex: ["male", "female"],
+      coach_invite_direction: ["athlete_invites_coach", "coach_invites_athlete"],
       coach_link_status: ["pending", "active", "revoked"],
-      coach_permission: ["activities", "plan_read", "plan_write", "zones_read", "zones_write", "races_read", "wellness_read", "strength_read", "strength_write"],
+      coach_permission: ["activities", "plan_read", "plan_write", "zones_read", "zones_write", "races_read", "wellness_read", "strength_read", "strength_write", "nutrition_read"],
       comment_status: ["visible", "hidden", "removed"],
       consent_channel: ["web", "ios", "android"],
       consent_purpose: ["health_data", "nutrition_data", "profiling", "ai_features", "research_stats", "marketing_email"],
       data_source: ["fit", "gpx", "manual", "garmin", "strava", "health"],
       food_source: ["open_food_facts", "curated", "user"],
       legal_document: ["terms", "privacy_policy", "community_rules"],
-      legal_event_type: ["document_accepted", "age_confirmed", "account_deletion_requested", "account_deleted", "data_export_requested", "strava_disconnected", "strava_data_deleted", "coach_terms_confirmed"],
+      legal_event_type: ["document_accepted", "age_confirmed", "account_deletion_requested", "account_deleted", "data_export_requested", "strava_disconnected", "strava_data_deleted", "coach_terms_confirmed", "coach_sharing_consented", "coach_sharing_withdrawn"],
       meal_type: ["breakfast", "second_breakfast", "lunch", "dinner", "snack", "pre_workout", "during_workout", "post_workout"],
       news_status: ["new", "used", "discarded"],
       nutrition_day_kind: ["rest", "easy", "quality", "long", "race"],

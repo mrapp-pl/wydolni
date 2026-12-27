@@ -1,8 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { CARD_SURFACE } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
+import { useAccount } from "@/lib/account";
 
 type Status = "available" | "soon" | "off";
 
@@ -14,10 +17,10 @@ type Row = { id: "files" | "garmin" | "health" | "strava" | "races" | "backup" |
  */
 export const CONNECTION_ROWS: Row[] = [
   { id: "files", status: "available", href: "/app/dziennik" },
+  { id: "garmin", status: "available", href: "/app/dziennik" },
   { id: "races", status: "available", href: "/starty" },
   { id: "backup", status: "available", href: "/app/ustawienia" },
   { id: "nutrition", status: "available", href: "/app/zywienie" },
-  { id: "garmin", status: "soon" },
   { id: "health", status: "soon" },
   { id: "strava", status: "off" },
 ];
@@ -30,11 +33,12 @@ const STATUS: Record<Status, { label: MessageKey; tone: BadgeTone }> = {
 
 /** One list of rows: name, status badge (text, not colour alone), one sentence, one action. */
 export function ConnectionsList() {
+  const onAccount = useAccount().status === "signedIn";
   return (
     <ul className={`${CARD_SURFACE} divide-y divide-line overflow-hidden`}>
       {CONNECTION_ROWS.map((row) => {
         const title = t(`settings.connections.rows.${row.id}.title` as MessageKey);
-        const text = t(`settings.connections.rows.${row.id}.text` as MessageKey);
+        const text = row.id === "backup" && onAccount ? t("settings.connections.rows.backup.textAccount") : t(`settings.connections.rows.${row.id}.text` as MessageKey);
         const status = STATUS[row.status];
         const body = (
           <>

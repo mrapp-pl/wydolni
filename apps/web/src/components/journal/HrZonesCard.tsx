@@ -39,7 +39,7 @@ export function HrZonesCard({ samples, profile }: { samples: readonly ActivitySa
     const set = athleteZones(row ? (athleteInputFromZones(row) ?? {}) : {}).hr;
     const bands = hrBands(set);
     const time = timeInHrBands(samples, set);
-    return bands && time && time.totalS > 0 ? { bands, time } : "noZones";
+    return bands && time && time.totalS > 0 ? { bands, time, fromReport: Boolean(set?.report) } : "noZones";
   }, [hasHr, samples, row]);
 
   if (!view) return null;
@@ -54,7 +54,7 @@ export function HrZonesCard({ samples, profile }: { samples: readonly ActivitySa
       </Card>
     );
   }
-  const { bands, time } = view;
+  const { bands, time, fromReport } = view;
   return (
     <Card className="flex flex-col gap-3">
       <SectionTitle size="lg" note={t("journal.hrZones.note")}>
@@ -86,6 +86,7 @@ export function HrZonesCard({ samples, profile }: { samples: readonly ActivitySa
           })}
         </tbody>
       </table>
+      {fromReport ? <p className="max-w-prose text-sm text-muted">{t("plan.profile.report.bandsNote")}</p> : null}
     </Card>
   );
 }

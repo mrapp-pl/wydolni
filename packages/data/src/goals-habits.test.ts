@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createGoalsRepo, GoalValidationError, goalKindOf, userTypeFrom } from "./goals";
+import { createGoalsRepo, GoalValidationError, goalKindOf, raceGoalS, raceTargetS, userTypeFrom } from "./goals";
 import { createHabitsRepo } from "./habits";
 import { createNutritionRepo } from "./nutrition";
 import { memoryStore } from "./store";
@@ -36,6 +36,20 @@ describe("createGoalsRepo", () => {
     expect((await repo.activeOf("sleep"))?.target_value).toBe(7.5);
     await expect(repo.saveSimple({ kind: "steps", target: 50, startDate: "2026-11-02" })).rejects.toBeInstanceOf(GoalValidationError);
     expect(await repo.active()).toHaveLength(3);
+  });
+});
+
+describe("raceTargetS", () => {
+  it("czas ze startu, potem z celu dla tego startu; bez nich null", async () => {
+    const repo = createGoalsRepo(memoryStore());
+    expect(raceTargetS({ id: "r1", goal_time_s: null }, [])).toBeNull();
+    await repo.saveSimple({ kind: "raceTime", target: 2400.4, startDate: "2026-11-02", raceId: "r1" });
+    const active = await repo.active();
+    expect(raceTargetS({ id: "r1", goal_time_s: null }, active)).toBe(2400);
+    expect(raceTargetS({ id: "r1", goal_time_s: 2370 }, active)).toBe(2370);
+    expect(raceTargetS({ id: "r2", goal_time_s: null }, active)).toBeNull();
+    expect(raceGoalS("r1", active)).toBe(2400);
+    expect(raceGoalS("r2", active)).toBeNull();
   });
 });
 

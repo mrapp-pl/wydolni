@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
-import { GRID_FIELDS, gridTarget, invalidFields, safeVideoUrl, setsToNumber, type GridField, type GridRow, type StrengthPrescription } from "@wydolni/core";
+import { GRID_FIELDS, gridTarget, invalidFields, safeVideoUrl, setsToNumber, type GridField, type GridRow } from "@wydolni/core/strength-paste";
+import type { StrengthPrescription } from "@wydolni/core/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { CARD_SURFACE } from "@/components/ui/Card";
@@ -91,8 +92,11 @@ export function StrengthRow({
   onPatch,
   onPaste,
   onDuplicate,
+  selected,
+  onSelect,
   onMove,
   onRemove,
+  focusKey = 0,
 }: {
   rx: StrengthPrescription;
   index: number;
@@ -101,14 +105,22 @@ export function StrengthRow({
   onPatch: (id: string, patch: RowPatch) => void;
   onPaste: (id: string, text: string) => void;
   onDuplicate?: (id: string) => void;
+  /** Selection for "save as a block"; the checkbox shows only when `onSelect` is given. */
+  selected?: boolean;
+  onSelect?: (id: string, selected: boolean) => void;
   onMove: (id: string, delta: -1 | 1) => void;
   onRemove: (id: string) => void;
+  /** Non-zero on a row just added with the button: its name field takes the focus, so the coach types at once. */
+  focusKey?: number;
 }) {
   const [draft, setDraft] = useState<GridRow>(() => toGridRow(rx));
   const saved = toGridRow(rx);
   const rowRef = useRef<HTMLLIElement>(null);
   const exerciseRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusKey > 0) exerciseRef.current?.focus();
+  }, [focusKey]);
   const [suggesting, setSuggesting] = useState(false);
   const [more, setMore] = useState(false);
   const hasMore = draft.coachComment.trim() !== "" || draft.videoUrl.trim() !== "";
@@ -290,6 +302,18 @@ export function StrengthRow({
           />
           {t("strength.coach.optional")}
         </label>
+        {onSelect ? (
+          <label className="flex min-h-10 items-center gap-2 text-sm text-ink pointer-coarse:min-h-11">
+            <input
+              type="checkbox"
+              checked={selected === true}
+              onChange={(e) => onSelect(rx.id, e.target.checked)}
+              className="size-5"
+              data-select-row
+            />
+            {t("strength.coach.selectRow")}
+          </label>
+        ) : null}
         {link ? (
           <a href={link} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-accent underline">
             {t("strength.coach.watchVideo")}

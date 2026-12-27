@@ -41,6 +41,9 @@ const NUMBER_RANGES: Readonly<Record<StrengthTable, Readonly<Record<string, { mi
   strength_library: {},
 };
 
+/** Columns of whole numbers. A value like RIR 1.5 typed on the device would be refused together with everything else. */
+const WHOLE: ReadonlySet<string> = new Set(["weeks", "week", "position", "sets", "set_no", "reps_done", "rir"]);
+
 /** Link do filmu: baza przyjmuje tylko https (do 500 znaków); `http://` podnosimy do https, resztę zostawiamy pustą. */
 export function dbVideoUrl(value: string): string {
   const url = value.trim().replace(/^http:\/\//i, "https://");
@@ -57,11 +60,15 @@ export function strengthRowForDb(table: StrengthTable, row: Row): Row {
     if (typeof value === "string") out[field] = clip(value, max);
   }
   for (const [field, range] of Object.entries(NUMBER_RANGES[table])) {
-    const value = out[field];
-    if (typeof value !== "number" || !Number.isFinite(value)) continue;
+    const raw = out[field];
+    if (typeof raw !== "number" || !Number.isFinite(raw)) continue;
+    const value = WHOLE.has(field) ? Math.round(raw) : raw;
     if (range.nullable && (value < range.min || value > range.max)) out[field] = null;
     else out[field] = Math.min(range.max, Math.max(range.min, value));
   }
+  // The editor saves a new row before its name is typed, and the column refuses an empty text: a row without a name is
+  // stored as one space. `toPrescription` gives it back as empty.
+  if (table === "strength_prescriptions" && typeof out.exercise === "string" && out.exercise.trim() === "") out.exercise = " ";
   if ((table === "strength_prescriptions" || table === "strength_library") && typeof out.video_url === "string") {
     out.video_url = dbVideoUrl(out.video_url);
   }

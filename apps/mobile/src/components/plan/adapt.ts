@@ -3,7 +3,7 @@
 
 import type { AdaptChange, AdaptDay } from "@wydolni/core/plan-adapt";
 import { formatKm } from "@wydolni/core/plan-week";
-import { adaptChangePatch, catalogCodeFromId, planDayHeadline, planDayKm, type PlanDayRow } from "@wydolni/data/plan";
+import { adaptChangePatch, catalogCodeFromId, planDayKm, planDayName, type PlanDayRow } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { repos } from "./data";
 import { dayLabel } from "./format";
@@ -26,8 +26,7 @@ const amount = (km: number, durationS: number) => (km > 0 ? `${formatKm(km)} km`
 
 /** One sentence per change, e.g. "wt. 8 grudnia: Easy run → 6 km, bo …" (same wording as the web panel). */
 export function changeText(change: AdaptChange, row: PlanDayRow | undefined): string {
-  const head = row ? planDayHeadline(row) : null;
-  const what = row ? row.title?.trim() || head?.catalog?.name || head?.text || amount(planDayKm(row), row.planned_duration_s ?? 0) : "";
+  const what = row ? planDayName(row) || amount(planDayKm(row), row.planned_duration_s ?? 0) : "";
   const day = dayLabel(change.date);
   let text: string;
   switch (change.action) {
@@ -55,18 +54,17 @@ function note(change: AdaptChange, row: PlanDayRow): string | null {
   return t(`plan.adapt.note.${change.reason}`, { date: dayLabel(change.date) }) || null;
 }
 
-/** Saves the changes (nothing for "keep"); returns how many days changed. */
+/** Saves the changes (nothing for "keep"); returns how many days changed. A plan changed meanwhile (e.g. by a coach) rejects with RowChangedError. */
 export async function applyChanges(changes: readonly AdaptChange[], rows: readonly PlanDayRow[]): Promise<number> {
   const byId = new Map(rows.map((r) => [r.id, r]));
-  let count = 0;
+  const items: { row: PlanDayRow; patch: NonNullable<ReturnType<typeof adaptChangePatch>> }[] = [];
   for (const change of changes) {
     const row = byId.get(change.id);
     if (!row || change.action === "keep") continue;
     const athlete_note = note(change, row);
     const patch = adaptChangePatch(change, row, { note: athlete_note, minimumTitle: t("plan.adapt.minimumTitle") });
-    if (!patch) continue;
-    await repos.plan.update(row.id, patch);
-    count += 1;
+    if (patch) items.push({ row, patch });
   }
-  return count;
+  if (items.length > 0) await repos.plan.applyPatches(items);
+  return items.length;
 }

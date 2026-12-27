@@ -344,6 +344,8 @@ export interface DayTargetInput {
   runKm?: number;
   /** kcal biegu z zegarka (ma pierwszeństwo przed wyliczeniem) */
   runDeviceKcal?: number;
+  /** minuty treningu siłowego tego dnia (moduł siłowy: wykonane albo zaplanowane serie) */
+  strengthMin?: number;
   /** zakładany deficyt dzienny (0 = utrzymanie) */
   deficitPerDay?: number;
   /** zakładana nadwyżka dzienna (cel „przytyć”); liczy się tylko, gdy nie ma deficytu */
@@ -388,6 +390,7 @@ export function dayTarget(input: DayTargetInput): DayTargetResult {
   const runKm = nonNegative(input.runKm);
   const energy = dailyEnergy(input.body, {
     steps: nonNegative(input.steps),
+    strengthMin: nonNegative(input.strengthMin),
     runs: runKm > 0 || nonNegative(input.runDeviceKcal) > 0 ? [{ distanceKm: runKm, deviceKcal: input.runDeviceKcal }] : [],
   });
   const floorKcal = deficitFloorKcal(energy.bmr, input.body.sex);
@@ -455,9 +458,12 @@ export function carbsTargetLabel(range: { min: number; max: number }, format: (g
 
 export type BalanceStatus = "under" | "onTarget" | "over";
 
-/** Bilans dnia: ile zostało do celu i czy jesteśmy w tolerancji (domyślnie ±5%). */
+/**
+ * Bilans dnia: ile zostało do celu i czy jesteśmy w tolerancji (domyślnie ±5%). `remaining` liczymy z całych kcal,
+ * bo tak pokazujemy cel i zjedzone: „2634 − 2072” musi dać 562, a nie 563.
+ */
 export function dayBalance(targetKcal: number, eatenKcal: number, tolerance = 0.05): { remaining: number; ratio: number; status: BalanceStatus } {
-  const remaining = targetKcal - eatenKcal;
+  const remaining = Math.round(targetKcal) - Math.round(eatenKcal);
   const ratio = targetKcal > 0 ? eatenKcal / targetKcal : 0;
   const status: BalanceStatus = ratio > 1 + tolerance ? "over" : ratio < 1 - tolerance ? "under" : "onTarget";
   return { remaining, ratio, status };

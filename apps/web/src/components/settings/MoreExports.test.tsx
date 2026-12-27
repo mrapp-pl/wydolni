@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ rows: [] as unknown[], wellness: [] as unknown[], nutritionGranted: false, modules: null as string[] | null, strength: null as { name: string; text: string } | null }));
+const state = vi.hoisted(() => ({ rows: [] as unknown[], wellness: [] as unknown[], nutritionGranted: false, modules: null as string[] | null, strength: null as { name: string; text: string } | null, kinds: [] as string[] }));
 const download = vi.hoisted(() => vi.fn());
 vi.mock("@/components/journal/useJournal", () => ({ useActivities: () => ({ rows: state.rows }) }));
 vi.mock("@/components/legal/ConsentGate", () => ({
@@ -16,9 +16,13 @@ vi.mock("@/components/nutrition/ui", () => ({ useToday: () => "2026-12-07" }));
 vi.mock("@/lib/data", () => ({ getStore: () => ({}) }));
 vi.mock("@wydolni/data/wellness", () => ({ createWellnessRepo: () => ({ range: async () => state.wellness }) }));
 vi.mock("@/lib/download", () => ({ downloadBlob: download }));
-vi.mock("@wydolni/core/activity-csv", () => ({ activitiesToCsv: () => "csv" }));
 vi.mock("@/lib/modules", () => ({ useModules: () => state.modules }));
-vi.mock("@wydolni/data/csv-export", () => ({ loadCsvExport: async () => state.strength }));
+vi.mock("@wydolni/data/csv-export", () => ({
+  loadCsvExport: async (_store: unknown, kind: string, today: string) => {
+    state.kinds.push(kind);
+    return kind === "training" ? { name: `wydolni-treningi-${today}.csv`, text: "csv" } : state.strength;
+  },
+}));
 
 import { MoreExports } from "./MoreExports";
 

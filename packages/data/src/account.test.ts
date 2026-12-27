@@ -9,6 +9,7 @@ import {
   exportAllData,
   exportFileName,
   LOCAL_COLLECTIONS,
+  moduleCounts,
   serializeExport,
 } from "./account";
 import { createActivitiesRepo } from "./activities";
@@ -103,6 +104,7 @@ describe("exportAllData", () => {
     expect(data.collections.races).toEqual([]);
     expect(data.other).toEqual({ "wydolni:theme": "dark" });
     expect(exportFileName(data)).toBe("wydolni-dane-2026-11-02.json");
+    expect(exportFileName({ ...data, mode: "account" })).toBe("wydolni-konto-2026-11-02.json");
   });
 
   it("plik JSON da się wczytać z powrotem bez strat", async () => {
@@ -157,5 +159,17 @@ describe("countAllData", () => {
     const counts = await countAllData(store);
     expect(counts.shoes).toBe(1);
     expect(counts.meals).toBe(0);
+  });
+});
+
+describe("moduleCounts", () => {
+  const none = Object.fromEntries(LOCAL_COLLECTIONS.map((c) => [c.name, 0])) as Parameters<typeof moduleCounts>[0];
+  it("a workout with its samples is one entry, not two", () => {
+    expect(moduleCounts({ ...none, activities: 72, activity_streams: 48 })).toEqual([{ module: "journal", count: 72 }]);
+  });
+  it("strength data is on the list, sets do not count one by one", () => {
+    expect(moduleCounts({ ...none, strength_programs: 1, strength_sessions: 12, strength_prescriptions: 60, strength_set_logs: 180 })).toEqual([
+      { module: "strength", count: 13 },
+    ]);
   });
 });

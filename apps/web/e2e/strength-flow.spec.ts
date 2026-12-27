@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures/interactive";
 
 // Main strength path in local mode (no login): empty states -> coach writes a week -> athlete ticks sets.
 // Last step: the coach sees plan vs done on the execution view (#2021), reads the athlete's note and replies.

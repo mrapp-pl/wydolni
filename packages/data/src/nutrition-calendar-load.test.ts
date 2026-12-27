@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createNutritionRepo } from "./nutrition";
 import { loadMonth } from "./nutrition-calendar-load";
+import { loadWeekSummary } from "./nutrition-week-load";
+import { createStrengthRepo } from "./strength";
 import { createRacesRepo } from "./races";
 import { memoryStore } from "./store";
 import { createWellnessRepo } from "./wellness";
@@ -72,5 +74,34 @@ describe("loadMonth", () => {
     expect(cell("2026-12-04").keyDayCarbs).toBeNull();
     expect(cell("2026-12-07").keyDayCarbs).toBeNull();
     expect(month.summary.keyDays).toEqual({ met: 1, total: 2 });
+  });
+
+  it("adds strength minutes to the day targets with one read of the programs, same target in the week summary (#2103)", async () => {
+    const store = memoryStore();
+    const nutrition = createNutritionRepo(store);
+    const wellness = createWellnessRepo(store);
+    const settings = await nutrition.saveSettings({ sex: "male", birth_year: 1990, height_cm: 180, weight_kg: 70, deficit_per_day: 0 });
+    const strength = createStrengthRepo(store);
+    const program = await strength.createProgram({ title: "Siła", weeks: 1 });
+    const session = await strength.addSession(program.id, 1, "A");
+    await strength.addPrescription(session.id, { exercise: "hip thrust", reps_text: "10", sets: 4 });
+    await strength.updateSession(session.id, { planned_on: "2026-12-02" });
+    for (const day of ["2026-12-01", "2026-12-02", "2026-12-03"]) await nutrition.addMeal({ day, meal_type: "lunch", name: "Obiad", kcal: 2000 });
+
+    const load = async (on: boolean) => {
+      let reads = 0;
+      const counting = { ...store, getItem: (key: string) => (key.includes("strength_programs") && reads++, store.getItem(key)) };
+      const month = await loadMonth({ store: counting, nutrition, wellness }, "2026-12-07", false, "2026-12-07", on);
+      return { reads, target: (d: string) => month.weeks.flat().find((c) => c.date === d)!.targetKcal! };
+    };
+    const [off, on] = [await load(false), await load(true)];
+    expect(on.target("2026-12-02")).toBeGreaterThan(off.target("2026-12-02"));
+    expect(on.target("2026-12-03")).toBe(off.target("2026-12-03"));
+    expect(on.reads).toBeGreaterThan(0);
+    expect(on.reads).toBeLessThanOrEqual(off.reads * 2); // markers + minutes, not one read per day
+
+    const input = { day: "2026-12-02", settings, profile: null, planDays: null, wellness: [], week: null, goalFrom: null };
+    const avg = (o: { strength?: boolean }) => loadWeekSummary(nutrition, store, input, false, o).then((r) => r.value!.avgTargetKcal!);
+    expect((await avg({ strength: true })) - (await avg({}))).toBeCloseTo((on.target("2026-12-02") - off.target("2026-12-02")) / 3, 0);
   });
 });

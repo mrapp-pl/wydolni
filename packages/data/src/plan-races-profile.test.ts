@@ -3,9 +3,11 @@ import type { Tables } from "@wydolni/db";
 import { localCollection, type NewRow } from "./collection";
 import { LOCAL_USER_ID } from "./index";
 import { dayKindFromPlan } from "@wydolni/core/meals";
-import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, planDayLine, PHASE_TO_DB } from "./plan";
+import { getUnit } from "@wydolni/core/catalog";
+import { catalogCodeFromId, catalogUnitId, createPlanRepo, phaseFromDb, planDayEntry, planDayHeadline, planDayKm, planDayLine, planDayName, planDayOwnText, PHASE_TO_DB } from "./plan";
 import { createProfileRepo, readPaceZones } from "./profile";
 import { createRacesRepo, readPacing } from "./races";
+import { createActivitiesRepo } from "./activities";
 import { memoryStore } from "./store";
 
 function clock() {
@@ -71,7 +73,7 @@ describe("createPlanRepo", () => {
       { day: "2026-11-04", unit: "E1", distanceKm: 7 },
       { day: "2026-12-05", unit: "E1", distanceKm: 7 },
     ]);
-    expect(res).toEqual({ removed: 1, added: 1 });
+    expect(res).toEqual({ removed: 1, added: 1, coachKept: 0 });
     const all = await plan.all();
     expect(all.map((d) => [d.day, d.status, catalogCodeFromId(d.catalog_unit_id)])).toEqual([
       ["2026-11-02", "done", "P4"],
@@ -112,21 +114,79 @@ describe("createPlanRepo", () => {
     await activities.insert({ ...base, local_date: "2026-11-02", distance_m: 3000, sport: "run" });
     await activities.insert({ ...base, local_date: "2026-11-03", distance_m: 40000, sport: "ride" });
     expect(await plan.executed("2026-11-01", "2026-11-30")).toEqual([
-      { date: "2026-11-02", distanceKm: 13, durationS: 6000, count: 2 },
+      { date: "2026-11-02", distanceKm: 13, durationS: 6000, count: 2, planDayIds: [] },
     ]);
     // executedRuns: osobne wpisy bez sumowania, bez jazdy rowerem, ze źródłem (do wykluczenia Stravy)
     await activities.insert({ ...base, local_date: "2026-12-01", distance_m: 5000, sport: "treadmill", source: "strava" });
     expect(await plan.executedRuns("2026-11-01", "2026-11-30")).toEqual([
-      { date: "2026-11-02", distanceKm: 10, durationS: 3000, source: "manual", rpe: null, unitCode: null },
-      { date: "2026-11-02", distanceKm: 3, durationS: 3000, source: "manual", rpe: null, unitCode: null },
+      { date: "2026-11-02", distanceKm: 10, durationS: 3000, source: "manual", rpe: null, unitCode: null, sport: "run", avgHr: null, avgCadence: null },
+      { date: "2026-11-02", distanceKm: 3, durationS: 3000, source: "manual", rpe: null, unitCode: null, sport: "run", avgHr: null, avgCadence: null },
     ]);
     expect(await plan.executedRuns("2026-12-01", "2026-12-31")).toEqual([
-      { date: "2026-12-01", distanceKm: 5, durationS: 3000, source: "strava", rpe: null, unitCode: null },
+      { date: "2026-12-01", distanceKm: 5, durationS: 3000, source: "strava", rpe: null, unitCode: null, sport: "treadmill", avgHr: null, avgCadence: null },
     ]);
-    // RPE and catalog unit code come through (easy-run effort observation)
-    const rated = { ...base, local_date: "2027-01-05", distance_m: 6000, sport: "run" as const, rpe: 4, catalog_unit_code: "E1" };
+    // RPE, catalog unit code and average HR come through (easy-run effort, aerobic efficiency trend)
+    const rated = { ...base, local_date: "2027-01-05", distance_m: 6000, sport: "run" as const, rpe: 4, catalog_unit_code: "E1", avg_hr: 142, avg_cadence: 172 };
     await activities.insert(rated);
-    expect(await plan.executedRuns("2027-01-01", "2027-01-31")).toEqual([{ date: "2027-01-05", distanceKm: 6, durationS: 3000, source: "manual", rpe: 4, unitCode: "E1" }]);
+    expect(await plan.executedRuns("2027-01-01", "2027-01-31")).toEqual([{ date: "2027-01-05", distanceKm: 6, durationS: 3000, source: "manual", rpe: 4, unitCode: "E1", sport: "run", avgHr: 142, avgCadence: 172 }]);
+  });
+});
+
+describe("runDates", () => {
+  it("a run linked to another day's session covers that day only", async () => {
+    const store = memoryStore();
+    const plan = createPlanRepo(store);
+    const journal = createActivitiesRepo(store);
+    const monday = await plan.add({ day: "2026-12-07", unit: "E1", title: null, distanceKm: 8 });
+    const run = (date: string) => journal.addManual({ started_at: `${date}T07:00:00.000Z`, local_date: date, sport: "treadmill", distance_m: 8000, duration_s: 2900 });
+    const late = await run("2026-12-08");
+    await run("2026-12-10");
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-08", "2026-12-10"]);
+    await journal.update(late.id, { plan_day_id: monday.id });
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-07", "2026-12-10"]);
+  });
+
+  const setup = () => {
+    const store = memoryStore();
+    const plan = createPlanRepo(store);
+    const journal = createActivitiesRepo(store);
+    const session = (day: string) => plan.add({ day, unit: "E1", title: null, distanceKm: 8 });
+    const run = async (date: string, linkedTo?: string) => {
+      const row = await journal.addManual({ started_at: `${date}T07:00:00.000Z`, local_date: date, sport: "run", distance_m: 8000, duration_s: 2900 });
+      if (linkedTo) await journal.update(row.id, { plan_day_id: linkedTo });
+    };
+    return { plan, session, run };
+  };
+
+  it("a run up to 7 days outside the range covers the session it is linked to, on both sides", async () => {
+    const { plan, session, run } = setup();
+    await run("2026-11-30", (await session("2026-12-07")).id);
+    await run("2026-12-20", (await session("2026-12-13")).id);
+    await run("2026-12-06"); // no link: its own day is outside the range
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-07", "2026-12-13"]);
+  });
+
+  it("a run linked to a session outside the range does not count for its own date", async () => {
+    const { plan, session, run } = setup();
+    await session("2026-12-07");
+    await run("2026-12-07", (await session("2026-12-06")).id);
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual([]);
+  });
+
+  it("a link to a deleted session: the run's own date counts", async () => {
+    const { plan, session, run } = setup();
+    const gone = await session("2026-12-08");
+    await run("2026-12-09", gone.id);
+    await plan.remove(gone.id);
+    expect(await plan.runDates("2026-12-07", "2026-12-13")).toEqual(["2026-12-09"]);
+  });
+
+  it("names the sessions a day's runs are linked to", async () => {
+    const { plan, session, run } = setup();
+    const a = await session("2026-12-08");
+    await run("2026-12-08", a.id);
+    await run("2026-12-08");
+    expect(await plan.executed("2026-12-07", "2026-12-13")).toMatchObject([{ date: "2026-12-08", count: 2, planDayIds: [a.id] }]);
   });
 });
 
@@ -211,6 +271,14 @@ describe("createProfileRepo", () => {
     expect(readPaceZones({ basis: { kind: "marathon", timeSeconds: 1 }, t10k: -5 })).toEqual({ basis: null, t10k: null });
     expect(readPaceZones("x")).toEqual({ basis: null, t10k: null });
   });
+
+  it("name: saved trimmed, empty = none, longer than the column is refused; other saves keep it", async () => {
+    const repo = createProfileRepo(memoryStore());
+    expect((await repo.save({ displayName: " Ola " })).display_name).toBe("Ola");
+    expect((await repo.save({ level: "B" })).display_name).toBe("Ola");
+    await expect(repo.save({ displayName: "a".repeat(81) })).rejects.toThrow(RangeError);
+    expect((await repo.save({ displayName: "  " })).display_name).toBeNull();
+  });
 });
 
 describe("planDayHeadline", () => {
@@ -232,6 +300,10 @@ describe("planDayHeadline", () => {
     expect(p1.text).not.toContain(p1.catalog!.name!);
   });
 
+  it("repetitions of the day do not stand next to the catalog's number of repetitions", () => {
+    expect(planDayHeadline(day("P3", "3×1 km", 9))).toEqual({ text: "3×1 km", km: 9, catalog: { code: "P3", name: null, slug: "p3" } });
+  });
+
   it("dzień dodany ręcznie (tytuł = nazwa jednostki) → same km, nazwa w etykiecie", () => {
     expect(planDayHeadline(day("D1", "Wybieganie 16–18 km", 12.5))).toEqual({
       text: "12,5 km",
@@ -240,6 +312,27 @@ describe("planDayHeadline", () => {
     });
     // bez km zostaje nazwa jednostki — bez powtórzenia jej w etykiecie
     expect(planDayHeadline(day("D1", null, 0))).toEqual({ text: "Wybieganie 16–18 km", km: null, catalog: { code: "D1", name: null, slug: "d1" } });
+  });
+
+  it("own description: the unit named after numbers gives way to its category", () => {
+    const own = { ...day("P4", "5×2 km", 14), description: "6×1 km po 4:05, przerwa 2 min" };
+    expect(planDayHeadline(own)).toEqual({ text: "14 km", km: null, catalog: { code: "P4", name: "Próg", slug: "p4" } });
+    expect(planDayName(own)).toBe("Próg");
+    expect(planDayLine(own)).toBe("14 km · Próg");
+    expect(planDayHeadline({ ...own, planned_distance_m: 0 })).toMatchObject({ text: "Próg", catalog: { name: null } });
+    // a unit named with words, and a title scaled by the generator, stay
+    expect(planDayName({ ...day("E7", "Easy w terenie", 9), description: "Las, bez zegarka" })).toBe("Easy w terenie");
+    expect(planDayName({ ...own, title: "4×2 km" })).toBe("4×2 km");
+  });
+
+  it("planDayOwnText: only text that is not the catalog's or the generator's", () => {
+    const row = day("P4", "5×2 km", 14);
+    expect(planDayOwnText(row)).toBeNull();
+    expect(planDayOwnText({ ...row, description: "  " })).toBeNull();
+    expect(planDayOwnText({ ...row, description: getUnit("P4")!.description })).toBeNull();
+    expect(planDayOwnText({ ...row, description: `Rozgrzewka 2 km, 5×2 km. ${getUnit("P4")!.description}` })).toBeNull();
+    expect(planDayOwnText({ ...row, description: "6×1 km" })).toBe("6×1 km");
+    expect(planDayOwnText({ ...row, race_id: "r1", description: "Start A: 10 km." })).toBeNull();
   });
 
   it("start: nazwa startu, bez katalogu", () => {

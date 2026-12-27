@@ -161,6 +161,8 @@ export interface BlockInput {
   t10k?: number;
   /** inne starty (B/C) w okresie bloku — zastępują akcent tygodnia */
   otherRaces?: BlockRace[];
+  /** catalog units of the week just before the block, so its first week does not repeat them */
+  lastUnits?: readonly string[];
   /**
    * „Spokojniejszy plan” (#1211): mniej mocnych dni (jeden akcent w tygodniu zamiast dwóch) i niższy szczyt
    * (×0,85 objętości i długiego biegu). To wybór parametru, nie ocena zdrowia ani wieku.
@@ -471,7 +473,7 @@ export function generateBlock(input: BlockInput): GeneratedBlock {
   let lastBuild: number | null = null;
   let buildInRow = 0;
   let specificCount = 0;
-  let prevRotated = new Set<string>();
+  let prevRotated = new Set<string>((input.lastUnits ?? []).filter(isRotated));
   const pointers = { a1: 0, a2: 0, long: 0 };
   let phasePrev: Phase | null = null;
 

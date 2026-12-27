@@ -2,6 +2,7 @@
 // Teksty (nazwy dni, miesięcy) są w i18n; tu tylko liczby i części daty.
 
 import { formatDecimal } from "./calculators";
+import { formatPace } from "./time";
 
 /** One implementation of the Polish decimal formatter: lives in `calculators.ts`, re-exported here (#1859). */
 export { formatDecimal };
@@ -9,6 +10,21 @@ export { formatDecimal };
 /** Metry → kilometry z przecinkiem, np. 10523 → "10,52". */
 export function formatKm(meters: number, digits = 2): string {
   return formatDecimal(meters / 1000, digits);
+}
+
+export interface ActivityRate {
+  /** speed = km/h (rides), pace100 = time per 100 m (swimming), pace = time per km (everything else) */
+  kind: "pace" | "speed" | "pace100";
+  text: string;
+}
+
+/** How fast an activity was, in the unit people use for the sport; null without time or distance. */
+export function activityRate(sport: string, durationS: number | null, distanceM: number | null): ActivityRate | null {
+  if (!durationS || !distanceM || durationS <= 0 || distanceM <= 0) return null;
+  const secPerKm = durationS / (distanceM / 1000);
+  if (sport === "ride") return { kind: "speed", text: formatDecimal(3600 / secPerKm, 1) };
+  if (sport === "swim") return { kind: "pace100", text: formatPace(secPerKm / 10) };
+  return { kind: "pace", text: formatPace(secPerKm) };
 }
 
 /** Jedna implementacja parsowania liczby z pola: żyje w `calculators.ts`, tu tylko ponowny eksport. */
