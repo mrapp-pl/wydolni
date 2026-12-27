@@ -21,6 +21,7 @@ import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
 import { useSwipeStep } from "@/lib/use-swipe-step";
+import { neighbourDay } from "@wydolni/core/calendar-nav";
 import { useToday } from "./ui";
 import { CatchUpStrip } from "./CatchUpStrip";
 import { CalendarDay } from "./CalendarDay";
@@ -151,6 +152,10 @@ export function NutritionCalendar() {
     setPickedDay(date);
     setSheetDay(date);
   };
+  /** Previous/next day in the open sheet; the calendar follows so a day from the next week or month loads. */
+  const stepSheetDay = (dir: -1 | 1) => {
+    if (sheetDay) openDay(neighbourDay(sheetDay, dir));
+  };
   const sheetCell = data && sheetDay ? (data.weeks.flat().find((c) => c.date === sheetDay) ?? null) : null;
 
   return (
@@ -277,7 +282,7 @@ export function NutritionCalendar() {
       </ConsentGate>
       {/* The same consent as the calendar behind it: a link with a day must not open the sheet over a closed gate. */}
       <ConsentGate purpose="nutrition_data" fallback={null}>
-        <DaySheet open={sheetCell !== null} onClose={closeSheet} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
+        <DaySheet open={sheetDay !== null} onClose={closeSheet} onStep={stepSheetDay} stepLabels={{ prev: t("nutrition.calendar.prevDay"), next: t("nutrition.calendar.nextDay") }} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
           {sheetCell ? <CalendarDay key={sheetCell.date} cell={sheetCell} repos={repos} health={health} today={today} onChanged={reload} /> : null}
         </DaySheet>
       </ConsentGate>

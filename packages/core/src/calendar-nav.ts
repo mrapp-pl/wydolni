@@ -2,7 +2,7 @@
  * Calendar navigation rules shared by the phone and the web: when the "Today" button is needed and how a horizontal
  * swipe maps to a step. Dates are `YYYY-MM-DD` (callers pass the Europe/Warsaw day), no clock is read here.
  */
-import { startOfMonth, startOfWeek } from "./calendar";
+import { addDays, startOfMonth, startOfWeek } from "./calendar";
 
 export type CalendarViewKind = "week" | "month";
 
@@ -30,4 +30,15 @@ export function swipeStep(dx: number, dy: number, minDx: number = SWIPE_MIN_DX):
 /** Should a gesture that just started moving be claimed as a swipe (horizontal clearly beats vertical)? */
 export function isHorizontalDrag(dx: number, dy: number): boolean {
   return Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * SWIPE_DOMINANCE;
+}
+
+/** Left/right arrow without modifiers steps a day (-1 / +1); every other key (or a shortcut such as Alt+Left) = 0. */
+export function dayKeyStep(key: string, mods: { alt?: boolean; ctrl?: boolean; meta?: boolean; shift?: boolean } = {}): -1 | 0 | 1 {
+  if (mods.alt || mods.ctrl || mods.meta || mods.shift) return 0;
+  return key === "ArrowLeft" ? -1 : key === "ArrowRight" ? 1 : 0;
+}
+
+/** The previous (-1) or next (+1) calendar day as `YYYY-MM-DD`; DST-safe because it counts calendar days, not hours. */
+export function neighbourDay(day: string, dir: -1 | 1): string {
+  return addDays(day, dir);
 }
