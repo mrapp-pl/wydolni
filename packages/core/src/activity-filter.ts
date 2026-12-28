@@ -29,6 +29,27 @@ export interface ActivityFilter {
   hilly?: boolean;
 }
 
+/** The hilly filter in a journal link (#2221, #2230): `?teren=pagorkowate` on web (`/app/dziennik`) and as a route param on the phone. */
+export const HILLY_URL_PARAM = "teren";
+export const HILLY_URL_VALUE = "pagorkowate";
+
+/** True when a query string (with or without "?") or a route-param value turns the hilly filter on. */
+export function hillyFromSearch(search: string | string[] | null | undefined): boolean {
+  if (Array.isArray(search)) return search.includes(HILLY_URL_VALUE);
+  if (!search) return false;
+  if (search === HILLY_URL_VALUE) return true;
+  return new URLSearchParams(search.startsWith("?") ? search.slice(1) : search).get(HILLY_URL_PARAM) === HILLY_URL_VALUE;
+}
+
+/** The query string with the hilly filter set or removed, other params kept: "?a=1&teren=pagorkowate", or "" when empty. */
+export function searchWithHilly(search: string, on: boolean): string {
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (on) params.set(HILLY_URL_PARAM, HILLY_URL_VALUE);
+  else params.delete(HILLY_URL_PARAM);
+  const out = params.toString();
+  return out ? `?${out}` : "";
+}
+
 /** Local-date range of a period ending on `today`: last 28 days, the calendar year of `today`, or everything. */
 export function periodRange(period: JournalPeriod, today: string): { from: string | null; to: string | null } {
   if (!isIsoDate(today) || period === "all") return { from: null, to: null };
