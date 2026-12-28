@@ -110,6 +110,25 @@ describe("Today screen", () => {
     expect(labels(host, t("dashboard.focus.meal"))).toBe(1);
   }, 15_000);
 
+  it("a short night before a hard run gets its line, until that run is in the journal", async () => {
+    const shortNight = (entries: Record<string, string>) => {
+      const key = Object.keys(entries).find((k) => k.endsWith(":wellness_days"))!;
+      const rows = JSON.parse(entries[key]!) as { day: string; sleep_minutes: number | null }[];
+      entries[key] = JSON.stringify(rows.map((r) => (r.day === TODAY ? { ...r, sleep_minutes: 320, resting_hr: 52, hrv_ms: 62 } : r)));
+    };
+    const line = (host: HTMLElement) => host.querySelector("[data-testid=readiness-short-sleep]");
+    expect(line(await open("coached", "morning", shortNight))).not.toBeNull();
+    await act(async () => root?.unmount());
+    const host = await open("coached", "morning", (entries) => {
+      shortNight(entries);
+      const key = Object.keys(entries).find((k) => k.endsWith(":activities"))!;
+      const rows = JSON.parse(entries[key]!) as { id: string; local_date: string; plan_day_id: string | null }[];
+      entries[key] = JSON.stringify([...rows, { ...rows[0]!, id: "today-run", local_date: TODAY, plan_day_id: null }]);
+    });
+    expect(host.querySelector("[data-testid=readiness-advice]")).not.toBeNull();
+    expect(line(host)).toBeNull();
+  }, 20_000);
+
   it("a new account starts with the first steps, a coach's own empty account does not", async () => {
     const lead = t("dashboard.firstSteps.lead");
     expect((await open("new", "morning")).textContent).toContain(lead);
