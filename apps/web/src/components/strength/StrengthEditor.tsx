@@ -17,7 +17,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
 import { SectionTitle } from "@/components/ui/SectionTitle";
-import { strengthRepo } from "./data";
+import { linkedPlan, strengthRepo } from "./data";
 import type { EditorScope, EditorSource } from "./editorSource";
 import { AccessoryBlock } from "./AccessoryBlock";
 import { ExerciseLibrary } from "./ExerciseLibrary";
@@ -26,6 +26,7 @@ import { StrengthExportButton } from "./StrengthExportButton";
 import { StrengthImport } from "./StrengthImport";
 import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
 import { StrengthBlocks } from "./StrengthBlocks";
+import { READY_PLANS_HREF } from "./StrengthModuleHint";
 import { StrengthRow, type ExerciseSuggestion, type RowPatch } from "./StrengthRow";
 import { useStrengthBlocks } from "./useStrengthBlocks";
 
@@ -84,7 +85,7 @@ export function StrengthEditor({ scope }: { scope?: EditorScope } = {}) {
   const [programId, setProgramId] = useState<string | null>(null);
   const [week, setWeek] = useState(1);
   const [imported, setImported] = useState("");
-  const { data, error, reload } = useLocalData(() => loadAll(repo, programId), programId ?? "");
+  const { data, error, reload } = useLocalData(() => loadAll(repo, programId ?? linkedPlan()), programId ?? "");
   if (error) {
     return (
       <Card>
@@ -129,7 +130,7 @@ function CreateProgram({ repo, scoped, onCreated }: { repo: EditorSource; scoped
   }
   return (
     <div className="flex flex-col gap-4">
-      <EmptyState icon="plan" title={t("strength.coach.emptyTitle")} text={t("strength.coach.emptyText")} variant="page" />
+      <EmptyState icon="plan" title={t("strength.coach.emptyTitle")} text={t("strength.coach.emptyText")} variant="page" action={scoped ? undefined : <ButtonLink href={READY_PLANS_HREF} variant="secondary">{t("strength.ready.pick")}</ButtonLink>} />
       <Card>
         <form
           className="flex flex-col gap-3 sm:flex-row sm:items-end"
