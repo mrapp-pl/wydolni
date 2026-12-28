@@ -32,9 +32,19 @@ describe("ProteinSpreadLine", () => {
     expect(text).toContain("70 g z 80 g");
   });
 
-  it("stays silent for today (partial day), a balanced day and no data", () => {
-    expect(render(proteinDistribution(meals(10, 70), false)).textContent).toBe("");
-    expect(render(proteinDistribution(meals(40, 40), true)).textContent).toBe("");
+  it("shows the useful-meals count but no dominant-meal line for today and for a balanced day", () => {
+    const today = render(proteinDistribution(meals(10, 70), false));
+    expect(today.querySelector('[data-testid="protein-spread-line"]')).toBeNull();
+    expect(today.querySelector('[data-testid="protein-useful-line"]')?.textContent).toContain("1 z 2");
+    host?.remove();
+    const balanced = render(proteinDistribution(meals(40, 40), true));
+    expect(balanced.querySelector('[data-testid="protein-spread-line"]')).toBeNull();
+    expect(balanced.querySelector('[data-testid="protein-useful-line"]')?.textContent).toContain("2 z 2");
+  });
+
+  it("stays silent with fewer than two meals and without data", () => {
+    expect(render(proteinDistribution([{ slot: "lunch", proteinG: 50 }], true)).textContent).toBe("");
+    host?.remove();
     expect(render(null).textContent).toBe("");
   });
 });

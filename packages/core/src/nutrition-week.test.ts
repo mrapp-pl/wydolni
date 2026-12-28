@@ -228,6 +228,12 @@ describe("proteinDistribution", () => {
     expect(proteinDistribution([m("lunch", 30), m("dinner", 10)], true)?.dominant).toEqual({ slot: "lunch", sharePct: 75 }); // 40 g
   });
 
+  it("counts meals reaching a useful portion (20 g), also on a day that is not over", () => {
+    expect(proteinDistribution([m("breakfast", 19.9), m("lunch", 20), m("dinner", 35)], false)?.usefulMeals).toBe(2);
+    expect(proteinDistribution([m("breakfast", 10), m("lunch", 12)], true)?.usefulMeals).toBe(0);
+    expect(proteinDistribution([m("lunch", 12), m("lunch", 12)], true)?.usefulMeals).toBe(1); // slots add up
+  });
+
   it("never judges a day that is not over", () => {
     const out = proteinDistribution([m("breakfast", 70), m("lunch", 10)], false);
     expect(out?.totalG).toBe(80);
