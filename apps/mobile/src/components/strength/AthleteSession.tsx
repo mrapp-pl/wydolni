@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { router } from "expo-router";
-import { useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useWindowDimensions, Vibration, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDuration, formatKg, formatLoad, countUnseenReplies, formatPrescription, isReplyUnseen, lastTime, markRepliesSeen, type ExerciseHistoryEntry, type PlannedSet, type SeenReplies, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import { parseDecimalInRange } from "@wydolni/core/calculators";
@@ -40,6 +40,9 @@ import { LibraryPickerSheet, type PickedPlan } from "./LibraryPicker";
 
 const MAX = { reps: 999, distance: 10000, load: 1000, rir: 10 } as const;
 const REST_STEP_S = 30;
+
+/** Pause, buzz, pause, buzz (ms) — the end of the rest without looking at the screen. */
+const REST_DONE_VIBRATION = [0, 250, 150, 250];
 type ViewNode = ComponentRef<typeof View>;
 /** Space the rest sheet and the tab bar take at the bottom of the window; the next set must end above it. */
 const REST_SHEET_RESERVE = 300;
@@ -600,6 +603,12 @@ function RestBar({ rest, onAdd, onSkip }: { rest: Rest; onAdd: () => void; onSki
   }, []);
   const left = Math.max(0, Math.ceil((rest.endsAt - now) / 1000));
   const finished = left === 0;
+  // One buzz when the countdown reaches zero while the screen is on (phone in a hand or on a bench); not when the bar opens already finished.
+  const wasRunning = useRef(!finished);
+  useEffect(() => {
+    if (finished && wasRunning.current) Vibration.vibrate(REST_DONE_VIBRATION);
+    wasRunning.current = !finished;
+  }, [finished]);
   return (
     <View
       accessibilityLiveRegion={finished ? "polite" : "none"}
