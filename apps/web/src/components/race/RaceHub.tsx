@@ -6,12 +6,11 @@ import type { FuelIntake } from "@wydolni/core/fueling";
 import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
 import { formatKm } from "@wydolni/core/plan-week";
 import { raceTaperCard } from "@wydolni/core/taper";
-import { raceKeySessions } from "@wydolni/core/race-key-sessions";
 import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration } from "@wydolni/core/time";
 import { createGoalsRepo, raceGoalS, raceTargetS } from "@wydolni/data/goals";
 import { courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
-import { loadRaceHub } from "@wydolni/data/race-hub";
+import { loadRaceHub, raceHubKeySessions } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { BigNumber } from "@/components/ui/BigNumber";
@@ -88,7 +87,7 @@ export function RaceHub({ id }: { id: string }) {
     previousRaceDate: hub.previousRaceDate,
   });
   const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
-  const keySessions = finished ? null : raceKeySessions({ raceDate: race.race_date, today, runs: hub.recentRuns, planDays: hub.planDays });
+  const keySessions = finished ? null : raceHubKeySessions(hub, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const byId = new Map(hub.products.map((p) => [p.id, p]));
   const intakeLabel = (x: FuelIntake) => `${formatKm(x.km)} km · ${productName(byId.get(x.productId))} · ${x.carbsG} g`;

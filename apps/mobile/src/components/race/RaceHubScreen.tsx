@@ -14,11 +14,10 @@ import { raceGoalCards } from "@wydolni/core/race-goal-cards";
 import { normalizeClockTime, type RaceDayItem } from "@wydolni/core/race-day";
 import { biggestLosses, raceBlockSummary, raceStrategy, splitsVsPlan } from "@wydolni/core/race-hub";
 import { raceTaperCard } from "@wydolni/core/taper";
-import { raceKeySessions } from "@wydolni/core/race-key-sessions";
 import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createFuelRepo, isValidFuelInput } from "@wydolni/data/fuel";
-import { loadRaceHub } from "@wydolni/data/race-hub";
+import { loadRaceHub, raceHubKeySessions } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm, type RaceFuelSettings } from "@wydolni/data/races";
 import { shoeName } from "@wydolni/data/shoes";
 import { space } from "@wydolni/ui-tokens";
@@ -140,7 +139,7 @@ export function RaceHubScreen({ id }: { id: string }) {
   });
   const block = raceBlockSummary({ raceDate: race.race_date, today, days: hub.planDays, executed: hub.executed, previousRaceDate: hub.previousRaceDate });
   const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
-  const keySessions = finished ? null : raceKeySessions({ raceDate: race.race_date, today, runs: hub.recentRuns, planDays: hub.planDays });
+  const keySessions = finished ? null : raceHubKeySessions(hub, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const goalCards = raceGoalCards({
     priority: race.priority,
