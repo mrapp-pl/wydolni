@@ -27,6 +27,7 @@ export function MealReviewStep({
   onGrams,
   onPlateTotal,
   plateTotal,
+  source = t("nutrition.ai.review.source"),
   onSave,
 }: {
   items: readonly ReviewItem[];
@@ -37,6 +38,8 @@ export function MealReviewStep({
   onPlateTotal?: (grams: number) => void;
   /** Current plate total (g) while the user is in whole-plate mode; the field follows it. */
   plateTotal?: number | null;
+  /** Where the products came from, shown under the total (default: a photo). */
+  source?: string;
   onSave: () => void;
 }) {
   const [plateText, setPlateText] = useState("");
@@ -83,12 +86,13 @@ export function MealReviewStep({
             setPlateText(shownPlate);
             setTyping(true);
           }}
-          onChangeText={(v) => setPlateText(v.replace(/[^0-9]/g, "").slice(0, 5))}
-          onEndEditing={() => {
-            setTyping(false);
-            const g = Number(plateText);
-            if (Number.isFinite(g) && g > 0) onPlateTotal(g);
+          // Applied as you type: "Zapisz" works with the keyboard still open, so waiting for blur would save old grams.
+          onChangeText={(v) => {
+            const digits = v.replace(/[^0-9]/g, "").slice(0, 5);
+            setPlateText(digits);
+            onPlateTotal(Number(digits));
           }}
+          onBlur={() => setTyping(false)}
         />
       ) : null}
       {totals.kcal ? (
@@ -97,7 +101,7 @@ export function MealReviewStep({
             low={totals.kcal.low}
             high={totals.kcal.high}
             unit={t("nutrition.kcalUnit")}
-            source={t("nutrition.ai.review.source")}
+            source={source}
             confidence={t("nutrition.ai.totalConfidence", { level: t(`nutrition.ai.totalLevel.${totals.kcal.confidence}`) })}
           />
         </View>

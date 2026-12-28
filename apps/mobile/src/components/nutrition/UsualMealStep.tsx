@@ -33,6 +33,8 @@ export function UsualMealStep({
   const [included, setIncluded] = useState<Record<string, boolean>>({});
   const [grams, setGrams] = useState<Record<string, number>>({});
   const [plateTotal, setPlateTotal] = useState<number | null>(null);
+  // Grams before the plate total was typed: every keystroke splits against these, so "6", "60", "600" keep the proportions.
+  const [plateBase, setPlateBase] = useState<Record<string, number> | null>(null);
 
   if (foods.length === 0) {
     return (
@@ -70,9 +72,17 @@ export function UsualMealStep({
 
   /** Weighing the plate once: the total is split across the ticked items in their current proportions. */
   function onPlateTotal(total: number) {
+    const base = plateBase ?? Object.fromEntries(ticked.map((i) => [i.key, i.grams]));
+    setPlateBase(base);
+    // Less than a gram per product (an emptied field too) is no plate weight: go back to the grams from before.
+    if (total < ticked.length) {
+      setPlateTotal(null);
+      setGrams((prev) => ({ ...prev, ...base }));
+      return;
+    }
     const parts = splitPlateWeight(
       total,
-      ticked.map((i) => i.grams),
+      ticked.map((i) => base[i.key] ?? i.grams),
     );
     setPlateTotal(parts.reduce((a, b) => a + b, 0));
     setGrams((prev) => ({ ...prev, ...Object.fromEntries(ticked.map((i, k) => [i.key, parts[k] ?? 0])) }));
@@ -80,6 +90,7 @@ export function UsualMealStep({
 
   /** One item changes: in plate mode the others rescale so the plate total stays; otherwise just that item. */
   function onItemGrams(key: string, g: number) {
+    setPlateBase(null);
     const idx = ticked.findIndex((i) => i.key === key);
     if (plateTotal && idx >= 0) {
       const next = adjustPlateItem(
@@ -100,6 +111,7 @@ export function UsualMealStep({
       setIncluded({});
       setGrams({});
       setPlateTotal(null);
+      setPlateBase(null);
     }
   }
 
@@ -113,8 +125,10 @@ export function UsualMealStep({
         saving={saving}
         onToggle={(key, on) => {
           setPlateTotal(null);
+          setPlateBase(null);
           setIncluded((prev) => ({ ...prev, [key]: on }));
         }}
+        source={t("nutrition.add.usual.source")}
         plateTotal={plateTotal}
         onPlateTotal={onPlateTotal}
         onGrams={onItemGrams}
