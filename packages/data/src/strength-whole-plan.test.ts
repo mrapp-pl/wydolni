@@ -25,7 +25,11 @@ const plan: WholePlan = {
   ),
 };
 
-const device = () => ({ repo: createStrengthRepo(memoryStore()), fake: null });
+/** Lists are sorted by creation time: a clock that moves with every row keeps two quick saves in order. */
+function device() {
+  let tick = 0;
+  return { repo: createStrengthRepo(memoryStore(), { now: () => new Date(Date.UTC(2026, 11, 28, 12, 0, tick++)) }), fake: null };
+}
 function account() {
   const fake = fakeSupabase({ userId: ME });
   return { repo: createStrengthRepo(withRemote(memoryStore(), supabaseRemote(fake.client))), fake };
