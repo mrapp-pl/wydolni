@@ -71,9 +71,12 @@ export interface StrengthExercise {
   aliases: readonly string[];
   /** Done one side at a time (reps written as `8+8`). */
   unilateral: boolean;
+  /** What it is done with; `bodyweight` = it can be done with no equipment (so not for a bar, a box or a machine). */
   equipment: readonly StrengthEquipment[];
   muscle: StrengthMuscleGroup;
   category: StrengthCategory;
+  /** How to do it, one step per entry. No exercise has it yet; a screen shows a heading only when this is present. */
+  instructions?: readonly string[];
 }
 
 export { STRENGTH_EXERCISES };
