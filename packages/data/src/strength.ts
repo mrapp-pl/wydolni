@@ -130,6 +130,11 @@ export function programForAthlete(program: LoadedProgram): LoadedProgram {
   return { ...program, sessions };
 }
 
+/** True when someone else (a coach) wrote the program: the author exists and is not the athlete. Own and orphaned plans are not. */
+export function isCoachProgram(program: Pick<StrengthProgram, "athleteId" | "authorId">): boolean {
+  return program.authorId !== null && program.authorId !== program.athleteId;
+}
+
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
 
 export function toProgram(r: StrengthProgramRow): StrengthProgram {

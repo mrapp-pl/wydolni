@@ -19,6 +19,9 @@ export function SwitchRow({ label, value, onChange, disabled }: SwitchRowProps) 
     <Pressable
       accessibilityRole="switch"
       accessibilityState={{ checked: value, disabled: !!disabled }}
+      // RN-web maps only the aria-* form to the DOM: without it the row is a switch with no state on the web build.
+      aria-checked={value}
+      aria-disabled={!!disabled}
       accessibilityLabel={label}
       disabled={disabled}
       onPress={() => onChange(!value)}
@@ -30,6 +33,7 @@ export function SwitchRow({ label, value, onChange, disabled }: SwitchRowProps) 
         pointerEvents="none"
         importantForAccessibility="no-hide-descendants"
         accessibilityElementsHidden
+        aria-hidden
       />
       <AppText style={{ flexShrink: 1 }}>{label}</AppText>
     </Pressable>

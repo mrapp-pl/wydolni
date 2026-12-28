@@ -339,3 +339,21 @@ export async function listStrengthAthletes(client: WydolniClient, coachId: strin
       .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email, "pl")),
   );
 }
+
+/**
+ * Imię trenera, który napisał plan — dla sportowca ("Plan od trenera: Anna"). Czyta wyłącznie `display_name`
+ * z widoku `linked_profiles` (aktywne połączenie; bez roku urodzenia, wzrostu i reszty profilu). Brak imienia,
+ * cofnięty dostęp, usunięte konto albo błąd odczytu dają `null` — ekran pokazuje wtedy samo „Plan od trenera”.
+ */
+export async function coachDisplayName(client: WydolniClient, coachId: string): Promise<string | null> {
+  try {
+    const db = client as unknown as SupabaseClient;
+    const { data, error } = await db.from("linked_profiles").select("id, display_name").eq("id", coachId);
+    if (error) return null;
+    const row = ((data ?? []) as { id: string; display_name: string | null }[]).find((r) => r.id === coachId);
+    const name = row?.display_name?.trim();
+    return name ? name : null;
+  } catch {
+    return null;
+  }
+}
