@@ -15,6 +15,8 @@ import { checkNumber, dayLabel, fmt, fmtSigned, toField } from "./format";
 import type { DayData, DayModel, Repos } from "./model";
 import { Notice } from "@/components/ui/Notice";
 import { focusInvalidSoon } from "@/components/ui/FormErrors";
+import { stepsWeekView } from "@wydolni/core/habits";
+import { addDays } from "@wydolni/core/calendar";
 
 type Props = { data: DayData; model: DayModel; repos: Repos; onSaved: () => void };
 
@@ -41,6 +43,8 @@ export function wellnessSummary(row: Pick<DayData["wellness"][number], "weight_k
 
 export function WellnessCard({ data, model, repos, onSaved }: Props) {
   const row = data.wellness.find((w) => w.day === data.day);
+  // The 7 days before the viewed day (#2238), through the same core view as the Today steps card.
+  const stepsAverage = stepsWeekView(data.wellness, addDays(data.day, -1), null).average;
   const [values, setValues] = useState<Record<Key, string>>({
     weight: toField(row?.weight_kg),
     steps: row?.steps !== null && row?.steps !== undefined ? String(row.steps) : "",
@@ -117,6 +121,7 @@ export function WellnessCard({ data, model, repos, onSaved }: Props) {
           <Field label={t("nutrition.wellness.hrv")} inputMode="decimal" numeric value={values.hrv} onChange={set("hrv")} error={error("hrv")} />
           <Field label={t("nutrition.wellness.readiness")} inputMode="numeric" numeric enterKeyHint="done" value={values.readiness} onChange={set("readiness")} error={error("readiness")} />
         </div>
+        {stepsAverage !== null ? <p className="text-sm text-muted">{t("nutrition.wellness.stepsAverage", { value: fmt(stepsAverage, 0) })}</p> : null}
         <div className="flex flex-wrap items-center gap-3">
           {/* Główna akcja ekranu żywienia to „Dodaj posiłek”; zapis dnia jest drugorzędny. */}
           <Button type="submit" variant="secondary" size="sm" disabled={saving.busy}>
