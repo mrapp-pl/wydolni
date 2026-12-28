@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { formatMonthLabel } from "@wydolni/core/calendar";
 import { extrasDisplayRows, type DayExtrasTotals } from "@wydolni/core/meals";
 import { DAY_QUALITY, type DayQuality } from "@wydolni/core/meal-score";
-import type { ProteinDistribution } from "@wydolni/core/nutrition-week";
+import { MIN_MEALS_FOR_DAY_SPREAD, USEFUL_MEAL_PROTEIN_G, type ProteinDistribution } from "@wydolni/core/nutrition-week";
 import { WATER, waterProgress, waterRange, waterStrip } from "@wydolni/core/water";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -145,20 +145,27 @@ function QualityRow({ label, value, status, tone }: { label: string; value: stri
   );
 }
 
-/** One neutral line when a finished day had most of its protein in a single meal; nothing otherwise (incl. today). */
+/** Neutral protein lines: meals reaching a useful portion (2+ meals), and, for a finished day, a dominant meal. */
 function ProteinSpreadLine({ spread }: { spread: ProteinDistribution | null }) {
-  const dominant = spread?.dominant;
-  if (!spread || !dominant) return null;
-  const grams = spread.bySlot.find((r) => r.slot === dominant.slot)?.proteinG ?? 0;
+  if (!spread || spread.bySlot.length < MIN_MEALS_FOR_DAY_SPREAD) return null;
+  const dominant = spread.dominant;
+  const grams = dominant ? (spread.bySlot.find((r) => r.slot === dominant.slot)?.proteinG ?? 0) : 0;
   return (
-    <AppText variant="caption" tone="muted" testID="protein-spread-line">
-      {t("nutrition.quality.proteinSpread", {
-        meal: t(`nutrition.meals.types.${dominant.slot}` as MessageKey).toLowerCase(),
-        pct: dominant.sharePct,
-        grams: fmt(grams, 0),
-        total: fmt(spread.totalG, 0),
-      })}
-    </AppText>
+    <>
+      <AppText variant="caption" tone="muted" testID="protein-useful-line">
+        {t("nutrition.quality.proteinUseful", { threshold: USEFUL_MEAL_PROTEIN_G, count: spread.usefulMeals, total: spread.bySlot.length })}
+      </AppText>
+      {dominant ? (
+        <AppText variant="caption" tone="muted" testID="protein-spread-line">
+          {t("nutrition.quality.proteinSpread", {
+            meal: t(`nutrition.meals.types.${dominant.slot}` as MessageKey).toLowerCase(),
+            pct: dominant.sharePct,
+            grams: fmt(grams, 0),
+            total: fmt(spread.totalG, 0),
+          })}
+        </AppText>
+      ) : null}
+    </>
   );
 }
 
