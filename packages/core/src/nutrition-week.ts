@@ -341,12 +341,17 @@ export const MIN_MEALS_FOR_DAY_SPREAD = 2;
 /** One meal holding strictly more than this share of the day's protein is flagged. */
 export const DAY_SPREAD_DOMINANT_SHARE = 0.6;
 
+/** A meal counts as a useful protein portion from this many grams (training guidance, not a dietary prescription). */
+export const USEFUL_MEAL_PROTEIN_G = 20;
+
 export interface ProteinDistribution {
   /** grams of protein per meal slot, in order of first appearance (slots without protein are left out) */
   bySlot: { slot: string; proteinG: number }[];
   totalG: number;
   /** the slot holding more than `DAY_SPREAD_DOMINANT_SHARE` of the day's protein; null = nothing to flag */
   dominant: { slot: string; sharePct: number } | null;
+  /** how many of the slots reach `USEFUL_MEAL_PROTEIN_G` */
+  usefulMeals: number;
 }
 
 /**
@@ -367,7 +372,7 @@ export function proteinDistribution(items: readonly ProteinSpreadMeal[], dayOver
   const totalG = rows.reduce((sum, r) => sum + r.proteinG, 0);
   const top = rows.reduce((best, r) => (r.proteinG > best.proteinG ? r : best));
   const flag = dayOver && rows.length >= MIN_MEALS_FOR_DAY_SPREAD && totalG >= MIN_PROTEIN_FOR_DAY_SPREAD_G && top.proteinG / totalG > DAY_SPREAD_DOMINANT_SHARE;
-  return { bySlot: rows, totalG, dominant: flag ? { slot: top.slot, sharePct: Math.round((top.proteinG / totalG) * 100) } : null };
+  return { bySlot: rows, totalG, dominant: flag ? { slot: top.slot, sharePct: Math.round((top.proteinG / totalG) * 100) } : null, usefulMeals: rows.filter((r) => r.proteinG >= USEFUL_MEAL_PROTEIN_G).length };
 }
 
 /** Weekend vs weekday intake needs this many logged weekend days (Sat/Sun) in the window. */
