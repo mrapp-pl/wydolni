@@ -33,6 +33,7 @@ import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { readinessView } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
+import { hasOpenRunLog } from "@wydolni/core/today-focus";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { MoodCard } from "@/components/plan/MoodCard";
 import { StepsWeekCard } from "@/components/plan/StepsWeekCard";
@@ -119,10 +120,11 @@ export default function TodayScreen() {
     );
   }
   const todays = data.days.filter((d) => d.day === today);
-  // A still-planned run today (race days and finished or skipped days are not judged), as on the web Today card.
-  const plannedRow = todays.find((d) => d.status === "planned" && d.catalog_unit_id !== null);
-  const plannedToday = plannedRow ? { kind: "run" as const, unit: catalogCodeFromId(plannedRow.catalog_unit_id) } : null;
   const doneToday = data.executed.find((e) => e.date === today);
+  // The run still ahead today, as on the web Today card: race days, finished or skipped days and a run already in the journal are not judged.
+  const runLogged = hasOpenRunLog(todays.map((d) => ({ status: d.status, race: isRaceDay(d), id: d.id, plannedKm: planDayKm(d) })), doneToday);
+  const plannedRow = runLogged ? undefined : todays.find((d) => d.status === "planned" && d.catalog_unit_id !== null);
+  const plannedToday = plannedRow ? { kind: "run" as const, unit: catalogCodeFromId(plannedRow.catalog_unit_id) } : null;
   const tomorrow = updatedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(updatedAt))) : null;
   const icsCandidates = todays.filter((d) => !isRaceDay(d) && !doneToday);
   const next = data.upcoming[0];

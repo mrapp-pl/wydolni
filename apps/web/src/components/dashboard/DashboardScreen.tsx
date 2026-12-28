@@ -10,7 +10,7 @@ import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue } fr
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { grantedFrom } from "@wydolni/data/consents";
 import { GOAL_KIND_DB } from "@wydolni/data/goals";
-import { isFromCoach, planDayHeadline, planDayKm } from "@wydolni/data/plan";
+import { catalogCodeFromId, isFromCoach, planDayHeadline, planDayKm } from "@wydolni/data/plan";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
@@ -233,6 +233,9 @@ export function DashboardScreen() {
   const executed = data.executed.find((e) => e.date === today);
   const executedToday = executed?.distanceKm ?? null;
   const runLogged = hasOpenRunLog(sessionRows, executed);
+  // The run still ahead today with a catalogue unit (race days are not judged); the card may add its short-sleep line.
+  const plannedRow = runLogged ? undefined : open.find((r) => !isRaceDay(r) && r.catalog_unit_id !== null);
+  const plannedToday = plannedRow ? { kind: "run" as const, unit: catalogCodeFromId(plannedRow.catalog_unit_id) } : null;
   const raceName = (id: string | null) => goals.races.find((r) => r.id === id)?.name;
 
   // One verdict for the whole screen: run load plus logged strength sessions.
@@ -312,7 +315,7 @@ export function DashboardScreen() {
     />
   );
   const readinessCard = readiness && (ready || wellnessInUse) ? (
-    <ReadinessCard days={goals.data.days} today={today} recentLoad={load} advice={advice} />
+    <ReadinessCard days={goals.data.days} today={today} recentLoad={load} advice={advice} plannedToday={plannedToday} />
   ) : null;
   const foodCard = food ? (
     <FoodTodayCard
