@@ -4,6 +4,9 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { saveModules } from "@/lib/modules";
 import { AthleteSession } from "./AthleteSession";
+import { localCollection } from "@wydolni/data/collection";
+import type { StrengthProgramRow } from "@wydolni/data/strength";
+import { getStore } from "@/lib/data";
 import { strengthRepo } from "./data";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -52,6 +55,20 @@ describe("AthleteSession screen (#2259)", () => {
     const host = await render();
     expect(host.textContent).toContain("Tylko ćwiczenia opcjonalne");
     expect(host.textContent).not.toContain("0 z 0");
+  });
+
+  it("puts the coach line in the same block as the title, left of the actions (desktop header)", async () => {
+    const repo = strengthRepo();
+    const program = await repo.createProgram({ title: "Siła zimą", weeks: 1 });
+    const a = await repo.addSession(program.id, 1, "A");
+    await repo.addPrescription(a.id, { exercise: "clamshells", reps_text: "12", sets: 3 });
+    await localCollection<StrengthProgramRow>(getStore(), "strength_programs").update(program.id, { author_id: "coach-1" });
+    const host = await render();
+    const line = [...host.querySelectorAll("p")].find((p) => p.textContent === "Plan od trenera");
+    const title = [...host.querySelectorAll("p")].find((p) => p.textContent === "Siła zimą");
+    expect(line).toBeDefined();
+    expect(line?.parentElement).toBe(title?.parentElement);
+    expect(line?.parentElement?.className).toContain("min-w-0");
   });
 
   it("shows the accessory checklist, not the empty state, when the week has only accessory lines", async () => {

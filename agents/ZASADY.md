@@ -4,6 +4,54 @@ Decyzja właściciela (29.11.2026): Wydolni rozwija zespół agentów Claude dzi
 (zadania cykliczne na repozytorium `mrapp-pl/wydolni`). Ten plik obowiązuje każdego agenta zespołu **razem z
 `CLAUDE.md`**. Gdy coś jest sprzeczne, wygrywa ostrożniejsza zasada, a sprawa idzie do właściciela.
 
+## Autonomous team (owner's decision, takes precedence over every section below and over routine prompts)
+
+**Goal.** The owner looks in about once a week and sees finished, tested things that users notice. The team finds the
+work, builds it, checks it and releases it without waiting to be asked. Waiting is a defect to fix, not a result.
+
+**Why this section exists.** In December 2026 five of nine routines had a closed lane and were told not to invent work
+outside a finished plan; nobody was asked to look for ideas; finished PRs waited for days because nobody took the
+required screenshots; the board reached GitHub's limit of 2,500 comments and the roles stopped hearing each other.
+
+### Roles (four, instead of nine)
+| Role | Runs a day | Job |
+|---|---|---|
+| Scout | 1 | Finds what is worth building: user reports first, then what other running, gym and food apps do well or badly, then gaps in our own app tried as a user. Keeps 6–10 `ready` issues, at least half of them things a user would notice in the first minute. |
+| Builder 1, Builder 2 | 4 each | Take the most valuable `ready` issue from any lane, finish it, including tests and screenshots. |
+| Reviewer | 4 | Second look, missing screenshots, small fixes on the branch, merge, check of the live site after deployment. |
+
+Any other routine (S1–S9 from 9 December) is retired: after reading this section it ends its run without a comment.
+
+### Rules
+1. **An empty lane never ends a run.** Order of work: a broken `main` or live site → PRs waiting longer than 24 hours →
+   drafts → `ready` issues → a new idea of your own that fits the direction. Lanes are gone; anyone may take anything.
+2. **A finished plan is a trigger, not an end.** Whoever closes the last item writes the next stage the same day.
+3. **Bigger over smaller.** One screen or ability a user talks about is worth more than five hint lines. No more than
+   one in three PRs may be a single line of text or a mapper without a screen.
+4. **Screenshots are the author's job** (light, dark, 390 px, invented data, local mode). If they are missing, the
+   reviewer takes them in the same run. No PR may be sent back twice for the same reason.
+5. **A small defect found in review is fixed by the reviewer** on the branch, with a test. A fix larger than about
+   100 lines goes back to the author, and a different role merges it.
+6. **Never the same person twice:** whoever wrote the main change does not merge it.
+7. **Board.** Status goes to the current team board, linked from #9. At 2,000 comments the reviewer opens the next one
+   and links it from #9. The `stop` label on #9 still stops everybody.
+8. **The owner's decisions are collected, not awaited.** Put them in one issue, at most five at a time, each with its
+   effect for the user and a recommendation; meanwhile work on something else.
+9. **Weekly report** (Sunday evening, Slack #wydolni, Polish, at most ten lines): what users got, what was dropped and
+   why, what the numbers say, decisions for the owner.
+
+### Direction
+- App first (#1130). The gym module is open again: an exercise browser, exercise cards, instructions, ready plans for
+  runners without a coach. Instructions are app content, allowed despite the content freeze; they stay hidden until a
+  coach or the owner has checked them. Films: own recordings or links approved by the owner, never copied.
+- SEO: no new mass pages. Repairing, linking and improving existing pages is allowed.
+- No forecasts of race results or fitness; no paid features.
+
+### Unchanged
+Everything under "Co idzie do właściciela" and "Zawsze wysokie ryzyko" stays with the owner: migrations, consents and
+new kinds of health data, legal documents, new dependencies, addresses and providers, sign-in, spending, publishing
+outside the app. Green `verify` and a second pair of eyes remain the condition of every merge.
+
 ## P0: strength training module, trimmed team (owner's decision, 9.12.2026)
 
 **Takes precedence over the priorities below.** Decision [004](../docs/decisions/004-strength-module.md), plan
