@@ -17,7 +17,7 @@ import { LOCAL_USER_ID } from "./index";
 import type { CollectionBackend } from "./remote";
 import { withRemote } from "./remote";
 import { memoryStore, type KeyValueStore } from "./store";
-import { coachErrorResult, type CoachResult } from "./strength-coach";
+import { coachErrorResult, invitedAthleteEmail, type CoachResult } from "./strength-coach";
 import { supabaseCollection, type AccountTable, type WydolniClient } from "./supabase";
 
 export interface CoachAthleteLink {
@@ -25,16 +25,18 @@ export interface CoachAthleteLink {
   athleteId: string;
   /** Name from the athlete's profile (visible through `is_linked_with`); empty when missing. */
   displayName: string;
+  /** Address from the coach's own invitation; empty when the athlete sent the invitation. */
+  email: string;
   /** What the athlete shared (known values only). */
   permissions: CoachPermission[];
 }
 
-/** Active links of the signed-in coach with any permission, sorted by name. No links (or no access) = empty list. */
+/** Active links of the signed-in coach with any permission, sorted by what the coach reads (name, else address). No links (or no access) = empty list. */
 export async function listCoachAthletes(client: WydolniClient, coachId: string): Promise<CoachResult<CoachAthleteLink[]>> {
   const db = client as unknown as SupabaseClient;
-  const { data, error } = await db.from("coach_links").select("id, athlete_id, permissions").eq("coach_id", coachId).eq("status", "active");
+  const { data, error } = await db.from("coach_links").select("id, athlete_id, permissions, direction, invited_email").eq("coach_id", coachId).eq("status", "active");
   if (error) return coachErrorResult(error);
-  const links = (data ?? []) as { id: string; athlete_id: string; permissions: unknown }[];
+  const links = (data ?? []) as { id: string; athlete_id: string; permissions: unknown; direction: string; invited_email: string | null }[];
   if (links.length === 0) return { ok: true, data: [] };
   const { data: profiles, error: profileError } = await db.from("linked_profiles").select("id, display_name").in("id", links.map((l) => l.athlete_id));
   if (profileError) return coachErrorResult(profileError);
@@ -46,9 +48,10 @@ export async function listCoachAthletes(client: WydolniClient, coachId: string):
         linkId: l.id,
         athleteId: l.athlete_id,
         displayName: (names.get(l.athlete_id) ?? "").trim(),
+        email: invitedAthleteEmail(l),
         permissions: parseCoachPermissions(l.permissions),
       }))
-      .sort((a, b) => a.displayName.localeCompare(b.displayName, "pl")),
+      .sort((a, b) => (a.displayName || a.email).localeCompare(b.displayName || b.email, "pl")),
   };
 }
 

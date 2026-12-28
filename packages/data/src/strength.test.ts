@@ -98,6 +98,13 @@ describe("strength repo (local)", () => {
     expect(entry?.log.sets[0]?.rir).toBeNull();
   });
 
+  it("history gives the exercise name without spaces around it", async () => {
+    const { repo, hip } = await seeded();
+    await repo.updatePrescription(hip.id, { exercise: " Hip thrust " });
+    await repo.logSet(hip.id, { set_no: 1 });
+    expect((await repo.history())[0]?.exercise).toBe("Hip thrust");
+  });
+
   it("is part of 'my data': export and delete include the collections", async () => {
     const { store, hip, repo } = await seeded();
     await repo.logSet(hip.id, { set_no: 1 });

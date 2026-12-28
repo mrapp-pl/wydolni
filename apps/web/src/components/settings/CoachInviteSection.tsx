@@ -7,6 +7,7 @@ import { ALL_COACH_SCOPE_GROUPS, COACH_ZONES_WRITE_CONSENT, coachSharingConsent,
 import { coachInvitePath, coachLinkRevocable } from "@wydolni/core/strength-coach-invite";
 import { createCoachInviteRepo, type AthleteSideLink, type CoachInviteRepo, type InviteCreateError } from "@wydolni/data/coach-invite";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { NameHint } from "@/components/coach-invite/NameHint";
 import { ConfirmText, InviteLinkBox, ScopeChecklist, scopeSummary } from "@/components/coach-invite/parts";
 import { SectionTitle } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -170,6 +171,7 @@ export function CoachInvitePanel({ repo, origin, now }: { repo: CoachInviteRepo;
 
   return (
     <CoachCard>
+      <NameHint />
       {link ? (
         <InviteLinkBox title={t("coachInvite.settings.linkTitle")} link={link} another={t("coachInvite.settings.another")} onAnother={() => setLink(null)} />
       ) : (

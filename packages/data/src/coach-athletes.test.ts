@@ -71,8 +71,8 @@ describe("listCoachAthletes", () => {
   it("lists every active link with its permissions, sorted by name", async () => {
     const { client, calls } = fakeClient({
       coach_links: [
-        { id: "l1", coach_id: "c", athlete_id: "a1", status: "active", permissions: ["strength_read"] },
-        { id: "l2", coach_id: "c", athlete_id: "a2", status: "active", permissions: ["activities", "plan_write", "bogus"] },
+        { id: "l1", coach_id: "c", athlete_id: "a1", status: "active", permissions: ["strength_read"], direction: "coach_invites_athlete", invited_email: "zofia@example.test" },
+        { id: "l2", coach_id: "c", athlete_id: "a2", status: "active", permissions: ["activities", "plan_write", "bogus"], direction: "athlete_invites_coach", invited_email: "coach@example.test" },
         { id: "l3", coach_id: "c", athlete_id: "a3", status: "revoked", permissions: ["activities"] },
         { id: "l4", coach_id: "other", athlete_id: "a4", status: "active", permissions: ["activities"] },
       ],
@@ -82,8 +82,8 @@ describe("listCoachAthletes", () => {
     expect(res).toEqual({
       ok: true,
       data: [
-        { linkId: "l2", athleteId: "a2", displayName: "Adam", permissions: ["activities", "plan_write"] },
-        { linkId: "l1", athleteId: "a1", displayName: "Zofia", permissions: ["strength_read"] },
+        { linkId: "l2", athleteId: "a2", displayName: "Adam", email: "", permissions: ["activities", "plan_write"] },
+        { linkId: "l1", athleteId: "a1", displayName: "Zofia", email: "zofia@example.test", permissions: ["strength_read"] },
       ],
     });
     expect(calls[0]?.filters).toEqual([["eq", "coach_id", "c"], ["eq", "status", "active"]]);
