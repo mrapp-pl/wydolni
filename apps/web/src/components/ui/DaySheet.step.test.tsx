@@ -60,4 +60,21 @@ describe("DaySheet day stepping", () => {
     const host = mount();
     expect(host.querySelector('button[aria-label="Następny dzień"]')).toBeNull();
   });
+
+  it("keeps the focus in the sheet when a step removes the focused control", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    const sheet = (day: string) => (
+      <DaySheet open onClose={() => {}} title={day} closeLabel="Zamknij" onStep={() => {}}>
+        <button key={day} type="button" data-day={day}>
+          {day}
+        </button>
+      </DaySheet>
+    );
+    act(() => root!.render(sheet("sobota")));
+    act(() => host.querySelector<HTMLButtonElement>('[data-day="sobota"]')!.focus());
+    act(() => root!.render(sheet("niedziela")));
+    expect(document.activeElement).toBe(host.querySelector("h2"));
+  });
 });

@@ -9,6 +9,7 @@ import {
 } from "react";
 import { dayKeyStep } from "@wydolni/core/calendar-nav";
 import { useSwipeStep } from "@/lib/use-swipe-step";
+import { StepButton } from "./StepButton";
 
 /** Fields where the arrow keys move the caret or change a value: the sheet never steps a day from them. */
 const TYPING =
@@ -39,6 +40,7 @@ export function DaySheet({
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const swipe = useSwipeStep((dir) => onStep?.(dir));
@@ -77,6 +79,15 @@ export function DaySheet({
     }
   }, [open]);
 
+  // Stepping replaces the day's content. If the focused control went with it, focus would fall out of the dialog and
+  // the arrow keys would stop working: keep it on the day's title instead.
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog?.open) return;
+    const active = document.activeElement;
+    if (!active || active === document.body) headingRef.current?.focus();
+  }, [title]);
+
   return (
     <dialog
       ref={ref}
@@ -89,34 +100,24 @@ export function DaySheet({
         if (e.target === ref.current) onClose();
       }}
       onKeyDown={onKeyDown}
-      className="m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-sheet border border-line bg-surface p-0 text-ink backdrop:bg-black/50 wide:ml-auto wide:mt-0 wide:h-dvh wide:max-h-none wide:w-[26rem] wide:rounded-none wide:border-y-0 wide:border-r-0"
+      // A stepping sheet keeps one height on a phone, so the buttons do not jump from one day to the next.
+      // Sideways swipes belong to the sheet there: without this the browser may read one as "back" and leave the page.
+      className={`${onStep ? "h-[85dvh] overscroll-contain " : ""}m-0 mt-auto max-h-[85dvh] w-full max-w-none overflow-y-auto rounded-t-sheet border border-line bg-surface p-0 text-ink backdrop:bg-black/50 wide:ml-auto wide:mt-0 wide:h-dvh wide:max-h-none wide:w-[26rem] wide:rounded-none wide:border-y-0 wide:border-r-0`}
     >
-      <div className="flex flex-col gap-4 p-5" {...(onStep ? swipe : {})}>
-        <div className="flex items-start justify-between gap-3">
-          <h2 id={titleId} className="text-xl font-bold leading-tight text-ink">
-            {title}
-          </h2>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {onStep && stepLabels ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => onStep(-1)}
-                  aria-label={stepLabels.prev}
-                  className="btn-press inline-flex size-11 items-center justify-center rounded-pill bg-lane text-ink hover:bg-line"
-                >
-                  <span aria-hidden="true">‹</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onStep(1)}
-                  aria-label={stepLabels.next}
-                  className="btn-press inline-flex size-11 items-center justify-center rounded-pill bg-lane text-ink hover:bg-line"
-                >
-                  <span aria-hidden="true">›</span>
-                </button>
-              </>
-            ) : null}
+      <div className={`flex min-h-full flex-col gap-4 p-5${onStep ? " touch-pan-y touch-pinch-zoom" : ""}`} {...(onStep ? swipe : {})}>
+        {(() => {
+          const heading = (
+            <h2
+              ref={headingRef}
+              id={titleId}
+              tabIndex={-1}
+              aria-live={onStep ? "polite" : undefined}
+              className="text-xl font-bold leading-tight text-ink outline-none"
+            >
+              {title}
+            </h2>
+          );
+          const close = (
             <button
               ref={closeRef}
               type="button"
@@ -126,8 +127,26 @@ export function DaySheet({
             >
               <span aria-hidden="true">×</span>
             </button>
-          </div>
-        </div>
+          );
+          // With stepping the controls get their own row: the date keeps one line and never moves the buttons.
+          return onStep && stepLabels ? (
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex gap-1.5">
+                  <StepButton direction="prev" onClick={() => onStep(-1)} aria-label={stepLabels.prev} />
+                  <StepButton direction="next" onClick={() => onStep(1)} aria-label={stepLabels.next} />
+                </div>
+                {close}
+              </div>
+              {heading}
+            </div>
+          ) : (
+            <div className="flex items-start justify-between gap-3">
+              {heading}
+              {close}
+            </div>
+          );
+        })()}
         {children}
       </div>
     </dialog>
