@@ -24,7 +24,7 @@ import { useSave } from "@/components/ui/useSave";
 import { strengthRepo } from "./data";
 import { equipmentLabel, muscleLabel, otherNames } from "./exercise-labels";
 import { ExerciseHistoryView } from "./ExerciseHistory";
-import { StrengthModuleGate } from "./StrengthModuleHint";
+import { READY_PLANS_HREF, StrengthModuleGate } from "./StrengthModuleHint";
 
 const EDITOR_HREF = "/app/trener/silowy";
 
@@ -192,8 +192,13 @@ function AddToPlan({
       <Card className="flex flex-col items-start gap-3">
         <SectionTitle>{t("strength.browse.add")}</SectionTitle>
         <p className="text-md text-muted">{t(text)}</p>
-        {own.length === 0 && coached ? null : (
-          <ButtonLink href={EDITOR_HREF} variant="secondary">{t(own.length > 0 ? "strength.browse.addOpenPlan" : "strength.athlete.emptyAction")}</ButtonLink>
+        {own.length > 0 ? (
+          <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.browse.addOpenPlan")}</ButtonLink>
+        ) : coached ? null : (
+          <div className="flex flex-wrap gap-2">
+            <ButtonLink href={READY_PLANS_HREF}>{t("strength.ready.pick")}</ButtonLink>
+            <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.emptyAction")}</ButtonLink>
+          </div>
         )}
       </Card>
     );

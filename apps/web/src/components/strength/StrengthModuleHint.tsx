@@ -32,8 +32,15 @@ export function StrengthModuleGate({ children }: { children: ReactNode }) {
   return useStrengthSwitchedOff() ? <StrengthModuleHint /> : children;
 }
 
-/** Way from the strength screens to the exercise browser; hidden while the module is off. */
-export function ExerciseBrowserLink() {
+export const READY_PLANS_HREF = "/app/silownia/gotowe-plany";
+
+/** Ways from the strength screens to the ready plans and the exercise browser; hidden while the module is off. */
+export function StrengthLinks() {
   if (useStrengthSwitchedOff()) return null;
-  return <ButtonLink href="/app/silownia/cwiczenia" variant="secondary">{t("strength.browse.open")}</ButtonLink>;
+  return (
+    <div className="flex flex-wrap gap-2">
+      <ButtonLink href={READY_PLANS_HREF} variant="secondary">{t("strength.ready.open")}</ButtonLink>
+      <ButtonLink href="/app/silownia/cwiczenia" variant="secondary">{t("strength.browse.open")}</ButtonLink>
+    </div>
+  );
 }
