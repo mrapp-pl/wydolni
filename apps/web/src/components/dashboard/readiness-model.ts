@@ -15,7 +15,6 @@ import { readinessInputsCheck, type ReadinessInputsCheck } from "@wydolni/core/r
 import { type SignalVsBaseline, signalVsBaseline } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TrendDay } from "@wydolni/core/trends";
-import type { WellnessRow } from "@wydolni/core/wellness";
 
 export type { ReadinessReasonView, ReadinessSignalRow, ReadinessView };
 

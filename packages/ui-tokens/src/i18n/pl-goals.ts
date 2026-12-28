@@ -315,7 +315,7 @@ export const plGoals = {
       listLabel: "Werdykt gotowości dzień po dniu",
       none: "brak danych",
       legend: "● jak zwykle · ◐ spokojniej · ■ odpoczynek · – brak danych. Dotknij dnia, żeby zobaczyć sygnały.",
-      noData: "Brak wpisu z tego dnia, więc go nie oceniamy.",
+      noData: "Brak snu, tętna spoczynkowego i HRV z tego dnia, więc go nie oceniamy.",
       note: "Przeliczone z Twoich zapisów, z danych dostępnych w danym dniu. Wskazówka treningowa, nie diagnoza.",
     },
     sleepConsistency: {

@@ -20,7 +20,7 @@ import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
-import { readinessHistory } from "@wydolni/core/readiness";
+import { EXTRA_LOAD_DAYS, readinessHistory } from "@wydolni/core/readiness";
 import { toWellnessRows } from "@/components/dashboard/readiness-model";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -122,7 +122,7 @@ async function load(today: string, strengthOn: boolean) {
     // Module sessions of this week for the training-time line.
     strengthOn ? strengthLoadIn(getStore(), startOfWeek(today), today).catch(() => null) : [],
     // Module sessions as load for the readiness strip: 14 days shown + the 28-day load window of the earliest one (same rows as the Today card).
-    strengthOn ? strengthLoadIn(getStore(), addDays(today, -(14 + 27)), today).catch(() => null) : [],
+    strengthOn ? strengthLoadIn(getStore(), addDays(today, -(14 + EXTRA_LOAD_DAYS - 2)), today).catch(() => null) : [],
   ]);
   const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
   const weekTime = journal && strengthWeek && weekTimeByKind(journal, strengthWeek, startOfWeek(today));

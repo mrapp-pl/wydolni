@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { addDays } from "./local-day";
-import { readinessHistory, readinessView, trendDaysToWellnessRows } from "./readiness";
+import { EXTRA_LOAD_DAYS, readinessHistory, readinessView, trendDaysToWellnessRows } from "./readiness";
 import { runLoadStatus } from "./training-load";
+import type { TrendDay } from "./trends";
 import type { WellnessRow } from "./wellness";
 
 const TODAY = "2026-12-05";
@@ -60,6 +61,35 @@ describe("readinessHistory", () => {
     const extra = Array.from({ length: 6 }, (_, i) => ({ date: addDays(TODAY, -i), durationS: 5400, rpe: 8, sport: "strength" }));
     const h = readinessHistory(rows, TODAY, 14, [], extra);
     expect(h.at(-1)!.view).toEqual(readinessView(rows, TODAY, runLoadStatus([], TODAY, extra)));
+  });
+
+  it("a day with only a weight, steps or a meal has no verdict", () => {
+    const at = (n: number) => addDays(TODAY, -n);
+    const trend: TrendDay[] = [
+      ...Array.from({ length: 28 }, (_, i) => ({ day: at(i + 3), rhr: 50, hrv: 80, sleepHours: 8 })),
+      { day: at(2), weightKg: 66 },
+      { day: at(1), intakeKcal: 2100, steps: 7000 },
+      { day: TODAY, sleepHours: 8 },
+    ];
+    const h = readinessHistory(trendDaysToWellnessRows(trend), TODAY, 4);
+    expect(h.map((d) => d.view.kind)).toEqual(["ready", "none", "none", "ready"]);
+  });
+
+  it("weeks of strength sessions give today the verdict of the Today card, which reads the last 28 days", () => {
+    const rows = [...baseline(), { day: TODAY, resting_hr: 62, hrv_ms: 80, sleep_minutes: 480 }];
+    const verdicts = new Set<string>();
+    for (const quietDays of [7, 10, 14, 21]) {
+      for (const minutes of [45, 75, 120]) {
+        // 42 days as the screen loads them: light sessions, then a heavy last stretch
+        const all = Array.from({ length: 42 }, (_, i) => ({ date: addDays(TODAY, -i), durationS: (i < quietDays ? minutes : 20) * 60, rpe: i < quietDays ? 9 : 3, sport: "strength" }))
+          .filter((_, i) => i !== 27); // no session on the first day of the card's window: its history is one day short
+        const card = readinessView(rows, TODAY, runLoadStatus([], TODAY, all.filter((a) => a.date > addDays(TODAY, -EXTRA_LOAD_DAYS))));
+        expect(readinessHistory(rows, TODAY, 14, [], all).at(-1)!.view).toEqual(card);
+        const unbounded = readinessView(rows, TODAY, runLoadStatus([], TODAY, all));
+        if (card.kind === "ready" && unbounded.kind === "ready") verdicts.add(`${card.verdict}/${unbounded.verdict}`);
+      }
+    }
+    expect([...verdicts].some((v) => new Set(v.split("/")).size > 1)).toBe(true); // the cases do tell the two windows apart
   });
 
   it("maps trend days to wellness rows (sleep hours to minutes, missing to null)", () => {

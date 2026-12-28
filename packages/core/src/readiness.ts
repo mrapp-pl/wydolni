@@ -34,6 +34,10 @@ export const READINESS_RULES = {
   minMeasured: 2,
 } as const;
 
+/** How many readiness signals were measured that day; a row with only a weight, steps or meals has none. */
+const measuredSignals = (row: WellnessRow): number =>
+  [row.resting_hr, row.hrv_ms, row.sleep_minutes, row.readiness].filter((v) => v !== null && v !== undefined && Number.isFinite(v)).length;
+
 /**
  * Verdict for `day`. Returns null without a wellness row for that day (we never judge a day by other days' data).
  * `illness` (user note) alone means rest. `recentLoad` is optional: without it only recovery signals count.
@@ -64,10 +68,7 @@ export function readiness(
 
   const thresholds = personalThresholds(rows, day);
   const hasBaseline = thresholds.rhrBaseline !== undefined || thresholds.hrvBaseline !== undefined;
-  const measured = [today.resting_hr, today.hrv_ms, today.sleep_minutes, today.readiness].filter(
-    (v) => v !== null && v !== undefined && Number.isFinite(v),
-  ).length;
-  const confidence = hasBaseline && measured >= READINESS_RULES.minMeasured ? "ok" : "low";
+  const confidence = hasBaseline && measuredSignals(today) >= READINESS_RULES.minMeasured ? "ok" : "low";
 
   return { verdict, reasons, confidence };
 }
@@ -209,6 +210,9 @@ export function readinessRuleView(
   };
 }
 
+/** Days of strength-module sessions (ending with the judged day) that count towards readiness: Today card and history. */
+export const EXTRA_LOAD_DAYS = 28;
+
 export interface ReadinessHistoryDay {
   day: string;
   view: ReadinessView;
@@ -217,8 +221,9 @@ export interface ReadinessHistoryDay {
 /**
  * The verdict of each of the last `days` days (oldest first, ending with `today`), recomputed from the logged data.
  * A past day only sees data up to itself (wellness rows and training days), so a later entry never changes an earlier
- * verdict, and `today` gets the same verdict as the Today card for the same inputs. A day without a wellness entry is
- * `{ kind: "none" }`. Nothing is stored.
+ * verdict, and `today` gets the same verdict as the Today card for the same inputs. A day without any measured signal
+ * (no entry, or only a weight, steps or a meal) is `{ kind: "none" }`: "as usual" would claim something nobody measured.
+ * Nothing is stored.
  */
 export function readinessHistory(
   rows: WellnessRow[],
@@ -231,8 +236,16 @@ export function readinessHistory(
   const count = Math.max(0, Math.floor(days));
   for (let i = count - 1; i >= 0; i--) {
     const day = addDays(today, -i);
+    const row = rows.find((r) => r.day === day);
+    if (!row || measuredSignals(row) === 0) {
+      out.push({ day, view: { kind: "none" } });
+      continue;
+    }
     const upTo = rows.filter((r) => r.day <= day);
-    out.push({ day, view: readinessView(upTo, day, runLoadStatus(loadDays, day, extraLoad)) });
+    // The Today card reads `EXTRA_LOAD_DAYS` of strength sessions; more history here could give the same day another verdict.
+    const extraFrom = addDays(day, 1 - EXTRA_LOAD_DAYS);
+    const extra = extraLoad.filter((a) => a.date >= extraFrom && a.date <= day);
+    out.push({ day, view: readinessView(upTo, day, runLoadStatus(loadDays, day, extra)) });
   }
   return out;
 }

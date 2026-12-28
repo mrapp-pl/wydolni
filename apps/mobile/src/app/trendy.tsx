@@ -34,7 +34,7 @@ import { store } from "@/lib/data";
 import { useStrengthOn } from "@/lib/coaching";
 import { useModules } from "@/lib/modules";
 import { useOpenTrendsSections } from "@/lib/trends-sections";
-import { readinessHistory, trendDaysToWellnessRows } from "@wydolni/core/readiness";
+import { EXTRA_LOAD_DAYS, readinessHistory, trendDaysToWellnessRows } from "@wydolni/core/readiness";
 import { ReadinessHistoryStrip } from "@/components/goals/ReadinessHistoryStrip";
 import { RunnerFormCards } from "@/components/goals/RunnerFormCards";
 import { goalRepos, HISTORY_DAYS } from "@/components/goals/data";
@@ -90,7 +90,7 @@ async function load(today: string, strengthOn: boolean) {
     // Module sessions of this week for the training-time line; a failed read hides the line, not the screen.
     strengthOn ? strengthLoadIn(store, weekStart, today).catch(() => null) : [],
     // Module sessions as load for the readiness strip: 14 shown days + the 28-day load window of the earliest (as the Today card).
-    strengthOn ? strengthLoadIn(store, addDays(today, -(14 + 27)), today).catch(() => null) : [],
+    strengthOn ? strengthLoadIn(store, addDays(today, -(14 + EXTRA_LOAD_DAYS - 2)), today).catch(() => null) : [],
   ]);
   const monthLift = strengthMonth
     ? monthStrength({
