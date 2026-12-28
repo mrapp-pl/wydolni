@@ -566,6 +566,7 @@ export function NutritionDay() {
           ml={data.waterMl}
           targetMl={resolved.waterTargetMl}
           perKg={resolved.waterMlPerKg}
+          bonusMl={resolved.waterBonusMl}
           weightKg={resolved.weightKg}
           strip={{ day, rows: data.waterRows, trainingDates: data.trainingDates }}
           onAdd={async (delta) => {

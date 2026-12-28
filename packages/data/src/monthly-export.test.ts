@@ -144,7 +144,7 @@ describe("buildMonthlyExport", () => {
     expect(nov3[1]).toBe("K:easy"); // bieg z dziennika → easy
     expect(nov3[3]).toBe(466); // zjedzone kcal
     expect(nov3[12]).toBe(1500); // woda
-    expect(nov3[13]).toBe(2450); // cel wody 74 kg × 33 ml
+    expect(nov3[13]).toBe(2750); // cel wody 74 kg × 33 ml (2450) + 300 ml na dzień treningowy
     expect(body!.rows[1]![14]).toBe(73.6);
     expect(body!.rows[1]![16]).toBe(7.5);
 

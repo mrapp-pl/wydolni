@@ -26,6 +26,35 @@ export function waterTarget(weightKg: number | null, mlPerKg: number = WATER.def
   return roundTo(weightKg * perKg, WATER.stepMl);
 }
 
+/** Training-day water top-up: bounded, from what the day holds (run km, hard day kind, strength minutes). */
+export const WATER_TRAINING = {
+  mlPerKm: 30,
+  mlPerStrengthMin: 5,
+  hardDayExtraMl: 100,
+  maxBonusMl: 750,
+  /** below this the top-up is not worth a line (and the target stays the plain one) */
+  minBonusMl: 100,
+} as const;
+
+export interface WaterTrainingInput {
+  /** run distance of the day in km (journal, manual or plan); 0 = none */
+  runKm: number;
+  /** strength minutes of the day; 0 = none */
+  strengthMin?: number;
+  /** a long run or a quality session adds a little extra */
+  hard?: boolean;
+}
+
+/** Extra ml on a long or hard training day, rounded to 50 ml and capped at 750; 0 on rest and short easy days. */
+export function waterTrainingBonus({ runKm, strengthMin = 0, hard = false }: WaterTrainingInput): number {
+  const km = Number.isFinite(runKm) && runKm > 0 ? runKm : 0;
+  const min = Number.isFinite(strengthMin) && strengthMin > 0 ? strengthMin : 0;
+  if (km === 0 && min === 0) return 0;
+  const raw = km * WATER_TRAINING.mlPerKm + min * WATER_TRAINING.mlPerStrengthMin + (hard ? WATER_TRAINING.hardDayExtraMl : 0);
+  if (raw < WATER_TRAINING.minBonusMl) return 0;
+  return Math.min(WATER_TRAINING.maxBonusMl, roundTo(raw, WATER.stepMl));
+}
+
 /** Zalecany zakres (30–35 ml/kg) w ml, do podpowiedzi przy ustawieniu. */
 export function waterRange(weightKg: number): { min: number; max: number } {
   return {

@@ -70,6 +70,7 @@ export function WaterCard({
   ml,
   targetMl,
   perKg,
+  bonusMl = 0,
   weightKg,
   onAdd,
   strip,
@@ -77,6 +78,8 @@ export function WaterCard({
   ml: number;
   targetMl: number;
   perKg: number;
+  /** part of the target added for a long or hard training day */
+  bonusMl?: number;
   weightKg: number | null;
   onAdd: (delta: number) => Promise<void>;
   strip: Omit<StripProps, "targetMl">;
@@ -109,6 +112,11 @@ export function WaterCard({
       <AppText variant="caption" tone="muted">
         {[t("nutrition.water.glasses", { count: p.glasses }), p.target > 0 && !p.reached ? t("nutrition.water.remaining", { ml: fmt(p.remaining, 0) }) : null].filter(Boolean).join(" · ")}
       </AppText>
+      {bonusMl > 0 ? (
+        <AppText variant="caption" tone="muted">
+          {t("nutrition.water.trainingBonus", { ml: fmt(bonusMl, 0) })}
+        </AppText>
+      ) : null}
       {error ? <Note text={t("common.saveError")} tone="bad" /> : null}
       {p.reached ? <Note text={t("nutrition.water.reached")} tone="ok" /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>

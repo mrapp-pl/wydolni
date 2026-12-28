@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addWater, WATER, waterProgress, waterRange, waterStrip, waterTarget, waterWeekSummary } from "./water";
+import { addWater, WATER, waterTrainingBonus, waterProgress, waterRange, waterStrip, waterTarget, waterWeekSummary } from "./water";
 
 describe("waterTarget", () => {
   it("33 ml/kg domyślnie, zaokrąglone do 50 ml", () => {
@@ -100,5 +100,30 @@ describe("waterWeekSummary", () => {
     expect(ok?.longRunBelowMl).toBeNull();
     const unlogged = waterWeekSummary({ dates, water: rows([2500, 2500, 2500, 2500]), targetMl: 2000, longRunDates: [dates[6] as string] });
     expect(unlogged?.longRunBelowMl).toBeNull();
+  });
+});
+
+describe("waterTrainingBonus", () => {
+  it("is zero on rest days and for bad input", () => {
+    expect(waterTrainingBonus({ runKm: 0 })).toBe(0);
+    expect(waterTrainingBonus({ runKm: Number.NaN, strengthMin: -5 })).toBe(0);
+  });
+
+  it("adds nothing for a short easy run", () => {
+    expect(waterTrainingBonus({ runKm: 3 })).toBe(0); // 90 ml < 100
+  });
+
+  it("scales with distance, rounded to 50 ml", () => {
+    expect(waterTrainingBonus({ runKm: 8 })).toBe(250); // 240
+    expect(waterTrainingBonus({ runKm: 12 })).toBe(350); // 360
+  });
+
+  it("hard days and strength minutes add a little", () => {
+    expect(waterTrainingBonus({ runKm: 16, hard: true })).toBe(600); // 580
+    expect(waterTrainingBonus({ runKm: 0, strengthMin: 60 })).toBe(300);
+  });
+
+  it("is capped at 750 ml", () => {
+    expect(waterTrainingBonus({ runKm: 42, hard: true })).toBe(750);
   });
 });
