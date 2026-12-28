@@ -745,7 +745,7 @@ export const plNutrition = {
       amount: "{logged} z {target} g",
       none: "brak zapisu",
       carbsShort: "Węglowodany",
-      proteinShort: "białko",
+      proteinShort: "Białko",
       openDay: "Otwiera dziennik tego dnia",
       ok: "w normie",
       low: "poniżej celu",

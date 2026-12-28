@@ -6,6 +6,7 @@ import { type FuelRow, fuelHintKey } from "@wydolni/core/fuel-check";
 import { layout, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
+import { Icon } from "@/components/ui/Icon";
 import { useAppTheme } from "@/theme";
 import { dayLabel, fmt } from "./parts";
 
@@ -37,10 +38,14 @@ export function FuelWeekTable({ rows, onPickDay }: Props) {
             accessibilityLabel={label}
             accessibilityHint={t("nutrition.weekSummary.fuel.openDay")}
             onPress={() => onPickDay(r.day)}
-            style={({ pressed }) => ({ minHeight: layout.touch, justifyContent: "center", paddingVertical: space.xs, borderBottomWidth: 1, borderBottomColor: c.line, opacity: pressed ? 0.7 : 1 })}
+            style={({ pressed }) => ({ minHeight: layout.touch, flexDirection: "row", alignItems: "center", gap: space.sm, paddingVertical: space.xs, borderBottomWidth: 1, borderBottomColor: c.line, opacity: pressed ? 0.7 : 1 })}
           >
-            <AppText variant="label">{`${dayLabel(r.day)} · ${kindText}`}</AppText>
-            <AppText>{`${t("nutrition.weekSummary.fuel.carbsShort")} ${amount(r.carbs)} · ${t("nutrition.weekSummary.fuel.proteinShort")} ${amount(r.protein)}`}</AppText>
+            <View style={{ flex: 1 }}>
+              <AppText variant="label">{`${dayLabel(r.day)} · ${kindText}`}</AppText>
+              <AppText>{`${t("nutrition.weekSummary.fuel.carbsShort")} ${amount(r.carbs)}`}</AppText>
+              <AppText>{`${t("nutrition.weekSummary.fuel.proteinShort")} ${amount(r.protein)}`}</AppText>
+            </View>
+            <Icon name="chevronRight" size={18} color={c.muted} />
           </Pressable>
         );
       })}
