@@ -31,7 +31,7 @@ import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
 import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
-import { readinessView } from "@wydolni/core/readiness";
+import { EXTRA_LOAD_DAYS, readinessView } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { hasOpenRunLog } from "@wydolni/core/today-focus";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
@@ -103,7 +103,7 @@ async function load(today: string) {
 export default function TodayScreen() {
   const { c } = useAppTheme();
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
-  const strengthLoad = useStrengthLoad(28);
+  const strengthLoad = useStrengthLoad(EXTRA_LOAD_DAYS);
   const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
   const [streakHelpOpen, setStreakHelpOpen] = useState(false);
   const [breakShown, setBreakShown] = useState(false);

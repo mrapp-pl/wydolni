@@ -7,6 +7,7 @@ import { firstSteps, isFirstRun } from "@wydolni/core/first-run";
 import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { applyTilePrefs } from "@wydolni/core/tile-prefs";
 import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
+import { EXTRA_LOAD_DAYS } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { grantedFrom } from "@wydolni/data/consents";
 import { GOAL_KIND_DB } from "@wydolni/data/goals";
@@ -155,7 +156,7 @@ function greetingFor(hour: number | null): string {
  */
 export function DashboardScreen() {
   const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
-  const strengthLoad = useStrengthLoad(28);
+  const strengthLoad = useStrengthLoad(EXTRA_LOAD_DAYS);
   const strength = useStrengthToday();
   const { states } = useConsents();
   const hour = useWarsawHour();
