@@ -6,6 +6,7 @@ import type { FuelIntake } from "@wydolni/core/fueling";
 import { raceBlockSummary, raceStrategy } from "@wydolni/core/race-hub";
 import { formatKm } from "@wydolni/core/plan-week";
 import { raceTaperCard } from "@wydolni/core/taper";
+import { raceKeySessions } from "@wydolni/core/race-key-sessions";
 import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration } from "@wydolni/core/time";
 import { createGoalsRepo, raceGoalS, raceTargetS } from "@wydolni/data/goals";
@@ -31,7 +32,7 @@ import { CourseCard } from "./CourseCard";
 import { FuelCard } from "./FuelCard";
 import { downloadCalendar } from "./ical";
 import { productName } from "./labels";
-import { AfterRaceSplits, BlockCard, LessonsCard, PacingCard, RaceDayCard, RaceSleepCard, ShoesCard, TaperCard } from "./sections";
+import { AfterRaceSplits, BlockCard, KeySessionsCard, LessonsCard, PacingCard, RaceDayCard, RaceSleepCard, ShoesCard, TaperCard } from "./sections";
 import { Notice } from "@/components/ui/Notice";
 
 async function load(id: string, today: string) {
@@ -87,6 +88,7 @@ export function RaceHub({ id }: { id: string }) {
     previousRaceDate: hub.previousRaceDate,
   });
   const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
+  const keySessions = finished ? null : raceKeySessions({ raceDate: race.race_date, today, runs: hub.recentRuns, planDays: hub.planDays });
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const byId = new Map(hub.products.map((p) => [p.id, p]));
   const intakeLabel = (x: FuelIntake) => `${formatKm(x.km)} km · ${productName(byId.get(x.productId))} · ${x.carbsG} g`;
@@ -270,6 +272,8 @@ export function RaceHub({ id }: { id: string }) {
       {!finished ? <RaceDayCard items={strategy.day} /> : null}
 
       {taper ? <TaperCard preview={taper} /> : null}
+
+      {keySessions ? <KeySessionsCard sessions={keySessions} /> : null}
 
       <BlockCard summary={block} days={hub.planDays} raceId={race.id} />
 

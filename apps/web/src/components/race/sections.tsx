@@ -4,6 +4,8 @@ import Link from "next/link";
 import type { ActivitySample } from "@wydolni/core/activity-model";
 import { splits } from "@wydolni/core/activity-analysis";
 import type { RaceBlockSummary } from "@wydolni/core/race-hub";
+import { KEY_SESSION_WINDOW_DAYS, type KeySessionLine, type RaceKeySessions } from "@wydolni/core/race-key-sessions";
+import { RECOVERY_MEAL } from "@wydolni/core/recovery-meal";
 import { biggestLosses, splitsVsPlan } from "@wydolni/core/race-hub";
 import type { RaceDayItem } from "@wydolni/core/race-day";
 import type { PacingPlan } from "@wydolni/core/race-plan";
@@ -104,6 +106,40 @@ export function RaceDayCard({ items }: { items: RaceDayItem[] | null }) {
 }
 
 // --- blok treningowy --------------------------------------------------------------------------------
+
+function KeySessionRow({ label, line }: { label: string; line: KeySessionLine }) {
+  const { last, planned } = line;
+  return (
+    <div className="flex flex-col gap-0.5">
+      <h3 className="text-sm font-medium text-muted">{label}</h3>
+      {last ? (
+        <p className="text-md text-ink">
+          <span className="text-xl font-semibold">
+            {last.daysAgo === 0 ? t("races.hub.keySessions.today") : last.daysAgo === 1 ? t("races.hub.keySessions.yesterday") : tp("races.hub.keySessions.ago", last.daysAgo)}
+          </span>{" "}
+          <span className="font-numeric text-muted">{t("races.hub.keySessions.detail", { date: dayLabel(last.date), km: formatKm(last.distanceKm) })}</span>
+        </p>
+      ) : (
+        <p className="text-md text-ink">{t("races.hub.keySessions.none", { weeks: KEY_SESSION_WINDOW_DAYS / 7 })}</p>
+      )}
+      {planned ? <p className="text-sm text-muted">{tp("races.hub.keySessions.planned", planned.daysBeforeRace, { date: dayLabel(planned.date) })}</p> : null}
+    </div>
+  );
+}
+
+/** How recent the last long run and hard session are, next to the plan's last ones (#2421). Numbers from core. */
+export function KeySessionsCard({ sessions }: { sessions: RaceKeySessions }) {
+  return (
+    <Card className="flex flex-col gap-3">
+      <SectionTitle>{t("races.hub.keySessions.title")}</SectionTitle>
+      <KeySessionRow label={t("races.hub.keySessions.long")} line={sessions.long} />
+      <KeySessionRow label={t("races.hub.keySessions.hard")} line={sessions.hard} />
+      <p className="text-sm text-muted">
+        {t("races.hub.keySessions.note", { longMin: RECOVERY_MEAL.longMin, longKm: RECOVERY_MEAL.longKm, rpe: RECOVERY_MEAL.hardRpe, hardMin: RECOVERY_MEAL.hardMinMin })}
+      </p>
+    </Card>
+  );
+}
 
 export function BlockCard({ summary, days, raceId }: { summary: RaceBlockSummary | null; days: PlanDayRow[]; raceId: string }) {
   const byDay = new Map(days.map((d) => [d.day, d]));

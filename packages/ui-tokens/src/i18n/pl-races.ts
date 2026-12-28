@@ -144,6 +144,23 @@ export const plRaces = {
     raceToday: "Start dziś — powodzenia!",
     countdownUnit: { one: "dzień do startu", few: "dni do startu", many: "dni do startu", other: "dnia do startu" },
     countdownAgoUnit: { one: "dzień po starcie", few: "dni po starcie", many: "dni po starcie", other: "dnia po starcie" },
+    keySessions: {
+      title: "Kluczowe treningi przed startem",
+      long: "Długi bieg",
+      hard: "Mocny trening",
+      today: "dzisiaj",
+      yesterday: "wczoraj",
+      ago: { one: "{count} dzień temu", few: "{count} dni temu", many: "{count} dni temu", other: "{count} dnia temu" },
+      detail: "{date} · {km} km",
+      none: "Brak w dzienniku z ostatnich {weeks} tygodni",
+      planned: {
+        one: "Ostatni w planie: {date}, {count} dzień przed startem",
+        few: "Ostatni w planie: {date}, {count} dni przed startem",
+        many: "Ostatni w planie: {date}, {count} dni przed startem",
+        other: "Ostatni w planie: {date}, {count} dnia przed startem",
+      },
+      note: "Długi bieg: od {longMin} min albo {longKm} km. Mocny: wysiłek od {rpe}/10 przez co najmniej {hardMin} min albo bieg w dniu akcentu z planu.",
+    },
     block: {
       title: "Blok treningowy",
       none: "W planie nie ma treningów pod ten start.",
