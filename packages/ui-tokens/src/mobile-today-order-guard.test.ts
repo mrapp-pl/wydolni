@@ -22,6 +22,11 @@ describe("phone Today order (#2160)", () => {
     expect(pos("<ReluctanceCard")).toBeLessThan(pos("<StrengthTodayCard"));
   });
 
+  it("a run already in the journal is no longer a session ahead (same rule as the web, #2397)", () => {
+    expect(render).toContain("const runLogged = hasOpenRunLog(");
+    expect(render).toContain("const plannedRow = runLogged ? undefined :");
+  });
+
   it("food block: yesterday's nudge, quick-log row, food card", () => {
     const food = block("foodBlock");
     expect(food.indexOf("<YesterdayNudgeCard")).toBeGreaterThan(-1);

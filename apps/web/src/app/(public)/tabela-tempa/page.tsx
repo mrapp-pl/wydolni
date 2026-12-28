@@ -54,6 +54,7 @@ export default function PaceTablesHubPage() {
     { href: calcPath("shortPace"), label: tc("calc.paceTable.linkShort") },
     { href: `/tabela-tempa/${MILE_PACE_TABLE_SLUG}`, label: tc("calc.paceTable.mileTable.name") },
     { href: `/tabela-tempa/${MILE_PACE_REVERSE_SLUG}`, label: tc("calc.paceTable.mileReverse.name") },
+    { href: "/tabela-tempa/kadencja-i-dlugosc-kroku", label: tc("calc.paceTable.cadenceTable.name") },
     { href: "/tempo", label: tc("calc.paceTable.hubLink") },
   ];
   const allLinks = [...distances, ...times, ...paces, ...trackLinks];

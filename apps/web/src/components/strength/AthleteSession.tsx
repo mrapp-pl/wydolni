@@ -17,8 +17,9 @@ import {
   statusFromSets,
   type SetSlot,
 } from "@wydolni/core/strength-session";
-import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
+import { isCoachProgram, programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { FromCoachLine } from "./FromCoachLine";
 import { useLocalData } from "@/components/plan/data";
 import { useAccount } from "@/lib/account";
 import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
@@ -122,18 +123,21 @@ export function AthleteSession() {
   return (
     <div className={["flex flex-col gap-4", rest ? "pb-24" : ""].join(" ")}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        {data.programs.length > 1 ? (
-          <Select
-            className="sm:max-w-xs"
-            label={t("strength.athlete.programs")}
-            value={program.id}
-            onChange={(e) => { setProgramId(e.target.value); setSessionId(null); }}
-          >
-            {data.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-          </Select>
-        ) : (
-          <p className="text-lg font-semibold text-ink sm:shrink-0">{program.title}</p>
-        )}
+        <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+          {data.programs.length > 1 ? (
+            <Select
+              className="sm:max-w-xs"
+              label={t("strength.athlete.programs")}
+              value={program.id}
+              onChange={(e) => { setProgramId(e.target.value); setSessionId(null); }}
+            >
+              {data.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+            </Select>
+          ) : (
+            <p className="text-lg font-semibold text-ink">{program.title}</p>
+          )}
+          {isCoachProgram(program) && program.authorId ? <FromCoachLine coachId={program.authorId} /> : null}
+        </div>
         <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
           {chosen ? <StrengthPrintButton label={t("strength.athlete.print")} /> : null}
           <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
