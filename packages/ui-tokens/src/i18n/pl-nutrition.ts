@@ -815,7 +815,7 @@ export const plNutrition = {
     added: "Dodano {ml} ml wody",
     reached: "Cel osiągnięty.",
     remaining: "Zostało {ml} ml.",
-    trainingBonus: "W cel wliczone +{ml} ml na dzisiejszy trening. To wskazówka treningowa, nie norma — pij według pragnienia.",
+    trainingBonus: "W cel wliczone +{ml} ml na trening tego dnia. To wskazówka treningowa, nie norma — pij według pragnienia.",
     goalHint: "Cel {perKg} ml/kg (zalecane 30–35 ml/kg, u Ciebie {min}–{max} ml).",
     goalChange: "Zmienisz go w danych do wyliczeń.",
     strip: {

@@ -18,12 +18,12 @@ import { shareMonthlyXlsx } from "./exportXlsx";
 import { useAppTheme } from "@/theme";
 import { Bar, Note, dayShort, fmt } from "./parts";
 
-type StripProps = { day: string; rows: { day: string; ml: number }[]; trainingDates: string[]; targetMl: number };
+type StripProps = { day: string; rows: { day: string; ml: number }[]; trainingDates: string[]; targetMl: number; otherDaysTargetMl: number };
 
 /** 7 days of water against the target: missing days are gaps (not zero), a dot marks a training day. */
-function WaterStrip({ day, rows, trainingDates, targetMl }: StripProps) {
+function WaterStrip({ day, rows, trainingDates, targetMl, otherDaysTargetMl }: StripProps) {
   const { c } = useAppTheme();
-  const days = waterStrip({ endDate: day, water: rows, trainingDates, targetMl });
+  const days = waterStrip({ endDate: day, water: rows, trainingDates, targetMl, otherDaysTargetMl });
   return (
     <View style={{ gap: space.xs }}>
       <AppText variant="label">{t("nutrition.water.strip.title")}</AppText>
@@ -82,7 +82,7 @@ export function WaterCard({
   bonusMl?: number;
   weightKg: number | null;
   onAdd: (delta: number) => Promise<void>;
-  strip: Omit<StripProps, "targetMl">;
+  strip: Omit<StripProps, "targetMl" | "otherDaysTargetMl">;
 }) {
   const p = waterProgress(ml, targetMl);
   const range = weightKg !== null ? waterRange(weightKg) : null;
@@ -127,7 +127,7 @@ export function WaterCard({
       </View>
       {/* The week strip and how the goal is set are folded: the card stays a compact "glasses + add" row. */}
       <Disclosure label={t("nutrition.waterMore")}>
-        <WaterStrip {...strip} targetMl={targetMl} />
+        <WaterStrip {...strip} targetMl={targetMl} otherDaysTargetMl={targetMl - bonusMl} />
         <AppText variant="caption" tone="muted">
           {range ? t("nutrition.water.goalHint", { perKg: fmt(perKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
           {range && editable ? ` ${t("nutrition.water.goalChange")}` : null}

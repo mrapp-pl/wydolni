@@ -204,7 +204,7 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
 
   const waterMlPerKg = input.settings?.water_ml_per_kg ?? WATER.defaultMlPerKg;
   const baseWater = waterTarget(weightKg, waterMlPerKg);
-  const waterBonusMl = baseWater > 0 ? waterTrainingBonus({ runKm, strengthMin, hard: kind === "long" || kind === "quality" }) : 0;
+  const waterBonusMl = baseWater > 0 ? waterTrainingBonus({ runKm, strengthMin, hard: kind === "long" || kind === "quality" || kind === "race" }) : 0;
   return {
     kind,
     kindSource,

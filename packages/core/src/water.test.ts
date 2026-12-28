@@ -61,6 +61,12 @@ describe("waterStrip", () => {
     expect(strip[6]).toMatchObject({ ratio: 0.5, reached: false, training: false });
   });
 
+  it("keeps the training top-up of the last day away from the other days", () => {
+    const strip = waterStrip({ ...base, endDate: "2026-12-05", targetMl: 2500, otherDaysTargetMl: 2000, water: [{ day: "2026-12-04", ml: 2000 }, { day: "2026-12-05", ml: 2000 }] });
+    expect(strip[5]).toMatchObject({ ratio: 1, reached: true });
+    expect(strip[6]).toMatchObject({ ratio: 0.8, reached: false });
+  });
+
   it("has no ratio without a target and ignores invalid values", () => {
     const strip = waterStrip({ ...base, targetMl: 0, water: [{ day: "2026-12-05", ml: 800 }, { day: "2026-12-04", ml: Number.NaN }] });
     expect(strip[6]).toMatchObject({ ml: 800, ratio: null });
@@ -91,6 +97,12 @@ describe("waterWeekSummary", () => {
   it("with a zero target reports the average only", () => {
     const s = waterWeekSummary({ dates, water: rows([1000, 1000, 1000, 1000]), targetMl: 0, longRunDates: [dates[0] as string] });
     expect(s).toMatchObject({ avgMl: 1000, targetMl: 0, daysReached: 0, longRunBelowMl: null });
+  });
+
+  it("compares each day with its own target when training days have a top-up", () => {
+    const dayTargets = new Map(dates.map((d, i) => [d, i === 3 ? 2600 : 2000]));
+    const s = waterWeekSummary({ dates, water: rows([2000, 2000, 1900, 2500]), targetMl: 2000, dayTargets, longRunDates: [dates[3] as string] });
+    expect(s).toMatchObject({ daysReached: 2, targetMl: 2150, longRunBelowMl: 2500 });
   });
 
   it("adds the long-run note only when those logged days are below the target", () => {
