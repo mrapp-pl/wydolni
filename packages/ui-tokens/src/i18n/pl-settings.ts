@@ -257,6 +257,7 @@ export const plSettings = {
       unreadable: "Nie udało się otworzyć pliku. Wybierz archiwum ZIP z Polar Flow albo pliki training-session-….json.",
       noSessions: "W pliku nie ma treningów, które umiemy odczytać.",
       skipped: "Pominięte pliki: {count}.",
+      unknownSport: "Treningi, których rodzaju nie znamy: {count}. Zapiszemy je jako „Inny”, więc nie wejdą do kilometrów biegu.",
       confirm: "Zapisz nowe treningi ({count})",
       cancel: "Odrzuć podgląd",
       saved: "Zapisano treningi: {count}. Znajdziesz je w Dzienniku.",

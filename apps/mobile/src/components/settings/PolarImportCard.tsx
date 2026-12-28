@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { importableExternalIds, type ImportClassification } from "@wydolni/core/import-classify";
-import { classifyPolarSessions, parsePolarSessions, type PolarSession } from "@wydolni/core/polar-flow";
+import { classifyPolarSessions, parsePolarSessions, unknownSportCount, type PolarSession } from "@wydolni/core/polar-flow";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -76,6 +76,7 @@ export function PolarImportCard({ onSaved }: { onSaved?: () => void } = {}) {
     }
   }
 
+  const unknownSport = state.kind === "preview" ? unknownSportCount(state.sessions, state.classification) : 0;
   const busy = state.kind === "reading" || state.kind === "saving";
   return (
     <Card>
@@ -90,6 +91,7 @@ export function PolarImportCard({ onSaved }: { onSaved?: () => void } = {}) {
           <View style={{ gap: space.sm }}>
             {state.notes.length > 0 ? <ErrorText>{state.notes.join(" ")}</ErrorText> : null}
             <AppText>{state.classification.summary}</AppText>
+            {unknownSport > 0 ? <AppText>{t(`${P}.unknownSport` as MessageKey, { count: unknownSport })}</AppText> : null}
             {state.skipped > 0 ? <AppText tone="muted">{t(`${P}.skipped` as MessageKey, { count: state.skipped })}</AppText> : null}
             {state.classification.counts.new > 0 ? (
               <Button label={t(`${P}.confirm` as MessageKey, { count: state.classification.counts.new })} onPress={() => void confirm(state.sessions, state.classification)} />

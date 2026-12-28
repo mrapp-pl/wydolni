@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyImportedWorkouts } from "./import-classify";
-import { classifyPolarSessions, isPolarSessionFile, parsePolarSessions, polarDurationSeconds } from "./polar-flow";
+import { classifyPolarSessions, isPolarSessionFile, parsePolarSessions, polarDurationSeconds, unknownSportCount } from "./polar-flow";
 
 // Hand-written fixtures in the shape of Polar Flow's account export (never a real person's data).
 const run = {
@@ -50,6 +50,22 @@ describe("parsePolarSessions (#2150)", () => {
   it("unknown sport → other; duration from stop time when missing; late-evening UTC start keeps the Warsaw day", () => {
     const r = parsePolarSessions([{ name: "training-session-x.json", json: { sport: "OTHER_INDOOR", startTime: "2026-12-03T23:30:00.000", stopTime: "2026-12-04T00:10:00.000", timeZoneOffset: 60 } }]);
     expect(r.sessions[0]).toMatchObject({ sport: "other", durationS: 2400, day: "2026-12-03" });
+  });
+
+  it("every kind of running counts as running", () => {
+    const sportOf = (sport: string) => parsePolarSessions([{ name: "training-session-x.json", json: { ...run, sport } }]).sessions[0]?.sport;
+    expect(["RUNNING", "ROAD_RUNNING", "JOGGING", "TRACK_AND_FIELD_RUNNING", "TRAIL_RUNNING", "TREADMILL_RUNNING"].map(sportOf)).toEqual(["run", "run", "run", "run", "trail_run", "treadmill"]);
+  });
+
+  it("counts the new sessions of an unknown sport, so the preview can say how they are saved", () => {
+    const { sessions } = parsePolarSessions([
+      { name: "training-session-a.json", json: run },
+      { name: "training-session-b.json", json: { ...run, sport: "OTHER_INDOOR", startTime: "2026-12-03T07:00:00.000" } },
+      { name: "training-session-c.json", json: { ...run, sport: undefined, exercises: [], startTime: "2026-12-04T07:00:00.000" } },
+    ]);
+    expect(unknownSportCount(sessions, classifyPolarSessions(sessions, []))).toBe(2);
+    const saved = [{ id: "b1", started_at: "2026-12-03T06:00:00.000Z", distance_m: 10012, external_id: "polar:2026-12-03T06:00:00.000Z" }];
+    expect(unknownSportCount(sessions, classifyPolarSessions(sessions, saved))).toBe(1);
   });
 
   it("skips what is not a session, bad times, too short, duplicates, unreadable and oversized files", () => {

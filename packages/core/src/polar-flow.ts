@@ -7,7 +7,7 @@
 
 import { warsawDateTimeToIso, warsawLocalDate } from "./activity-model";
 import { HEALTH_LIMITS, type ImportedWorkout } from "./health-import";
-import { classifyImportedWorkouts, summarizeImportClassification, type ImportClassification } from "./import-classify";
+import { classifyImportedWorkouts, importableExternalIds, summarizeImportClassification, type ImportClassification } from "./import-classify";
 import { sportFromKey } from "./sport-map";
 
 const SRC = "polar_export";
@@ -148,4 +148,10 @@ export function classifyPolarSessions(sessions: readonly PolarSession[], journal
     .map((s) => ({ externalId: s.externalId, status: "duplicate" as const, matchId: saved.get(s.externalId) as string }));
   const counts = { ...rest.counts, duplicate: rest.counts.duplicate + again.length };
   return { rows: [...rest.rows, ...again], counts, summary: summarizeImportClassification(counts) };
+}
+
+/** How many of the sessions about to be saved have a sport we do not know: the preview says they become "other". */
+export function unknownSportCount(sessions: readonly PolarSession[], classification: ImportClassification): number {
+  const saved = new Set(importableExternalIds(classification));
+  return sessions.filter((s) => s.sport === "other" && saved.has(s.externalId)).length;
 }

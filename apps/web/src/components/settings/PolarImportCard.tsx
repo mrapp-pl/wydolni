@@ -3,7 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { extractZipEntry, listZipEntries } from "@wydolni/core/activity-zip";
 import { importableExternalIds, type ImportClassification } from "@wydolni/core/import-classify";
-import { classifyPolarSessions, isPolarSessionFile, parsePolarSessions, POLAR_MAX_FILE_BYTES, type PolarSession } from "@wydolni/core/polar-flow";
+import { classifyPolarSessions, isPolarSessionFile, parsePolarSessions, POLAR_MAX_FILE_BYTES, unknownSportCount, type PolarSession } from "@wydolni/core/polar-flow";
 import { createActivitiesRepo } from "@wydolni/data/activities";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { browserInflateRaw } from "@/components/journal/batch-import";
@@ -33,8 +33,11 @@ const parseJson = (bytes: Uint8Array): unknown => {
   }
 };
 
-/** Session files from what was picked: a Polar Flow ZIP (only `training-session-*.json` are opened) or the JSON files. */
-async function sessionFiles(files: File[]): Promise<Array<{ name: string; json: unknown; bytes: number }>> {
+/**
+ * Session files from what was picked: a Polar Flow ZIP (only `training-session-*.json` are opened) or the JSON files.
+ * A damaged entry becomes `json: null` and is counted as skipped; the rest of the archive is still read.
+ */
+export async function sessionFiles(files: File[]): Promise<Array<{ name: string; json: unknown; bytes: number }>> {
   const out: Array<{ name: string; json: unknown; bytes: number }> = [];
   for (const file of files) {
     if (/\.zip$/i.test(file.name)) {
@@ -46,8 +49,8 @@ async function sessionFiles(files: File[]): Promise<Array<{ name: string; json: 
           out.push({ name: entry.name, json: null, bytes: entry.size });
           continue;
         }
-        const bytes = await extractZipEntry(zip, entry, browserInflateRaw);
-        out.push({ name: entry.name, json: parseJson(bytes), bytes: bytes.length });
+        const bytes = await extractZipEntry(zip, entry, browserInflateRaw).catch(() => null);
+        out.push({ name: entry.name, json: bytes && parseJson(bytes), bytes: entry.size });
       }
     } else if (isPolarSessionFile(file.name)) {
       out.push({ name: file.name, json: file.size > POLAR_MAX_FILE_BYTES ? null : parseJson(new Uint8Array(await file.arrayBuffer())), bytes: file.size });
@@ -95,6 +98,7 @@ export function PolarImportCard() {
     }
   }
 
+  const unknownSport = state.kind === "preview" ? unknownSportCount(state.sessions, state.classification) : 0;
   const busy = state.kind === "reading" || state.kind === "saving";
   return (
     <Card aria-labelledby="polar-import-title">
@@ -127,6 +131,7 @@ export function PolarImportCard() {
           {state.kind === "preview" ? (
             <>
               <p className="text-sm text-ink">{state.classification.summary}</p>
+              {unknownSport > 0 ? <p className="text-sm text-ink">{t(`${P}.unknownSport`, { count: unknownSport })}</p> : null}
               {state.skipped > 0 ? <p className="text-sm text-muted">{t(`${P}.skipped`, { count: state.skipped })}</p> : null}
               <div className="flex flex-wrap gap-2">
                 {state.classification.counts.new > 0 ? (
