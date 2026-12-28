@@ -1,7 +1,6 @@
 // Review step of a recognised meal on the phone: one row per item with a ±10 g stepper, a range for the total and one
 // Save button that works without any change. Presentational only: the numbers come from `@wydolni/core/meal-review`.
 
-import { useState } from "react";
 import { View } from "react-native";
 import { reviewTotals, type ReviewRow } from "@wydolni/core/meal-review";
 import { space } from "@wydolni/ui-tokens";
@@ -25,8 +24,9 @@ export function MealReviewStep({
   saving,
   onToggle,
   onGrams,
-  onPlateTotal,
-  plateTotal,
+  onPlateText,
+  onPlateBlur,
+  plateText = "",
   source = t("nutrition.ai.review.source"),
   onSave,
 }: {
@@ -35,16 +35,14 @@ export function MealReviewStep({
   onToggle: (key: string, include: boolean) => void;
   onGrams: (key: string, grams: number) => void;
   /** When given and two or more products are ticked, shows the "weigh the whole plate" field. */
-  onPlateTotal?: (grams: number) => void;
-  /** Current plate total (g) while the user is in whole-plate mode; the field follows it. */
-  plateTotal?: number | null;
+  onPlateText?: (digits: string) => void;
+  onPlateBlur?: () => void;
+  /** Text of that field, owned by the caller: ticking a product keeps the keyboard open, so a copy here would go stale. */
+  plateText?: string;
   /** Where the products came from, shown under the total (default: a photo). */
   source?: string;
   onSave: () => void;
 }) {
-  const [plateText, setPlateText] = useState("");
-  const [typing, setTyping] = useState(false);
-  const shownPlate = typing ? plateText : plateTotal ? String(plateTotal) : "";
   const included = items.filter((i) => i.include && i.nutrients !== null).length;
   const totals = reviewTotals(items);
   return (
@@ -75,24 +73,16 @@ export function MealReviewStep({
           ) : null}
         </View>
       ))}
-      {onPlateTotal && included >= 2 ? (
+      {onPlateText && included >= 2 ? (
         <Field
           label={t("nutrition.ai.review.plateLabel")}
           hint={t("nutrition.ai.review.plateHint")}
           numeric
           keyboardType="number-pad"
-          value={shownPlate}
-          onFocus={() => {
-            setPlateText(shownPlate);
-            setTyping(true);
-          }}
+          value={plateText}
           // Applied as you type: "Zapisz" works with the keyboard still open, so waiting for blur would save old grams.
-          onChangeText={(v) => {
-            const digits = v.replace(/[^0-9]/g, "").slice(0, 5);
-            setPlateText(digits);
-            onPlateTotal(Number(digits));
-          }}
-          onBlur={() => setTyping(false)}
+          onChangeText={(v) => onPlateText(v.replace(/[^0-9]/g, "").slice(0, 5))}
+          onBlur={onPlateBlur}
         />
       ) : null}
       {totals.kcal ? (

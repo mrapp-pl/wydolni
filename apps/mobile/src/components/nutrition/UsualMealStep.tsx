@@ -33,6 +33,7 @@ export function UsualMealStep({
   const [included, setIncluded] = useState<Record<string, boolean>>({});
   const [grams, setGrams] = useState<Record<string, number>>({});
   const [plateTotal, setPlateTotal] = useState<number | null>(null);
+  const [plateText, setPlateText] = useState("");
   // Grams before the plate total was typed: every keystroke splits against these, so "6", "60", "600" keep the proportions.
   const [plateBase, setPlateBase] = useState<Record<string, number> | null>(null);
 
@@ -88,6 +89,13 @@ export function UsualMealStep({
     setGrams((prev) => ({ ...prev, ...Object.fromEntries(ticked.map((i, k) => [i.key, parts[k] ?? 0])) }));
   }
 
+  /** Leaves whole-plate mode: the set of products changed or the meal was saved, so the typed weight no longer applies. */
+  function clearPlate() {
+    setPlateTotal(null);
+    setPlateBase(null);
+    setPlateText("");
+  }
+
   /** One item changes: in plate mode the others rescale so the plate total stays; otherwise just that item. */
   function onItemGrams(key: string, g: number) {
     setPlateBase(null);
@@ -110,8 +118,7 @@ export function UsualMealStep({
     if (await onConfirm(lines)) {
       setIncluded({});
       setGrams({});
-      setPlateTotal(null);
-      setPlateBase(null);
+      clearPlate();
     }
   }
 
@@ -124,13 +131,16 @@ export function UsualMealStep({
         items={items}
         saving={saving}
         onToggle={(key, on) => {
-          setPlateTotal(null);
-          setPlateBase(null);
+          clearPlate();
           setIncluded((prev) => ({ ...prev, [key]: on }));
         }}
         source={t("nutrition.add.usual.source")}
-        plateTotal={plateTotal}
-        onPlateTotal={onPlateTotal}
+        plateText={plateText}
+        onPlateText={(digits) => {
+          setPlateText(digits);
+          onPlateTotal(Number(digits));
+        }}
+        onPlateBlur={() => setPlateText(plateTotal ? String(plateTotal) : "")}
         onGrams={onItemGrams}
         onSave={() => void save()}
       />
