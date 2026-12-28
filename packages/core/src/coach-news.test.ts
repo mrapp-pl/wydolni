@@ -47,18 +47,19 @@ describe("unreadThreads", () => {
 });
 
 describe("athleteNews", () => {
-  const input = { workoutsAddedAt: ["2026-12-20T08:00:00Z", "2026-12-22T08:00:00Z"], planNotesAt: ["2026-12-22T09:00:00Z"], unreadComments: 1 };
+  const input = { workoutsAddedAt: ["2026-12-20T08:00:00Z", "2026-12-22T08:00:00Z"], planNotesAt: ["2026-12-22T09:00:00Z"], unreadComments: 1, strengthNotes: 0 };
 
   it("counts from the last visit", () => {
-    expect(athleteNews(input, "2026-12-21T00:00:00Z")).toEqual({ workouts: 1, comments: 1, planNotes: 1 });
+    expect(athleteNews(input, "2026-12-21T00:00:00Z")).toEqual({ workouts: 1, comments: 1, planNotes: 1, strengthNotes: 0 });
   });
 
   it("before the first visit history is not news, a comment is", () => {
-    expect(athleteNews(input, null)).toEqual({ workouts: 0, comments: 1, planNotes: 0 });
+    expect(athleteNews(input, null)).toEqual({ workouts: 0, comments: 1, planNotes: 0, strengthNotes: 0 });
   });
 
   it("nothing new", () => {
     expect(hasNews(athleteNews({ ...input, unreadComments: 0 }, "2026-12-23T00:00:00Z"))).toBe(false);
+    expect(hasNews(athleteNews({ ...input, unreadComments: 0, strengthNotes: 1 }, "2026-12-23T00:00:00Z"))).toBe(true);
     expect(newsSince("2026-12-23")).toBe("2026-11-25");
   });
 });

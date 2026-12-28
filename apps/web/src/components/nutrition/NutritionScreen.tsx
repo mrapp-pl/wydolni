@@ -97,15 +97,16 @@ function NutritionDay() {
   }, [focusMeal, ready, day]);
 
   // Deleting a meal hides it at once; the real delete runs when the undo window ends, the day changes or the page is left.
-  // A delete that fails brings the meal back to the list, so the screen has to say why it is there again.
-  const [notRemoved, setNotRemoved] = useState<string | null>(null);
+  // A delete that fails brings the meal back to the list, so the screen has to say why it is there again,
+  // on the day of that meal only.
+  const [notRemoved, setNotRemoved] = useState<{ day: string; name: string }[]>([]);
   const pending = usePendingDelete(
     async (id) => {
-      const name = data?.meals.find((m) => m.id === id)?.name ?? null;
+      const meal = data?.meals.find((m) => m.id === id);
       try {
         await repos.nutrition.removeMeal(id);
       } catch {
-        setNotRemoved(name);
+        if (meal) setNotRemoved((list) => [...list, { day: meal.day, name: meal.name }]);
       }
     },
     reload,
@@ -150,10 +151,10 @@ function NutritionDay() {
               repos={repos}
               onSaved={reload}
               onRemove={(id) => {
-                setNotRemoved(null);
+                setNotRemoved((list) => list.filter((m) => m.day !== day));
                 pending.schedule(id);
               }}
-              notRemoved={notRemoved}
+              notRemoved={notRemoved.filter((m) => m.day === day).map((m) => m.name)}
               removed={lastRemoved ? { id: lastRemoved.id, name: lastRemoved.name } : null}
               onUndoRemove={pending.undo}
               openAdd={addRequest?.day === day ? addRequest.n : 0}
