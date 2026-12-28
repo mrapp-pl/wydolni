@@ -4,6 +4,7 @@
 import { addDays } from "./calendar";
 import { round1 } from "./round";
 import { isLongDay, isQualityDay, type AdaptDay } from "./plan-adapt";
+import type { ReadinessVerdict } from "./readiness";
 import { mean } from "./stats";
 import { SLEEP_CONSISTENCY, type SleepDay } from "./sleep-consistency";
 
@@ -142,13 +143,17 @@ export interface ShortSleepBeforeHard {
 /**
  * One calm hint for a planned quality or long run today when last night (wake-up day `today`) was clearly shorter than the
  * user's own median of the 14 nights before it. `null` with thin data (< 7 logged nights), no sleep logged for last night,
- * an easy or missing session, or a smaller gap. A single signal: never a "rest" verdict, only a hint to consider an easier version.
+ * an easy or missing session, or a smaller gap. A single signal: never a "rest" verdict, only a hint. It speaks only next
+ * to a "normal" verdict: "easy" and "rest" already carry their own, stronger advice (one advice per card, `todayAdvice`).
+ * The caller passes no session once today's run is logged.
  */
 export function shortSleepBeforeHard(
   session: Pick<AdaptDay, "kind" | "unit"> | null | undefined,
   nights: readonly SleepDay[],
   today: string,
+  verdict: ReadinessVerdict,
 ): ShortSleepBeforeHard | null {
+  if (verdict !== "normal") return null;
   if (!session || !(isQualityDay(session) || isLongDay(session))) return null;
   const C = SHORT_SLEEP_BEFORE_HARD;
   const ok = (n: SleepDay): n is SleepDay & { sleepHours: number } => typeof n.sleepHours === "number" && Number.isFinite(n.sleepHours) && n.sleepHours > 0;

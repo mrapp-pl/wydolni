@@ -108,22 +108,26 @@ describe("shortSleepBeforeHard", () => {
     ...Array.from({ length: n }, (_, i) => d(`2026-12-${String(5 - i).padStart(2, "0")}`, usual)),
   ];
   it("speaks for a hard or long session after a clearly short night", () => {
-    expect(shortSleepBeforeHard(hard, nights(7.5, 10, 5.5), T)).toEqual({ sleptHours: 5.5, usualHours: 7.5 });
-    expect(shortSleepBeforeHard(longRun, nights(7.5, 10, 5.5), T)).not.toBeNull();
+    expect(shortSleepBeforeHard(hard, nights(7.5, 10, 5.5), T, "normal")).toEqual({ sleptHours: 5.5, usualHours: 7.5 });
+    expect(shortSleepBeforeHard(longRun, nights(7.5, 10, 5.5), T, "normal")).not.toBeNull();
   });
   it("fires exactly on the threshold, not just under it", () => {
-    expect(shortSleepBeforeHard(hard, nights(7.5, 10, 6), T)).not.toBeNull();
-    expect(shortSleepBeforeHard(hard, nights(7.5, 10, 6.1), T)).toBeNull();
+    expect(shortSleepBeforeHard(hard, nights(7.5, 10, 6), T, "normal")).not.toBeNull();
+    expect(shortSleepBeforeHard(hard, nights(7.5, 10, 6.1), T, "normal")).toBeNull();
   });
   it("stays quiet with thin data, no sleep logged, or an easy or missing session", () => {
-    expect(shortSleepBeforeHard(hard, nights(7.5, 6, 5), T)).toBeNull();
-    expect(shortSleepBeforeHard(hard, nights(7.5, 10, null), T)).toBeNull();
-    expect(shortSleepBeforeHard(easy, nights(7.5, 10, 5), T)).toBeNull();
-    expect(shortSleepBeforeHard(null, nights(7.5, 10, 5), T)).toBeNull();
+    expect(shortSleepBeforeHard(hard, nights(7.5, 6, 5), T, "normal")).toBeNull();
+    expect(shortSleepBeforeHard(hard, nights(7.5, 10, null), T, "normal")).toBeNull();
+    expect(shortSleepBeforeHard(easy, nights(7.5, 10, 5), T, "normal")).toBeNull();
+    expect(shortSleepBeforeHard(null, nights(7.5, 10, 5), T, "normal")).toBeNull();
+  });
+  it("leaves the advice to the verdict when readiness is already lower", () => {
+    expect(shortSleepBeforeHard(hard, nights(7.5, 10, 5.5), T, "easy")).toBeNull();
+    expect(shortSleepBeforeHard(longRun, nights(7.5, 10, 5.5), T, "rest")).toBeNull();
   });
   it("ignores unlogged nights and works across the autumn clock change", () => {
     const dst = "2026-10-26";
     const rows = [d(dst, 5.5), ...Array.from({ length: 10 }, (_, i) => d(`2026-10-${String(25 - i).padStart(2, "0")}`, 7.5)), d("2026-10-20", null)];
-    expect(shortSleepBeforeHard(hard, rows, dst)).toEqual({ sleptHours: 5.5, usualHours: 7.5 });
+    expect(shortSleepBeforeHard(hard, rows, dst, "normal")).toEqual({ sleptHours: 5.5, usualHours: 7.5 });
   });
 });

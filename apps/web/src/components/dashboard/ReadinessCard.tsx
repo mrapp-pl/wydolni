@@ -39,7 +39,7 @@ export function ReadinessCard({ days, today, recentLoad, advice, plannedToday }:
       </Card>
     );
   }
-  const shortSleep = shortSleepBeforeHard(plannedToday, days, today);
+  const shortSleep = shortSleepBeforeHard(plannedToday, days, today, view.verdict);
   const signals = readinessSignals(days, today, recentLoad);
   const usual = usualSignals(days, today);
   const rule = readinessRule(days, today, recentLoad);

@@ -230,12 +230,12 @@ export function DashboardScreen() {
   const session = showRun ? todaySession(sessionRows, data.days.length > 0) : "none";
   const open = todays.filter((r) => r.status === "planned");
   const nextOpen = (session === "race" ? open.find(isRaceDay) : open[0]) ?? null;
-  // A still-planned run today with a catalogue unit (race days are not judged); the card may add its short-sleep line.
-  const plannedRow = open.find((r) => !isRaceDay(r) && r.catalog_unit_id !== null);
-  const plannedToday = plannedRow ? { kind: "run" as const, unit: catalogCodeFromId(plannedRow.catalog_unit_id) } : null;
   const executed = data.executed.find((e) => e.date === today);
   const executedToday = executed?.distanceKm ?? null;
   const runLogged = hasOpenRunLog(sessionRows, executed);
+  // The run still ahead today with a catalogue unit (race days are not judged); the card may add its short-sleep line.
+  const plannedRow = runLogged ? undefined : open.find((r) => !isRaceDay(r) && r.catalog_unit_id !== null);
+  const plannedToday = plannedRow ? { kind: "run" as const, unit: catalogCodeFromId(plannedRow.catalog_unit_id) } : null;
   const raceName = (id: string | null) => goals.races.find((r) => r.id === id)?.name;
 
   // One verdict for the whole screen: run load plus logged strength sessions.

@@ -35,8 +35,8 @@ export function ReadinessCard({ rows, today, recentLoad, plannedToday }: { rows:
   const hint = inputs.suggest === null ? null : inputs.allMissing ? "none" : inputs.suggest;
   // Long-run day hint (#1894): same core output as the web card; null unless today is a planned long run with enough data.
   const longRun = longRunDayHint(plannedToday ?? null, readiness(rows, today, recentLoad));
-  // Short sleep before a hard session: one calm line from core, from the user's own nights.
-  const shortSleep = shortSleepBeforeHard(plannedToday ?? null, rows.map((r) => ({ day: r.day, sleepHours: typeof r.sleep_minutes === "number" ? r.sleep_minutes / 60 : null })), today);
+  // Short sleep before a hard session: one calm line from core, from the user's own nights, only next to a "normal" verdict.
+  const shortSleep = view.kind === "ready" ? shortSleepBeforeHard(plannedToday ?? null, rows.map((r) => ({ day: r.day, sleepHours: typeof r.sleep_minutes === "number" ? r.sleep_minutes / 60 : null })), today, view.verdict) : null;
   const usual = signalVsBaseline(rows, today).filter((s) => s.state !== "noToday");
   return (
     <Card>

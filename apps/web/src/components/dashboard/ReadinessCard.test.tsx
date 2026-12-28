@@ -126,4 +126,14 @@ describe("ReadinessCard — HRV 7-day trend line (#2109)", () => {
     expect(card(days, {}, { kind: "run", unit: "E4" })).not.toContain('data-testid="readiness-short-sleep"');
     expect(card(days)).not.toContain('data-testid="readiness-short-sleep"');
   });
+
+  it("keeps one advice on the card: no short-sleep line next to an easy or rest verdict", () => {
+    const easy = [...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 5.5 }];
+    const rest = [...baseline.filter((d) => d.day < dayOffset(2)), ...[2, 1, 0].map((i) => ({ day: dayOffset(i), rhr: 70, hrv: 40, sleepHours: 5 }))];
+    for (const [days, verdict] of [[easy, "easy"], [rest, "rest"]] as const) {
+      const html = card(days, {}, { kind: "run", unit: "K3" });
+      expect(html).toContain(t(`dashboard.readiness.verdict.${verdict}`));
+      expect(html).not.toContain('data-testid="readiness-short-sleep"');
+    }
+  });
 });
