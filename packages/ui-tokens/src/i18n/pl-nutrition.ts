@@ -674,6 +674,7 @@ export const plNutrition = {
     fiberOk: "cel 30 g osiągnięty",
     fiberLow: "brakuje {value} g do 30 g",
     proteinSpread: "Białko tego dnia: {pct}% ({grams} g z {total} g) przypadło na jeden posiłek ({meal}). Można je rozłożyć na kilka posiłków.",
+    proteinUseful: "Posiłki z co najmniej {threshold} g białka: {count} z {total}.",
     missing: "Bez danych o sodzie, cukrach lub błonniku: {count} poz. — sumy mogą być zaniżone.",
     note: "Krótkie uwagi przy posiłku (białko, błonnik, przetworzenie, cukry, sód) to opis składu, nie ocena zdrowia ani zalecenie. Przed akcentem biały ryż czy pieczywo nie dostają uwagi o błonniku. Liczy się cukier dodany, z soków i słodyczy — cukier z całych owoców i nabiału jest tylko opisany, a „mało białka” pokazujemy dopiero w posiłku od 250 kcal.",
     reasons: {
@@ -1035,6 +1036,8 @@ export const plNutrition = {
     lead: "Wpis z wybranego dnia. Progi tętna spoczynkowego i HRV liczymy z Twojej historii (ostatnie 28 dni).",
     weight: "Waga (kg)",
     steps: "Kroki",
+    /** Under the wellness fields (#2238): the 7 days before the viewed day, same average as the Today steps card. */
+    stepsAverage: "Kroki: średnio {value} dziennie w 7 poprzednich dniach.",
     sleep: "Sen (h)",
     rhr: "Tętno spoczynkowe",
     hrv: "HRV (ms)",
