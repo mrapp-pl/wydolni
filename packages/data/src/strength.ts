@@ -17,7 +17,7 @@ import {
   type StrengthSetLog,
   type StrengthSide,
 } from "@wydolni/core/strength";
-import { isTrainable } from "@wydolni/core/strength-session";
+import { isTrainable, strengthPlanToOpen } from "@wydolni/core/strength-session";
 import { searchForm } from "@wydolni/core/search-text"; // not from strength-catalog: that brings the whole exercise list
 import { historyLoggedAt, historyPrescription, historyWeekNumber, type HistorySession } from "@wydolni/core/strength-history-rows";
 import type { LibraryEntry, LibraryEntryInput } from "@wydolni/core/strength-library";
@@ -133,6 +133,21 @@ export function programForAthlete(program: LoadedProgram): LoadedProgram {
 /** True when someone else (a coach) wrote the program: the author exists and is not the athlete. Own and orphaned plans are not. */
 export function isCoachProgram(program: Pick<StrengthProgram, "athleteId" | "authorId">): boolean {
   return program.authorId !== null && program.authorId !== program.athleteId;
+}
+
+/**
+ * Which of the user's plans a screen opens first: the one with a session today, else the nearest one ahead, else the
+ * first. With one plan nothing more is read.
+ */
+export async function openingProgramId(
+  repo: Pick<ReturnType<typeof createStrengthRepo>, "sessions">,
+  programs: readonly Pick<StrengthProgram, "id">[],
+  today: string,
+): Promise<string | null> {
+  const ids = programs.map((p) => p.id);
+  if (ids.length < 2) return ids[0] ?? null;
+  const rows = await repo.sessions.listIn("program_id", ids);
+  return strengthPlanToOpen(ids, rows.map((s) => ({ programId: s.program_id, plannedOn: s.planned_on })), today);
 }
 
 const byPosition = <T extends { position: number }>(a: T, b: T) => a.position - b.position;
