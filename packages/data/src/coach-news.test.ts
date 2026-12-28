@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { athletesActivity, commentThreads, planChanges, strengthReplies } from "./coach-news";
+import { athletesActivity, commentThreads, planChanges, strengthNotes, strengthReplies } from "./coach-news";
 import type { WydolniClient } from "./supabase";
 
 type Row = Record<string, unknown>;
@@ -94,4 +94,18 @@ it("athletesActivity: when the answer is cut, the newest workouts are still ther
   const activities = [...old, { user_id: "jan", created_at: "2026-12-22T08:00:00Z", local_date: "2026-12-22" }];
   const news = await athletesActivity(client({ activities }), ["ola", "jan"], today);
   expect(news.get("jan")?.workoutsAddedAt).toEqual(["2026-12-22T08:00:00Z"]);
+});
+
+it("strengthNotes: notes of the asked athletes that have no reply", async () => {
+  const row = (over: Row) => ({ id: "g1", athlete_id: "ola", athlete_note: "Za ciężko", coach_reply: "", ...over });
+  const strength_exercise_logs = [row({}), row({ athlete_note: "" }), row({ coach_reply: "Zmniejsz" }), row({ athlete_id: "jan" })];
+  expect(await strengthNotes(client({ strength_exercise_logs }), ["ola"])).toEqual([{ id: "g1", athleteId: "ola", athleteNote: "Za ciężko", coachReply: "" }]);
+});
+
+it("strengthNotes: when the answer is cut, the newest notes are still there", async () => {
+  const row = (id: string, updated_at: string) => ({ id, athlete_id: "ola", athlete_note: "Za ciężko", coach_reply: "", updated_at });
+  const old = Array.from({ length: MAX_ROWS }, (_, i) => row(`old-${i}`, "2026-12-01T08:00:00Z"));
+  const notes = await strengthNotes(client({ strength_exercise_logs: [...old, row("new", "2026-12-22T08:00:00Z")] }), ["ola"]);
+  expect(notes).toHaveLength(MAX_ROWS);
+  expect(notes[0]?.id).toBe("new");
 });

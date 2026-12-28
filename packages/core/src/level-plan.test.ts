@@ -471,6 +471,25 @@ describe("calendar", () => {
     expect(friday.distanceKm).toBeLessThanOrEqual(RACE_EVE_MAX_KM);
   });
 
+  it("planning again in the middle of a block gives no warning about a unit of the week before", () => {
+    const stored = (days: LevelPlan["days"]): StoredPlanDay[] =>
+      days.map((d) => ({ date: d.date, unit: d.unit ?? null, distanceKm: d.distanceKm, work: d.workKm, kind: d.kind, phase: d.phase, fitted: true }));
+    const wrong: string[] = [];
+    for (const [km, targetSeconds, baseWeeklyKm] of [[LEVEL_DISTANCE_KM.hm, 6000, 45], [10, 2700, 50], [5, 1200, 40]] as const) {
+      for (const daysPerWeek of [3, 4, 5, 6, 7] as const) {
+        const over = { km, targetSeconds, baseWeeklyKm, daysPerWeek };
+        const old = plan(over);
+        for (let week = 1; week <= 10; week++) {
+          const before = old.days.filter((d) => d.week === week);
+          const again = plan({ ...over, today: addDays(TODAY, week * 7 - 4), race: input(over).race, baseWeeklyKm: old.weeks[week - 1]!.volumeKm, lastUnits: before.flatMap((d) => d.unit ?? []) });
+          const found = planWeekViolations(stored(again.days.filter((d) => d.week === 1)), stored(before));
+          wrong.push(...found.map((v) => `${km} km, ${daysPerWeek} days, week ${week + 1}: ${v.message}`));
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
   it("a planned lighter week before a Monday race stays lighter", () => {
     const recovery = plan().weeks.find((w) => w.kind === "recovery")!;
     const p = plan({ otherRaces: [{ date: addDays(TODAY, recovery.index * 7), distanceKm: 5, name: "Piątka", priority: "C", id: "x" }] });

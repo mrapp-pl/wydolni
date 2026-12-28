@@ -9,11 +9,10 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Notice } from "@/components/ui/Notice";
-import { NewNotesBadge } from "@/components/strength/CoachAthletes";
 import { useAthletesNews } from "@/lib/coach-news";
 import { useAthletes } from "./access";
 import { newsParts } from "./news";
-import { SECTION_ICON, SECTION_TONE, athleteHref } from "./sections";
+import { SECTION_ICON, SECTION_TONE, athleteHref, athleteLabel } from "./sections";
 
 /**
  * Athletes the signed-in user coaches (every active link, any permission) with what each shared.
@@ -30,13 +29,12 @@ export function CoachAthleteList({ invite }: { invite?: ReactNode }) {
 }
 
 /** What is new comes before what is shared; `empty:hidden` keeps the row away when there is nothing. */
-function NewsBadges({ parts, children }: { parts: readonly string[]; children: ReactNode }) {
+function NewsBadges({ parts }: { parts: readonly string[] }) {
   return (
     <div className="flex flex-wrap items-center gap-2 empty:hidden">
       {parts.map((text) => (
         <Badge key={text} tone="accent">{text}</Badge>
       ))}
-      {children}
     </div>
   );
 }
@@ -59,16 +57,14 @@ function AthletesBody({ state, reload }: ReturnType<typeof useAthletes>) {
   return (
     <ul aria-label={t("coachHub.list.label")} className="flex flex-col gap-3">
       {state.athletes.map((a) => {
-        const name = a.displayName || t("coachHub.list.unnamed");
+        const name = athleteLabel(a);
         const areas = coachSharedAreas(a.permissions);
         return (
           <li key={a.linkId}>
             <Card className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-2">
-                <p className="text-lg font-semibold text-ink">{name}</p>
-                <NewsBadges parts={newsParts(news?.get(a.athleteId))}>
-                  {areas.includes("strength") ? <NewNotesBadge athleteId={a.athleteId} /> : null}
-                </NewsBadges>
+                <p className="text-lg font-semibold text-ink [overflow-wrap:anywhere]">{name}</p>
+                <NewsBadges parts={newsParts(news?.get(a.athleteId))} />
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="sr-only">{t("coachHub.list.shared")}:</span>
                   {areas.length === 0 ? <Badge tone="muted">{t("coachHub.list.nothingShared")}</Badge> : null}

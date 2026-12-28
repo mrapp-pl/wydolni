@@ -116,24 +116,28 @@ export function AthleteSession() {
 
   const { program, sessions } = data.program;
   const chosen = sessions.find((s) => s.session.id === sessionId) ?? (dayParam ? sessions.find((s) => s.session.plannedOn === dayParam) : undefined) ?? pickSession(sessions, today);
+  // A week with only accessory lines has no trainable session, but its checklist must still show.
+  const accessoryOnly = chosen ? null : data.program.accessory.find((a) => a.items.length > 0) ?? null;
   const startRest = (seconds: number | null) => setRest(seconds === null || seconds <= 0 ? null : { endsAt: Date.now() + seconds * 1000, total: seconds });
 
   return (
     <div className={["flex flex-col gap-4", rest ? "pb-24" : ""].join(" ")}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        {data.programs.length > 1 ? (
-          <Select
-            className="sm:max-w-xs"
-            label={t("strength.athlete.programs")}
-            value={program.id}
-            onChange={(e) => { setProgramId(e.target.value); setSessionId(null); }}
-          >
-            {data.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-          </Select>
-        ) : (
-          <p className="text-lg font-semibold text-ink sm:shrink-0">{program.title}</p>
-        )}
-        {isCoachProgram(program) && program.authorId ? <FromCoachLine coachId={program.authorId} /> : null}
+        <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+          {data.programs.length > 1 ? (
+            <Select
+              className="sm:max-w-xs"
+              label={t("strength.athlete.programs")}
+              value={program.id}
+              onChange={(e) => { setProgramId(e.target.value); setSessionId(null); }}
+            >
+              {data.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+            </Select>
+          ) : (
+            <p className="text-lg font-semibold text-ink">{program.title}</p>
+          )}
+          {isCoachProgram(program) && program.authorId ? <FromCoachLine coachId={program.authorId} /> : null}
+        </div>
         <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
           {chosen ? <StrengthPrintButton label={t("strength.athlete.print")} /> : null}
           <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
@@ -168,8 +172,9 @@ export function AthleteSession() {
       {chosen ? (
         <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} seen={seen} onSeen={setSeen} />
       ) : (
-        <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
+        accessoryOnly ? null : <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
       )}
+      {accessoryOnly ? <AccessoryChecklist block={accessoryOnly} week={accessoryOnly.session.week} reload={reload} /> : null}
       {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
       <StrengthTonnageStrip version={loadedAt} />
       {signedIn ? null : <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>}
