@@ -33,6 +33,13 @@ async function load(today: string) {
   return { session: chosen.session, progress: sessionProgress(chosen.items), today, heavyToday };
 }
 
+/** Today's strength session for the screen's primary action: the same pick as the card below. */
+export async function strengthStateOn(today: string): Promise<"planned" | "done" | "none"> {
+  const chosen = await load(today);
+  if (!chosen || chosen.session.plannedOn !== today) return "none";
+  return chosen.progress.complete ? "done" : "planned";
+}
+
 /**
  * Ekran Dziś: najbliższy trening siłowy i jedna akcja zależnie od stanu (zacznij / kontynuuj / podsumowanie).
  * Bez planu karty nie ma (edytor jest w przeglądarce).

@@ -4,6 +4,7 @@
 // - `todayActions`: the one primary button from the time of day and what is still open; the rest goes behind "Więcej".
 // Nothing here stores data or judges the user: a missing entry only means that a button is offered.
 
+import { addDays, daysBetween } from "./calendar";
 import { PLAN_MATCH_TOLERANCE } from "./plan-match";
 import { EVENING_HOUR } from "./plan-tomorrow";
 import type { Readiness } from "./readiness";
@@ -158,6 +159,17 @@ export interface TodayActionsInput {
 export interface TodayActions {
   primary: TodayActionKind | null;
   more: TodayActionKind[];
+}
+
+/** Days since each weigh-in (input for `weighInDue`). */
+export function daysSinceWeighIns(days: readonly { day: string; weightKg: number | null | undefined }[], today: string): number[] {
+  return days.filter((d) => typeof d.weightKg === "number").map((d) => daysBetween(d.day, today));
+}
+
+/** Meals logged on enough of the last 7 days (today not counted) = the user keeps a food diary. */
+export function keepsFoodDiary(mealDays: readonly string[], today: string): boolean {
+  const from = addDays(today, -7);
+  return new Set(mealDays.filter((d) => d < today && d >= from)).size >= FOOD_HABIT_DAYS;
 }
 
 /** Is a weekly weigh-in due? Never for someone who does not weigh themselves or stopped more than a month ago. */

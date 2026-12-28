@@ -3,7 +3,7 @@
 // Dane pulpitu z magazynu lokalnego i ich przeliczenie na „modele kafli”. Liczenie wyłącznie przez @wydolni/core;
 // ten plik tylko wybiera, co pokazać dla danego trybu i zgód, i skleja podpisy.
 
-import { addDays, dayRange, daysBetween, weekDates } from "@wydolni/core/calendar";
+import { addDays, dayRange, weekDates } from "@wydolni/core/calendar";
 import { consentScopedDays, type GrantedConsents } from "@wydolni/core/consent-scope";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { dailyGoalProgress, weeklyKmProgress } from "@wydolni/core/goals";
@@ -11,7 +11,6 @@ import { HABIT_DEFAULTS } from "@wydolni/core/habits";
 import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
-import { FOOD_HABIT_DAYS } from "@wydolni/core/today-focus";
 import { isRecapWindow, SHIELD_EVERY_WEEKS, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, raceTargetS, userTypeFrom } from "@wydolni/data/goals";
 import { trainedDates } from "@wydolni/data/calendar-training";
@@ -441,17 +440,6 @@ export function stepsWeek(goals: GoalsData, today: string): { days: { day: strin
 /** Is a still-planned session of today a long run (catalogue unit; race days are judged as a race)? */
 export function longRunToday(rows: readonly PlanDayRow[]): boolean {
   return rows.some((r) => r.status === "planned" && !r.race_id && isLongDay({ kind: "run", unit: catalogCodeFromId(r.catalog_unit_id) }));
-}
-
-/** Days since each weigh-in (input for the weekly weigh-in rule in core). */
-export function daysSinceWeighIns(days: GoalsData["data"]["days"], today: string): number[] {
-  return days.filter((d) => typeof d.weightKg === "number").map((d) => daysBetween(d.day, today));
-}
-
-/** Meals logged on enough of the last 7 days (today not counted) = the user keeps a food diary. */
-export function keepsFoodDiary(mealDays: readonly string[], today: string): boolean {
-  const from = addDays(today, -7);
-  return mealDays.filter((d) => d < today && d >= from).length >= FOOD_HABIT_DAYS;
 }
 
 /** Does the user log resting heart rate, HRV or sleep (any entry in the last week)? */

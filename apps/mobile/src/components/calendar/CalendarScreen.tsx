@@ -1,7 +1,7 @@
 // Calendar tab on the phone: week list by default, month grid on tap, day sheet as a bottom sheet.
 // Same day model as the web calendar (`nutritionCalendarMonth` via the shared `loadMonth`); no numbers are computed here.
 
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PanResponder, Pressable, View } from "react-native";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
@@ -103,6 +103,15 @@ function CalendarBody() {
   const [picked, setPicked] = useState<string | null>(null);
   const [view, setView] = useState<View_>("week");
   const [sheetDay, setSheetDay] = useState<string | null>(null);
+  // "Zapisz wagę" on Today (?waga=1) opens today's sheet; the param is used up, so the next tap opens it again.
+  const { waga } = useLocalSearchParams<{ waga?: string }>();
+  if (waga === "1" && (sheetDay !== today || picked !== null)) {
+    setPicked(null);
+    setSheetDay(today);
+  }
+  useEffect(() => {
+    if (waga === "1") router.setParams({ waga: "" });
+  }, [waga, router]);
   const focus = picked ?? today;
   const { states } = useConsents();
   const health = states ? states.health_data.granted === true : null;
