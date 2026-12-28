@@ -2,16 +2,18 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { getUnit, isRotatedUnit } from "@wydolni/core/catalog";
 import { parsePlanPaces } from "@wydolni/core/plan-paces";
-import type { PlanDayInput, PlanDayRow } from "@wydolni/data/plan";
+import { catalogUnitId, type PlanDayInput, type PlanDayRow } from "@wydolni/data/plan";
 import type { RaceInput, RaceRow } from "@wydolni/data/races";
 import type { Athlete } from "./data";
 
-const db = vi.hoisted(() => ({ days: [] as PlanDayInput[], races: [] as RaceInput[], failOnce: false, planned: [] as PlanDayRow[], ranges: [] as string[][] }));
+const db = vi.hoisted(() => ({ days: [] as PlanDayInput[], races: [] as RaceInput[], failOnce: false, planned: [] as PlanDayRow[], done: [] as { date: string; distanceKm: number }[], goals: [] as unknown[], ranges: [] as string[][] }));
 vi.mock("./data", () => ({
   repos: () => ({
     plan: {
       listRange: async () => db.planned,
+      executed: async () => db.done,
       replacePlanned: async (from: string, to: string, days: PlanDayInput[]) => {
         db.ranges.push([from, to]);
         if (days.length === 0) return { removed: 0, added: 0, coachKept: 0 };
@@ -27,6 +29,9 @@ vi.mock("./data", () => ({
       add: async (race: RaceInput) => {
         db.races.push(race);
         return { id: `new${db.races.length}` };
+      },
+      update: async (id: string, patch: unknown) => {
+        db.goals.push([id, patch]);
       },
     },
   }),
@@ -88,6 +93,7 @@ describe("GeneratorPanel — plan by level (5 km to half marathon)", () => {
   const open = async (races: RaceRow[], who: Athlete = athlete) => {
     db.days = [];
     db.races = [];
+    db.goals = [];
     db.ranges = [];
     savedFrom = "";
     host = document.createElement("div");
@@ -160,6 +166,53 @@ describe("GeneratorPanel — plan by level (5 km to half marathon)", () => {
     await type("Czas docelowy", "2:00:00");
     expect(weeks()).not.toEqual(before);
     expect(weeks()[11]).toContain("5:41/km");
+  });
+
+  it("planning again in the middle of a block: the first week does not repeat the units of the week before it", async () => {
+    await open([half]);
+    await type("Kilometry tygodniowo teraz", "50");
+    await click("Zapisz plan");
+    const units = (from: string, to: string) => db.days.flatMap((d) => (d.day >= from && d.day <= to && d.unit && isRotatedUnit(getUnit(d.unit)!) ? [d.unit] : []));
+    const first = units("2026-11-30", "2026-12-06");
+    expect(first.length).toBeGreaterThan(0);
+    // the week before the new plan holds what the plan would start with
+    db.planned = first.map((unit, i) => ({ id: `p${i}`, day: `2026-11-2${4 + i}`, race_id: null, status: "planned", catalog_unit_id: catalogUnitId(unit) }) as unknown as PlanDayRow);
+    await open([half]);
+    db.planned = [];
+    await type("Kilometry tygodniowo teraz", "50");
+    await click("Zapisz plan");
+    const again = units("2026-11-30", "2026-12-06");
+    expect(again.length).toBeGreaterThan(0);
+    expect(again.filter((u) => first.includes(u))).toEqual([]);
+  });
+
+  it("a target typed for a race without a goal is saved with the race; a race with another goal keeps its own", async () => {
+    await open([{ ...half, goal_time_s: null }]);
+    await type("Kilometry tygodniowo teraz", "50");
+    await type("Czas docelowy", "1:40:00");
+    expect(host.textContent).not.toContain("W Startach zostaje cel");
+    await click("Zapisz plan");
+    expect(db.goals).toEqual([["h1", { goal_time_s: 6000 }]]);
+
+    await open([half]);
+    await type("Kilometry tygodniowo teraz", "50");
+    expect(host.textContent).not.toContain("W Startach zostaje cel");
+    await type("Czas docelowy", "1:40:00");
+    expect(host.textContent).toContain("W Startach zostaje cel 1:30:00.");
+    await click("Zapisz plan");
+    expect(db.goals).toEqual([]);
+  });
+
+  it("weekly km come from the journal until the runner types their own", async () => {
+    db.done = ["2026-11-03", "2026-11-10", "2026-11-17"].map((date) => ({ date, distanceKm: 42 }));
+    await open([half]);
+    db.done = [];
+    expect(field("Kilometry tygodniowo teraz").value).toBe("42");
+    expect(host.textContent).toContain("Średnio z ostatnich tygodni w dzienniku.");
+    expect(weeks()).toHaveLength(14);
+    await type("Kilometry tygodniowo teraz", "");
+    expect(field("Kilometry tygodniowo teraz").value).toBe("");
+    expect(weeks()).toEqual([]);
   });
 
   it("without a target, a result or a profile it asks for one of them, and a result is enough", async () => {
