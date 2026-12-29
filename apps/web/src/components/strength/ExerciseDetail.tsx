@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import type { StrengthExercise } from "@wydolni/core/strength-catalog";
 import type { ExerciseHistoryEntry } from "@wydolni/core/strength";
 import { exerciseHistory } from "@wydolni/core/strength-history";
+import { exerciseInstructions } from "@wydolni/core/strength-instructions";
 import { findLibraryEntry, type LibraryEntry } from "@wydolni/core/strength-library";
 import { safeVideoUrl } from "@wydolni/core/strength-paste";
 import { pickSession } from "@wydolni/core/strength-session";
@@ -24,6 +25,7 @@ import { useSave } from "@/components/ui/useSave";
 import { strengthRepo } from "./data";
 import { equipmentLabel, muscleLabel, otherNames } from "./exercise-labels";
 import { ExerciseHistoryView } from "./ExerciseHistory";
+import { ExerciseHowTo } from "./ExerciseHowTo";
 import { READY_PLANS_HREF, StrengthModuleGate } from "./StrengthModuleHint";
 
 const EDITOR_HREF = "/app/trener/silowy";
@@ -48,11 +50,13 @@ export function ExerciseDetail({ exercise }: { exercise: StrengthExercise }) {
   const { data, today, error, reload } = useLocalData(load);
   const target = { exercise: exercise.namePl, catalogKey: exercise.key };
   const film = data ? findLibraryEntry(data.library, exercise.namePl, exercise.key) : null;
+  const howTo = exerciseInstructions(exercise.key);
   return (
     <StrengthModuleGate>
       <div className="grid items-start gap-4 wide:grid-cols-2">
         <Card>
           <ExerciseFacts exercise={exercise} />
+          {howTo ? <ExerciseHowTo text={howTo} /> : null}
           {data ? <ExerciseFilm exercise={exercise} entry={film} onSaved={reload} /> : null}
         </Card>
         {data === null || today === null ? (
