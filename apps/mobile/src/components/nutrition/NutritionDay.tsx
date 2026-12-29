@@ -441,89 +441,93 @@ export function NutritionDay() {
       {day !== localDay() ? <Button label={t("nutrition.date.today")} variant="ghost" onPress={() => setDay(localDay())} /> : null}
       {day === localDay() ? <CatchUpStrip today={day} nutrition={repos.nutrition} wellness={repos.wellness} consents={repos.consents} onPick={setDay} /> : null}
 
-      {!data.settings ? (
+      {/* Without body data the day still opens on food: the form takes the target card's place only when asked for (#2444). */}
+      {!data.settings && editingSettings ? (
         <SettingsForm
           profile={data.profile}
-          existing={data.settings}
-          onCancel={data.settings ? () => setEditingSettings(false) : undefined}
+          existing={null}
+          onCancel={() => setEditingSettings(false)}
           onSave={async (s) => {
             await repos.nutrition.saveSettings(s);
             setEditingSettings(false);
             reload();
           }}
         />
-      ) : null}
-
-      <Card>
-        <AppText variant="title">{t("nutrition.target.title")}</AppText>
-        {target && balance ? (
-          <>
-            {/* Summary first: eaten vs the training-aware target (number, bar, state word), then the three macros. */}
-            <ProgressMeter
-              domain="food"
-              value={eaten.kcal}
-              target={target.kcal}
-              label={t("nutrition.target.ringLabel", { eaten: fmt(eaten.kcal, 0), target: fmt(target.kcal, 0) })}
-              stateLabel={{ met: t("nutrition.target.ringMet"), over: t("nutrition.target.over") }}
-            >
-              <BigNumber value={fmt(eaten.kcal, 0)} unit={t("nutrition.kcalUnit")} size="card" />
-            </ProgressMeter>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.lg }}>
-              <Stat label={t("nutrition.target.goal")} value={fmt(target.kcal, 0)} unit={t("nutrition.kcalUnit")} grid />
-              <Stat
-                label={balance.remaining >= 0 ? t("nutrition.target.left") : t("nutrition.target.over")}
-                value={fmt(Math.abs(balance.remaining), 0)}
-                unit={t("nutrition.kcalUnit")}
-                grid
+      ) : (
+        <Card>
+          <AppText variant="title">{t("nutrition.target.title")}</AppText>
+          {target && balance ? (
+            <>
+              {/* Summary first: eaten vs the training-aware target (number, bar, state word), then the three macros. */}
+              <ProgressMeter
+                domain="food"
+                value={eaten.kcal}
+                target={target.kcal}
+                label={t("nutrition.target.ringLabel", { eaten: fmt(eaten.kcal, 0), target: fmt(target.kcal, 0) })}
+                stateLabel={{ met: t("nutrition.target.ringMet"), over: t("nutrition.target.over") }}
+              >
+                <BigNumber value={fmt(eaten.kcal, 0)} unit={t("nutrition.kcalUnit")} size="card" />
+              </ProgressMeter>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.lg }}>
+                <Stat label={t("nutrition.target.goal")} value={fmt(target.kcal, 0)} unit={t("nutrition.kcalUnit")} grid />
+                <Stat
+                  label={balance.remaining >= 0 ? t("nutrition.target.left") : t("nutrition.target.over")}
+                  value={fmt(Math.abs(balance.remaining), 0)}
+                  unit={t("nutrition.kcalUnit")}
+                  grid
+                />
+              </View>
+              <MacroBars
+                overLabel={t("nutrition.target.over")}
+                bars={[
+                  { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g", caption: perKgCaption(eaten.proteinG, resolved.weightKg) },
+                  {
+                    key: "carbs",
+                    label: t("nutrition.macros.carbs"),
+                    value: eaten.carbsG,
+                    target: target.macros.carbsRangeG.min,
+                    targetText: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)),
+                    unit: "g",
+                    caption: perKgCaption(eaten.carbsG, resolved.weightKg),
+                  },
+                  { key: "fat", label: t("nutrition.macros.fat"), value: eaten.fatG, target: target.macros.fatG, unit: "g" },
+                ]}
               />
-            </View>
-            <MacroBars
-              overLabel={t("nutrition.target.over")}
-              bars={[
-                { key: "protein", label: t("nutrition.macros.protein"), value: eaten.proteinG, target: target.macros.proteinG, unit: "g", caption: perKgCaption(eaten.proteinG, resolved.weightKg) },
-                {
-                  key: "carbs",
-                  label: t("nutrition.macros.carbs"),
-                  value: eaten.carbsG,
-                  target: target.macros.carbsRangeG.min,
-                  targetText: carbsTargetLabel(target.macros.carbsRangeG, (g) => fmt(g, 0)),
-                  unit: "g",
-                  caption: perKgCaption(eaten.carbsG, resolved.weightKg),
-                },
-                { key: "fat", label: t("nutrition.macros.fat"), value: eaten.fatG, target: target.macros.fatG, unit: "g" },
-              ]}
-            />
-            <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg, strengthMin: resolved.strengthMin, strengthPlanned: resolved.strengthPlanned }} />
-            {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
-            {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}
-            {target.kcalFloor !== null ? <Note text={t("nutrition.target.kcalFloor", { kcal: fmt(target.kcalFloor, 0) })} /> : null}
-            {weightTrend(data.wellness, day).lossTooFast ? <Note text={t("nutrition.wellness.lossTooFast")} /> : null}
-            {resolved.deficitShift && target.deficit > resolved.deficitShift.averagePerDay + 0.5 ? (
-              <AppText variant="caption" tone="muted">
-                {t("nutrition.target.deficitShifted", { average: fmt(resolved.deficitShift.averagePerDay, 0) })}
-              </AppText>
-            ) : null}
-          </>
-        ) : (
-          <Note text={data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")} />
-        )}
-        <ExtrasLine extras={dayExtrasTotals(meals)} />
-        <Chips
-          label={t("nutrition.dayKind.label")}
-          options={DAY_KINDS.map((k) => ({ value: k, label: t(`nutrition.dayKind.${k}`) }))}
-          value={kind}
-          onChange={(k) => void repos.nutrition.saveDay(day, { kind: k }).then(reload)}
-        />
-        {planKind ? (
-          <AppText variant="caption" tone="muted">
-            {t("nutrition.dayKind.fromPlan", { kind: t(`nutrition.dayKind.${planKind}`) })}
-          </AppText>
-        ) : resolved.kindSource === "journal" ? (
-          <AppText variant="caption" tone="muted">
-            {t("nutrition.dayKind.fromJournal", { kind: t(`nutrition.dayKind.${kind}`) })}
-          </AppText>
-        ) : null}
-      </Card>
+              <WhyTargetSheet input={{ target, kind, kindSource: resolved.kindSource, runKm: resolved.runKm, runSource: resolved.runSource, energySource: resolved.energySource, weightKg: resolved.weightKg, strengthMin: resolved.strengthMin, strengthPlanned: resolved.strengthPlanned }} />
+              {!target.reductionAllowed ? <Note text={t("nutrition.target.minor")} /> : null}
+              {target.carbsReduced ? <Note text={t("nutrition.target.carbsReduced")} /> : null}
+              {target.kcalFloor !== null ? <Note text={t("nutrition.target.kcalFloor", { kcal: fmt(target.kcalFloor, 0) })} /> : null}
+              {weightTrend(data.wellness, day).lossTooFast ? <Note text={t("nutrition.wellness.lossTooFast")} /> : null}
+              {resolved.deficitShift && target.deficit > resolved.deficitShift.averagePerDay + 0.5 ? (
+                <AppText variant="caption" tone="muted">
+                  {t("nutrition.target.deficitShifted", { average: fmt(resolved.deficitShift.averagePerDay, 0) })}
+                </AppText>
+              ) : null}
+            </>
+          ) : (
+            <>
+              <Note text={data.settings ? t("nutrition.target.needsWeight") : t("nutrition.target.needsSettings")} />
+              {data.settings ? null : <Button label={t("nutrition.target.addSettings")} variant="secondary" onPress={() => setEditingSettings(true)} />}
+            </>
+          )}
+          <ExtrasLine extras={dayExtrasTotals(meals)} />
+          <Chips
+            label={t("nutrition.dayKind.label")}
+            options={DAY_KINDS.map((k) => ({ value: k, label: t(`nutrition.dayKind.${k}`) }))}
+            value={kind}
+            onChange={(k) => void repos.nutrition.saveDay(day, { kind: k }).then(reload)}
+          />
+          {planKind ? (
+            <AppText variant="caption" tone="muted">
+              {t("nutrition.dayKind.fromPlan", { kind: t(`nutrition.dayKind.${planKind}`) })}
+            </AppText>
+          ) : resolved.kindSource === "journal" ? (
+            <AppText variant="caption" tone="muted">
+              {t("nutrition.dayKind.fromJournal", { kind: t(`nutrition.dayKind.${kind}`) })}
+            </AppText>
+          ) : null}
+        </Card>
+      )}
 
       <QuickLogRow
         accessibilityLabel={t("nutrition.addRow.label")}
