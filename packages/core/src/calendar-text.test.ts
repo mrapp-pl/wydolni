@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CalendarTextEnv, cellLabel, dayLines, raceLines, raceWeekCarbsLine, weekRow } from "./calendar-text";
+import { type CalendarTextEnv, cellLabel, dayLines, raceLines, raceWeekCarbsLine, weekRow, weekRowLabel } from "./calendar-text";
 import type { NutritionCalendarCell } from "./nutrition-calendar";
 
 // Echoes the key and params so each branch is visible without the Polish copy.
@@ -119,6 +119,12 @@ describe("weekRow (#2443)", () => {
     const c = { ...logged, completeness: "partial" as const, weightKg: 66.4, sleepLogged: true };
     expect(weekRow(env, c, true, today).detail).toBe("kcal(2100) · calendar.status.onTarget · calendar.weekRow.partial · calendar.kg(66,4) · calendar.weekRow.sleep");
     expect(weekRow(env, { ...c, open: true }, false, today).detail).toBe("kcal(2100) · calendar.status.open · calendar.weekRow.partial · calendar.kg(66,4)");
+  });
+
+  it("the spoken label names the session the row shows", () => {
+    const c = { ...base, plannedTitle: "Bieg spokojny", plannedDistanceM: 8000, training: "planned" as const };
+    expect(weekRowLabel(env, c, false)).toBe(`${cellLabel(env, c, false)}. calendar.plannedSession(Bieg spokojny · calendar.plannedKm(8,0))`);
+    expect(weekRowLabel(env, base, false)).toBe(cellLabel(env, base, false));
   });
 
   it("a race leads the line", () => {

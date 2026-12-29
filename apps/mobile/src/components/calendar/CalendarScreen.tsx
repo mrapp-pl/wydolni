@@ -34,7 +34,7 @@ import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
 import { useStrengthOn } from "@/lib/coaching";
-import { cellLabel, dayLines, weekRow } from "./calendarText";
+import { cellLabel, dayLines, weekRow, weekRowLabel } from "./calendarText";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
@@ -190,7 +190,7 @@ function CalendarBody() {
                   <Pressable
                     key={cell.date}
                     accessibilityRole="button"
-                    accessibilityLabel={cellLabel(cell, health === true)}
+                    accessibilityLabel={weekRowLabel(cell, health === true)}
                     accessibilityState={{ selected: cell.date === today }}
                     onPress={() => setSheetDay(cell.date)}
                     style={{ minHeight: layout.touch }}
