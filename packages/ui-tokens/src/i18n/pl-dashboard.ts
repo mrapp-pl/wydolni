@@ -173,6 +173,8 @@ export const plDashboard = {
     dayTipPlanned: "{day}: plan {planned} km",
     dayTipRest: "{day}: wolne",
     dayTipTrained: "{day}: trening zrobiony",
+    strength: "Siła {label}",
+    strengthDone: "Siła {label} · zrobiona",
     steps: "Kroki · 7 dni",
     stepsTip: "{day}: {steps} kroków",
     stepsNone: "{day}: brak zapisu",

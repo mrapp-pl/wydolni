@@ -1,11 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { getUnit } from "@wydolni/core/catalog";
 import { formatKm } from "@wydolni/core/plan-week";
 import type { WeekViewDay } from "@wydolni/core/week-view";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { dayLabel, dayMonth, weekdayLong, weekdayShort } from "@/components/plan/format";
 import { Loading } from "@/components/plan/ui";
+import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -17,6 +19,9 @@ const kmText = (key: "dashboard.week.legendPlanned" | "dashboard.week.legendDone
 /** Text of a day without kilometres: free, or another training finished (strength, a ride). */
 const noRunText = (day: WeekViewDay) => t(day.trained ? "dashboard.week.status.trained" : "dashboard.week.status.none");
 
+const strengthText = (s: WeekViewDay["strength"][number]) => t(s.done ? "dashboard.week.strengthDone" : "dashboard.week.strength", { label: s.label });
+const sessionText = (s: WeekViewDay["sessions"][number]) => (s.code ? `${s.code} ${s.name}` : s.name);
+
 /**
  * Accessible name of one day. WCAG 2.5.3 (Label in Name): it starts with the text of the row in the same order, so voice
  * control ("tap śr. 2 grudnia") works; what the row does not show (the plan of a missed day, the long weekday) comes last.
@@ -25,9 +30,11 @@ export function dayAriaLabel(day: WeekViewDay): string {
   const planned = day.plannedKm > 0 ? kmText("dashboard.week.legendPlanned", day.plannedKm) : null;
   return [
     dayLabel(day.date),
+    ...day.sessions.map(sessionText),
     day.missed ? t("dashboard.week.status.missed") : planned,
     day.doneKm > 0 ? kmText("dashboard.week.legendDone", day.doneKm) : null,
-    day.plannedKm === 0 && day.doneKm === 0 ? noRunText(day) : null,
+    showsNoRun(day) ? noRunText(day) : null,
+    ...day.strength.map(strengthText),
     day.mealsLogged ? t("dashboard.week.mealsLogged") : null,
     day.isToday ? t("dashboard.tiles.race.today") : null,
     day.missed ? planned : null,
@@ -37,8 +44,11 @@ export function dayAriaLabel(day: WeekViewDay): string {
     .join(", ");
 }
 
-/** A day with a run opens the journal; any other day opens the plan. */
-export const dayHref = (day: WeekViewDay) => (day.doneKm > 0 ? "/app/dziennik" : "/app/plan");
+/** "wolne" or "trening zrobiony": only when the row names no session and no kilometres. */
+const showsNoRun = (day: WeekViewDay) => day.free || (day.trained && day.plannedKm === 0 && day.doneKm === 0 && day.sessions.length === 0 && day.strength.length === 0);
+
+/** A run nobody planned opens the journal; any other day opens the plan on that date. */
+export const dayHref = (day: WeekViewDay) => (day.doneKm > 0 && day.sessions.length === 0 ? "/app/dziennik" : `/app/plan?dzien=${day.date}`);
 
 function DayRow({ day }: { day: WeekViewDay }) {
   return (
@@ -57,14 +67,23 @@ function DayRow({ day }: { day: WeekViewDay }) {
           <span className="font-semibold text-ink">{weekdayShort(day.date)}</span>{" "}
           <span className="text-muted">{dayMonth(day.date)}</span>
         </span>{" "}
-        <span className="flex flex-col gap-0.5 text-sm" aria-hidden="true">
+        <span className="flex min-w-0 flex-col gap-0.5 text-sm" aria-hidden="true">
+          {day.sessions.map((s, i) => (
+            <span key={i} className="flex flex-wrap items-center gap-1 font-semibold text-ink md:flex-col md:items-start">
+              {s.code ? <Badge tone={getUnit(s.code)?.quality ? "warn" : "neutral"}>{s.code}</Badge> : s.race ? <Badge tone="accent">{t("plan.day.race")}</Badge> : null}{" "}
+              <span className="min-w-0 break-words">{s.name}</span>
+            </span>
+          ))}{" "}
           {day.plannedKm > 0 ? (
             <span className={day.missed ? "text-bad" : "text-ink"}>
               {day.missed ? t("dashboard.week.status.missed") : kmText("dashboard.week.legendPlanned", day.plannedKm)}
             </span>
           ) : null}{" "}
           {day.doneKm > 0 ? <span className="font-semibold text-ink">{kmText("dashboard.week.legendDone", day.doneKm)}</span> : null}{" "}
-          {day.plannedKm === 0 && day.doneKm === 0 ? <span className={day.trained ? "font-semibold text-ink" : "text-muted"}>{noRunText(day)}</span> : null}{" "}
+          {showsNoRun(day) ? <span className={day.trained ? "font-semibold text-ink" : "text-muted"}>{noRunText(day)}</span> : null}{" "}
+          {day.strength.map((s, i) => (
+            <span key={i} className="text-ink">{strengthText(s)}</span>
+          ))}{" "}
           {day.mealsLogged ? <span className="text-xs text-muted">✓ {t("dashboard.week.mealsLogged")}</span> : null}{" "}
           {day.isToday ? <span className="text-xs font-medium text-accent">{t("dashboard.tiles.race.today")}</span> : null}
         </span>
@@ -75,7 +94,7 @@ function DayRow({ day }: { day: WeekViewDay }) {
 
 /** Week screen: seven days, planned vs done per day (list on a phone, seven columns from 768 px). */
 export function WeekView() {
-  const { view, today, error, reload } = useWeekViewModel();
+  const { view, today, error, reload } = useWeekViewModel({ detailed: true });
   if (!view || !today) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="calendar" />;
 
   if (view.empty) {
