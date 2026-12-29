@@ -376,6 +376,7 @@ export function DashboardScreen() {
               trained={data.trainedDates.includes(today)}
               tomorrow={loadedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(loadedAt))) : null}
               actions={rowIn === "run" ? actionRow : null}
+              onChanged={reload}
             />
           ) : null}
           {strengthFirst || strengthToday ? strengthCard : null}

@@ -42,6 +42,8 @@ import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
+import { RunNote } from "@/components/plan/RunNote";
+import { asksRunNote } from "@wydolni/core/run-note";
 import { Badge } from "@/components/ui/Badge";
 import { Row } from "@/components/ui/Row";
 import { Stat } from "@/components/ui/Stat";
@@ -204,14 +206,16 @@ export default function TodayScreen() {
         <AppText variant="title">{t("plan.today.planned")}</AppText>
         {todays.length > 0 ? (
           todays.map((row, i) => (
-            <PlanDayItem
-              key={row.id}
-              row={row}
-              athlete={data.athlete}
-              executedKm={i === 0 && doneToday ? doneToday.distanceKm : null}
-              raceName={data.upcoming.find((r) => r.id === row.race_id)?.name}
-              onChanged={reload}
-            />
+            <View key={row.id} style={{ gap: space.xs }}>
+              <PlanDayItem
+                row={row}
+                athlete={data.athlete}
+                executedKm={i === 0 && doneToday ? doneToday.distanceKm : null}
+                raceName={data.upcoming.find((r) => r.id === row.race_id)?.name}
+                onChanged={reload}
+              />
+              {asksRunNote({ status: row.status, ran: i === 0 && !!doneToday }) ? <RunNote row={row} onChanged={reload} /> : null}
+            </View>
           ))
         ) : (
           <EmptyState

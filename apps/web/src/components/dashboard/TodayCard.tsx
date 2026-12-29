@@ -31,6 +31,8 @@ import { useSave } from "@/components/ui/useSave";
 import { CoachNote } from "@/components/plan/CoachNote";
 import { CoachPlansLine } from "@/components/plan/CoachPlansLine";
 import { DayOwnText } from "@/components/plan/DayOwnText";
+import { RunNote } from "@/components/plan/RunNote";
+import { asksRunNote } from "@wydolni/core/run-note";
 
 /** „ok. 45 min” / „ok. 1 h 10 min” — zaokrąglenie robi core (approxDuration). */
 function approxDurationText(seconds: number | null): string | null {
@@ -59,11 +61,13 @@ function Workout({
   athlete,
   executedKm,
   raceName,
+  onNoteSaved,
 }: {
   row: PlanDayRow;
   athlete: Athlete;
   executedKm: number | null;
   raceName?: string;
+  onNoteSaved: () => void;
 }) {
   const code = catalogCodeFromId(row.catalog_unit_id);
   const race = isRaceDay(row);
@@ -115,8 +119,11 @@ function Workout({
       ) : null}
 
       {executedKm !== null ? <p className="text-sm text-muted">{t("dashboard.today.fromJournal", { km: formatKm(executedKm) })}</p> : null}
-      {row.athlete_note ? <p className="text-sm text-muted">{row.athlete_note}</p> : null}
-
+      {asksRunNote({ status: row.status, ran: executedKm !== null }) ? (
+        <RunNote row={row} onChanged={onNoteSaved} />
+      ) : row.athlete_note ? (
+        <p className="text-sm text-muted">{row.athlete_note}</p>
+      ) : null}
     </article>
   );
 }
@@ -301,6 +308,7 @@ export function TodayCard({
   trained = false,
   tomorrow = null,
   actions,
+  onChanged = () => {},
 }: {
   rows: PlanDayRow[];
   athlete: Athlete;
@@ -312,6 +320,8 @@ export function TodayCard({
   /** wieczorna linijka „Jutro: …” (core `tomorrowPreview`); null = nie pokazuj */
   tomorrow?: TomorrowPreview<PlanDayRow> | null;
   actions?: ReactNode;
+  /** the screen reads its data again after a saved note */
+  onChanged?: () => void;
 }) {
   return (
     <Card className="flex flex-col gap-4">
@@ -327,7 +337,7 @@ export function TodayCard({
       </SectionTitle>
 
       {rows.length > 0 ? (
-        rows.map((row, i) => <Workout key={row.id} row={row} athlete={athlete} executedKm={i === 0 ? executedKm : null} raceName={raceName(row.race_id)} />)
+        rows.map((row, i) => <Workout key={row.id} row={row} athlete={athlete} executedKm={i === 0 ? executedKm : null} raceName={raceName(row.race_id)} onNoteSaved={onChanged} />)
       ) : weekHasPlan ? (
         <div className="flex items-center gap-3">
           <DomainIcon domain="rest" icon="moon" />
