@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { addDays } from "@wydolni/core/calendar";
 import { loadBasis, type LoadBasis } from "@wydolni/core/load-basis";
-import { loadSeries, loadStatus, WARMUP_DAYS } from "@wydolni/core/training-load";
+import { loadSeries, loadStatus, loadWeeksCollected, showsLoadNumbers, WARMUP_DAYS } from "@wydolni/core/training-load";
 import { withoutJournalDuplicates } from "@wydolni/core/strength-load";
 import { weekMonotony } from "@wydolni/core/training-monotony";
 import { toLoadActivity, type ActivityRow } from "@wydolni/data/activities";
@@ -70,7 +70,8 @@ export function LoadCard({ rows, today, athlete }: { rows: readonly ActivityRow[
   const inputs = hr.kind === "loaded" ? hr.inputs : null;
   const series = loadSeries([...journal, ...strength], from, today, inputs?.kind === "ready" ? inputs.profile : null);
   const status = loadStatus(series);
-  const showNumbers = status.state !== "noData";
+  const showNumbers = showsLoadNumbers(status.state);
+  const weeks = loadWeeksCollected(series.historyDays);
   const monotony = showNumbers ? weekMonotony(series.points.map((p) => p.load)) : null;
 
   const header = (
@@ -108,6 +109,7 @@ export function LoadCard({ rows, today, athlete }: { rows: readonly ActivityRow[
         </MetricList>
       ) : null}
       <p className="text-md text-ink">{t(`journal.load.state.${status.state}`)}</p>
+      {weeks ? <p className="text-md font-semibold text-ink">{t("journal.load.progress", weeks)}</p> : null}
       {monotony ? (
         <p className="text-md text-ink" data-testid="load-monotony">
           {monotony.monotony === null ? t("journal.load.monotony.evenFlat") : t(`journal.load.monotony.${monotony.label}`, { value: fmt(monotony.monotony, 1) })}
@@ -126,7 +128,7 @@ export function LoadCard({ rows, today, athlete }: { rows: readonly ActivityRow[
           zeroBased
         />
       ) : null}
-      {showNumbers ? <BasisNote basis={loadBasis(series, inputs)} coach={athlete !== undefined} /> : null}
+      {status.state !== "noData" ? <BasisNote basis={loadBasis(series, inputs)} coach={athlete !== undefined} /> : null}
       <p className="text-sm text-muted">{t("journal.load.note")}</p>
     </Card>
   );
