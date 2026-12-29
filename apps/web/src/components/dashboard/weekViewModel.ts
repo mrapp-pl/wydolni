@@ -56,16 +56,17 @@ export function useWeekViewModel({ detailed = false }: { detailed?: boolean } = 
   const planned = data.days.filter((d) => d.status !== "skipped");
   const raceName = (id: string | null) => data.races.find((r) => r.id === id)?.name;
   const sessions = !detailed ? [] : [
+    // A race the plan does not know about still belongs to its day. Listed first, so the day's "plan … km" line stays
+    // under the run it belongs to.
+    ...data.races
+      .filter((r) => r.status === "planned" && !data.days.some((d) => d.race_id === r.id))
+      .map((r) => ({ date: r.race_date, name: r.name, code: null, race: true })),
     ...planned.map((d) => ({
       date: d.day,
       name: (isRaceDay(d) ? raceName(d.race_id) : undefined) ?? planDayName(d, raceName(d.race_id)),
       code: catalogCodeFromId(d.catalog_unit_id),
       race: isRaceDay(d),
     })),
-    // A race the plan does not know about still belongs to its day.
-    ...data.races
-      .filter((r) => r.status === "planned" && !data.days.some((d) => d.race_id === r.id))
-      .map((r) => ({ date: r.race_date, name: r.name, code: null, race: true })),
   ];
   const view = weekView({
     date: today,
