@@ -27,7 +27,7 @@ export function RunNote({ row, onChanged }: { row: PlanDayRow; onChanged: () => 
     return (
       <div className="flex flex-col items-start gap-1">
         <p className="text-sm text-muted">{t("plan.runNote.saved")}</p>
-        <p className="max-w-prose whitespace-pre-wrap break-words text-md text-ink">{stored}</p>
+        <p className="w-full max-w-prose whitespace-pre-wrap break-words text-md text-ink">{stored}</p>
         <Button
           variant="ghost"
           size="sm"

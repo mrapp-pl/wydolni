@@ -46,6 +46,19 @@ for (const person of TODAY_PEOPLE)
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
     });
 
+test("a long link in the run note stays inside the card (#2442)", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openTodayAs(page, "coached", "evening");
+  await page.goto("/app");
+  const note = `https://example.com/${"a".repeat(90)}`;
+  await page.getByLabel("Jak poszło?").first().fill(note, { timeout: 20_000 });
+  await page.getByRole("button", { name: "Zapisz notatkę" }).first().click();
+  const saved = page.getByText(note);
+  await expect(saved).toBeVisible();
+  const right = await saved.evaluate((el) => el.getBoundingClientRect().right - el.closest(".rounded-card")!.getBoundingClientRect().right);
+  expect(right).toBeLessThanOrEqual(0);
+});
+
 test("a food diary without today's breakfast is not a new account", async ({ page }) => {
   await openTodayAs(page, "food", "morning");
   await page.goto("/app");
