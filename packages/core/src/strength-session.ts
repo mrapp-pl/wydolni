@@ -135,3 +135,11 @@ export function isAsPlanned(planned: PlannedSet, set: StrengthSetLog): boolean {
   const same = (plan: number | null, done: number | null) => plan === null || done === null || plan === done;
   return same(planned.reps, set.repsDone) && same(planned.distanceM, set.distanceM) && same(planned.loadKg, set.loadKg) && same(planned.rir, set.rir);
 }
+
+/** Which of several plans a screen opens: the one with a session today, else the nearest one ahead, else the first. */
+export function strengthPlanToOpen(planIds: readonly string[], sessions: readonly { programId: string; plannedOn: string | null }[], today: string): string | null {
+  const next = sessions
+    .flatMap((s) => (s.plannedOn !== null && s.plannedOn >= today && planIds.includes(s.programId) ? [{ id: s.programId, day: s.plannedOn }] : []))
+    .sort((a, b) => a.day.localeCompare(b.day) || planIds.indexOf(a.id) - planIds.indexOf(b.id))[0];
+  return next?.id ?? planIds[0] ?? null;
+}
