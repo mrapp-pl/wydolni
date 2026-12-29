@@ -35,6 +35,10 @@ describe("WeekView day rows", () => {
     expect(dayAriaLabel(day({ strength: [{ label: "B", done: true }], trained: true }))).toBe("śr. 2 grudnia, Siła B · zrobiona, środa");
   });
 
+  it("says that a race is a race, as its badge does", () => {
+    expect(dayAriaLabel(day({ sessions: [{ name: "Bieg testowy", code: null, race: true }] }))).toBe("śr. 2 grudnia, Start Bieg testowy, środa");
+  });
+
   it("links an unplanned run to the journal and every other day to the plan on that date", () => {
     expect(dayHref(day({ doneKm: 3 }))).toBe("/app/dziennik");
     expect(dayHref(day({ plannedKm: 3 }))).toBe("/app/plan?dzien=2026-12-02");

@@ -20,7 +20,10 @@ const kmText = (key: "dashboard.week.legendPlanned" | "dashboard.week.legendDone
 const noRunText = (day: WeekViewDay) => t(day.trained ? "dashboard.week.status.trained" : "dashboard.week.status.none");
 
 const strengthText = (s: WeekViewDay["strength"][number]) => t(s.done ? "dashboard.week.strengthDone" : "dashboard.week.strength", { label: s.label });
-const sessionText = (s: WeekViewDay["sessions"][number]) => (s.code ? `${s.code} ${s.name}` : s.name);
+const sessionText = (s: WeekViewDay["sessions"][number]) => {
+  const mark = s.code ?? (s.race ? t("plan.day.race") : null);
+  return mark ? `${mark} ${s.name}` : s.name;
+};
 
 /**
  * Accessible name of one day. WCAG 2.5.3 (Label in Name): it starts with the text of the row in the same order, so voice
