@@ -26,6 +26,7 @@ import { MissedCard } from "@/components/plan/MissedCard";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
 import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
 import { StrengthTodayView, useStrengthToday } from "@/components/strength/StrengthTodayCard";
+import { GymInviteCard } from "@/components/strength/GymInviteCard";
 import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { Card } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -401,6 +402,8 @@ export function DashboardScreen() {
       </div>
 
       {stepsDismissed ? null : <FirstStepsCard list={steps} running={showRun} folded onDismiss={() => setStepsDismissed(true)} />}
+
+      {showRun && data.hasUpcomingPlan ? <GymInviteCard /> : null}
 
       {/* 4. Look-backs and goals: folded, each opens its own screen. */}
       <Disclosure summary={t("dashboard.focus.rest")}>
