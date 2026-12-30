@@ -330,6 +330,9 @@ export const plDashboard = {
       today: "Ostatni długi lub mocny trening: dziś, {hours} h temu ({minutes} min)",
       yesterday: "Ostatni długi lub mocny trening: wczoraj, {hours} h temu ({minutes} min)",
       weekday: "Ostatni długi lub mocny trening: {weekday}, {hours} h temu ({minutes} min)",
+      todayNoHours: "Ostatni długi lub mocny trening: dziś ({minutes} min)",
+      yesterdayNoHours: "Ostatni długi lub mocny trening: wczoraj ({minutes} min)",
+      weekdayNoHours: "Ostatni długi lub mocny trening: {weekday} ({minutes} min)",
     },
     hrvTrend: {
       within: "HRV (śr. 7 dni): {mean} ms — w Twoim zwykłym zakresie ({low}–{high} ms)",

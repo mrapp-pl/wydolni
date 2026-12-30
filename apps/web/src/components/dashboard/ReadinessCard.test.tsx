@@ -144,5 +144,7 @@ describe("lastHardLine", () => {
     expect(lastHardLine({ ...base, daysAgo: 0 })).toBe("Ostatni długi lub mocny trening: dziś, 36 h temu (60 min)");
     expect(lastHardLine({ ...base, daysAgo: 1 })).toBe("Ostatni długi lub mocny trening: wczoraj, 36 h temu (60 min)");
     expect(lastHardLine({ ...base, daysAgo: 2 })).toBe("Ostatni długi lub mocny trening: wtorek, 36 h temu (60 min)");
+    expect(lastHardLine({ ...base, hoursAgo: null, daysAgo: 0 })).toBe("Ostatni długi lub mocny trening: dziś (60 min)");
+    expect(lastHardLine({ ...base, hoursAgo: null, daysAgo: 2 })).toBe("Ostatni długi lub mocny trening: wtorek (60 min)");
   });
 });

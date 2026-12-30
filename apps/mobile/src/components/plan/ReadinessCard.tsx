@@ -24,10 +24,9 @@ function hrvTrendLine(trend: HrvTrend): string {
 
 /** One muted line: how long ago the last long or hard session ended (same texts as the web card; hours and day come from core). */
 export function lastHardLine(s: LastHardSession): string {
-  const params = { hours: s.hoursAgo, minutes: s.durationMin };
-  if (s.daysAgo === 0) return t("dashboard.readiness.lastHard.today", params);
-  if (s.daysAgo === 1) return t("dashboard.readiness.lastHard.yesterday", params);
-  return t("dashboard.readiness.lastHard.weekday", { ...params, weekday: t(`plan.weekday.d${s.weekday}` as MessageKey) });
+  const day = s.daysAgo === 0 ? "today" : s.daysAgo === 1 ? "yesterday" : "weekday";
+  const params = { minutes: s.durationMin, weekday: t(`plan.weekday.d${s.weekday}` as MessageKey) };
+  return s.hoursAgo === null ? t(`dashboard.readiness.lastHard.${day}NoHours`, params) : t(`dashboard.readiness.lastHard.${day}`, { ...params, hours: s.hoursAgo });
 }
 
 /**

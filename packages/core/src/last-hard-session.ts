@@ -17,11 +17,13 @@ export interface HardSessionInput {
   distanceKm?: number | null;
   rpe?: number | null;
   sport?: string;
+  /** false when the clock time is only a placeholder (`hasKnownStartTime`); then only the day is used */
+  timeKnown?: boolean;
 }
 
 export interface LastHardSession {
-  /** whole hours since the end of the session (rounded, never negative) */
-  hoursAgo: number;
+  /** whole hours since the end of the session (rounded); null when the time is not known or it has just ended */
+  hoursAgo: number | null;
   /** Warsaw local date of the end, `YYYY-MM-DD` */
   endDay: string;
   /** days between the end day and `now`'s local day (0 = today) */
@@ -42,10 +44,12 @@ function dayNumber(day: string): number {
 /**
  * The latest long or hard session that ended in the last 4 days, or null. Sessions without a duration, without a valid
  * start, or ending after `now` are ignored. Hours come from real instants, so a clock change does not shift them.
+ * A session typed without a time still counts for its day (also today, before the placeholder time), but has no hours.
  */
 export function lastHardSession(sessions: readonly HardSessionInput[], now: Date): LastHardSession | null {
   const nowMs = now.getTime();
   if (!Number.isFinite(nowMs)) return null;
+  const today = warsawLocalDate(now.toISOString());
   let best: { endMs: number; s: HardSessionInput } | null = null;
   for (const s of sessions) {
     const startMs = Date.parse(s.startedAt);
@@ -53,15 +57,17 @@ export function lastHardSession(sessions: readonly HardSessionInput[], now: Date
     if (s.sport !== undefined && NOT_TRAINING.has(s.sport)) continue;
     const durationMin = s.durationS / 60;
     if (!isLongOrHardSession({ startMin: 0, durationMin, distanceKm: s.distanceKm, rpe: s.rpe, sport: s.sport })) continue;
-    const endMs = startMs + s.durationS * 1000;
+    const known = s.timeKnown !== false;
+    if (!known && warsawLocalDate(s.startedAt) > today) continue;
+    const endMs = known ? startMs + s.durationS * 1000 : Math.min(startMs, nowMs);
     if (endMs > nowMs || nowMs - endMs > LAST_HARD_SESSION_DAYS * DAY_MS) continue;
     if (!best || endMs > best.endMs) best = { endMs, s };
   }
   if (!best) return null;
   const endDay = warsawLocalDate(new Date(best.endMs).toISOString());
-  const today = warsawLocalDate(now.toISOString());
+  const hours = Math.round((nowMs - best.endMs) / 3_600_000);
   return {
-    hoursAgo: Math.round((nowMs - best.endMs) / 3_600_000),
+    hoursAgo: best.s.timeKnown === false || hours === 0 ? null : hours,
     endDay,
     daysAgo: dayNumber(today) - dayNumber(endDay),
     weekday: ((dayNumber(endDay) + 3) % 7) + 1,

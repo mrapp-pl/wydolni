@@ -27,6 +27,19 @@ describe("lastHardSession", () => {
     expect(lastHardSession([interval("2026-12-10T11:30:00Z")], NOW)).toBeNull();
   });
 
+  it("gives the day but no hours when the time was not typed", () => {
+    const untimed = (day: string) => ({ startedAt: `${day}T11:00:00Z`, durationS: 3600, rpe: 8, timeKnown: false }); // 12:00 in Warsaw
+    expect(lastHardSession([untimed("2026-12-09")], NOW)).toMatchObject({ hoursAgo: null, daysAgo: 1, weekday: 3 });
+    // typed this morning, before the placeholder noon: still the latest one, not an older session
+    const morning = new Date("2026-12-10T07:00:00Z");
+    expect(lastHardSession([interval("2026-12-08T10:00:00Z"), untimed("2026-12-10")], morning)).toMatchObject({ hoursAgo: null, daysAgo: 0, endDay: "2026-12-10" });
+    expect(lastHardSession([untimed("2026-12-11")], NOW)).toBeNull();
+  });
+
+  it("gives no hours for a session that has just ended", () => {
+    expect(lastHardSession([interval("2026-12-10T10:50:00Z")], NOW)).toMatchObject({ hoursAgo: null, daysAgo: 0 });
+  });
+
   it("counts a long easy run by duration", () => {
     expect(lastHardSession([{ startedAt: "2026-12-09T07:00:00Z", durationS: 80 * 60 }], NOW)?.hoursAgo).toBe(28);
   });
