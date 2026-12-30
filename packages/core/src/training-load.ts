@@ -171,6 +171,16 @@ export const FORM_BANDS = { fresh: 5, balanced: -10, productive: -30 } as const;
 /** Minimalna historia, żeby oceniać formę (dni od pierwszego treningu). */
 export const MIN_HISTORY_DAYS = 28;
 
+/** Fitness, fatigue and form are shown only once there is enough history to read them (#2445). */
+export function showsLoadNumbers(state: LoadState): boolean {
+  return state !== "noData" && state !== "building";
+}
+
+/** Full weeks of history gathered so far, while there are fewer than the four the assessment needs; else null. */
+export function loadWeeksCollected(historyDays: number): { done: number; of: number } | null {
+  return historyDays > 0 && historyDays < MIN_HISTORY_DAYS ? { done: Math.floor(historyDays / 7), of: MIN_HISTORY_DAYS / 7 } : null;
+}
+
 export function loadStatus(series: LoadSeries): LoadStatus {
   const last = series.points.at(-1);
   if (!last || series.historyDays === 0) {
@@ -200,6 +210,13 @@ export function loadStatus(series: LoadSeries): LoadStatus {
     acuteChronic,
     spike: acuteChronic !== null && acuteChronic > 1.5,
   };
+}
+
+/** True when the oldest of these trainings (up to `today`) is less than four weeks old; false for none at all. */
+export function hasShortLoadHistory(activities: readonly { date: string }[], today: string): boolean {
+  let first: string | null = null;
+  for (const a of activities) if (a.date <= today && (first === null || a.date < first)) first = a.date;
+  return first !== null && daysBetween(first, today) + 1 < MIN_HISTORY_DAYS;
 }
 
 /**
