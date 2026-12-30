@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { isModuleOn } from "@wydolni/core/app-modules";
 import { firstSteps, isFirstRun } from "@wydolni/core/first-run";
+import { loggedRunRowId } from "@wydolni/core/run-note";
 import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { applyTilePrefs } from "@wydolni/core/tile-prefs";
 import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
@@ -372,11 +373,13 @@ export function DashboardScreen() {
               rows={todays}
               athlete={data.athlete}
               executedKm={executedToday}
+              runRowId={loggedRunRowId(sessionRows, executed)}
               raceName={raceName}
               weekHasPlan={data.days.length > 0}
               trained={data.trainedDates.includes(today)}
               tomorrow={loadedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(loadedAt))) : null}
               actions={rowIn === "run" ? actionRow : null}
+              onChanged={reload}
             />
           ) : null}
           {strengthFirst || strengthToday ? strengthCard : null}
