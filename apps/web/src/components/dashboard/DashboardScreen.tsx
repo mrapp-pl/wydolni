@@ -7,7 +7,7 @@ import { firstSteps, isFirstRun } from "@wydolni/core/first-run";
 import { loggedRunRowId } from "@wydolni/core/run-note";
 import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { applyTilePrefs } from "@wydolni/core/tile-prefs";
-import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
+import { daysSinceWeighIns, hasOpenRunLog, keepsFoodDiary, todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
 import { EXTRA_LOAD_DAYS } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { grantedFrom } from "@wydolni/data/consents";
@@ -44,9 +44,7 @@ import { GoalTiles } from "./GoalTiles";
 import { LastWeekCard } from "./LastWeekCard";
 import {
   buildTiles,
-  daysSinceWeighIns,
   foodToday,
-  keepsFoodDiary,
   lastWeekView,
   lifestyle,
   loadDashboard,
@@ -272,7 +270,7 @@ export function DashboardScreen() {
     food: showFood
       ? { keepsDiary: keepsFoodDiary(mealDays, today), mealTypes: food?.meals.map((m) => m.key) ?? [] }
       : null,
-    weighInDue: weighInDue(granted.health_data ? daysSinceWeighIns(goals.data.days, today) : []),
+    weighInDue: weighInDue(granted.health_data ? daysSinceWeighIns(goals.data.days.map((d) => ({ day: d.day, weightKg: d.weightKg })), today) : []),
   });
   // The food and strength cards on this screen have their own buttons, so "Więcej" does not repeat them.
   const actions = {
