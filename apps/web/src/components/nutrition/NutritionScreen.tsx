@@ -175,9 +175,9 @@ function NutritionDay() {
             {today ? <BackfillCard today={today} repos={repos} onPick={pickDay} /> : null}
             <WeekSummaryCard data={data} repos={repos} health={states ? states.health_data.granted : false} />
           </ConsentGate>
-          {/* The anchor is outside the gate, so a link to it also works before the health consent. The fold keeps its state across days. */}
+          {/* A second consent card only after the nutrition log is on: one consent card at a time, not two. The anchor is outside the gate, so a link to it also works before the health consent. The fold keeps its state across days. */}
           <div id="wellness" className="scroll-mt-20">
-            <ConsentGate purpose="health_data">
+            <ConsentGate purpose="health_data" fallback={states && !states.nutrition_data.granted ? null : undefined}>
               <FoldCard title={t("nutrition.wellness.title")} open={wellnessOpen} onToggle={setWellnessOpen} summary={wellnessSummary(data.wellness.find((w) => w.day === day), model.recovery?.flags.length ?? 0)}>
                 <WellnessCard key={`wellness-${day}`} data={data} model={model} repos={repos} onSaved={reload} />
               </FoldCard>
