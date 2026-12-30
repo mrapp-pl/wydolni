@@ -2,7 +2,7 @@ import { View } from "react-native";
 import { useRouter } from "expo-router";
 import { addDays } from "@wydolni/core/calendar";
 import { loadBasis, type LoadBasis } from "@wydolni/core/load-basis";
-import { loadSeries, loadStatus, WARMUP_DAYS } from "@wydolni/core/training-load";
+import { loadSeries, loadStatus, loadWeeksCollected, showsLoadNumbers, WARMUP_DAYS } from "@wydolni/core/training-load";
 import { withoutJournalDuplicates } from "@wydolni/core/strength-load";
 import { weekMonotony } from "@wydolni/core/training-monotony";
 import { weeklyBarsLabel, weeklyMeans } from "@wydolni/core/trends";
@@ -62,7 +62,8 @@ export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today:
   const hr = useLocalData((day) => loadHrLoadInputs(store, day), "hr-load");
   const series = loadSeries([...journal, ...strength], addDays(today, -(RANGE_DAYS - 1)), today, hr.data?.kind === "ready" ? hr.data.profile : null);
   const status = loadStatus(series);
-  const showNumbers = status.state !== "noData";
+  const showNumbers = showsLoadNumbers(status.state);
+  const weeks = loadWeeksCollected(series.historyDays);
   const monotony = showNumbers ? weekMonotony(series.points.map((p) => p.load)) : null;
   const bars = (key: "fitness" | "fatigue") => {
     const weekly = weeklyMeans(series.points.map((p) => p[key]));
@@ -92,6 +93,7 @@ export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today:
         </>
       ) : null}
       <AppText>{t(`journal.load.state.${status.state}`)}</AppText>
+      {weeks ? <AppText variant="label">{t("journal.load.progress", weeks)}</AppText> : null}
       {monotony ? (
         <AppText testID="load-monotony">
           {monotony.monotony === null ? t("journal.load.monotony.evenFlat") : t(`journal.load.monotony.${monotony.label}`, { value: fmt(monotony.monotony, 1) })}
@@ -109,7 +111,7 @@ export function LoadCard({ rows, today }: { rows: readonly ActivityRow[]; today:
             );
           })
         : null}
-      {showNumbers ? <BasisNote basis={loadBasis(series, hr.data)} /> : null}
+      {status.state !== "noData" ? <BasisNote basis={loadBasis(series, hr.data)} /> : null}
       <AppText variant="caption" tone="muted">{t("journal.load.note")}</AppText>
     </Card>
   );

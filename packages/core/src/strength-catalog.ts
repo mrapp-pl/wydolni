@@ -71,6 +71,7 @@ export interface StrengthExercise {
   aliases: readonly string[];
   /** Done one side at a time (reps written as `8+8`). */
   unilateral: boolean;
+  /** What it is done with; `bodyweight` = it can be done with no equipment (so not for a bar, a box or a machine). */
   equipment: readonly StrengthEquipment[];
   muscle: StrengthMuscleGroup;
   category: StrengthCategory;
@@ -101,14 +102,22 @@ interface Indexed {
   names: string[]; // normalised: Polish name first, then English name, then aliases
 }
 
+/** Whether `part` begins the name or one of its words. */
+function startsWord(name: string, part: string): boolean {
+  for (let i = name.indexOf(part); i !== -1; i = name.indexOf(part, i + 1)) {
+    if (i === 0 || /[\s(),/+-]/.test(name.charAt(i - 1))) return true;
+  }
+  return false;
+}
+
 const INDEX: Indexed[] = STRENGTH_EXERCISES.map((exercise) => ({
   exercise,
   names: [exercise.namePl, exercise.nameEn, ...exercise.aliases].map(searchForm),
 }));
 
 /**
- * Suggestions for the exercise field (see `searchForm` and `stem`). Ranking: exact name or alias, then a name
- * starting with the query, then a word starting with the query, then a substring. Every query word must match.
+ * Suggestions for the exercise field (see `searchForm` and `stem`). Every query word must start a word of one name,
+ * so "rdl" never finds "hurdler sit". Ranking: exact name or alias, then a name starting with the query, then the rest.
  */
 export function suggestExercises(query: string, limit = 8): StrengthExercise[] {
   const q = searchForm(query);
@@ -118,11 +127,8 @@ export function suggestExercises(query: string, limit = 8): StrengthExercise[] {
   INDEX.forEach(({ exercise, names }, order) => {
     let best = 0;
     for (const name of names) {
-      if (!words.every((w) => name.includes(w))) continue;
-      let score = 1;
-      if (name === q) score = 4;
-      else if (name.startsWith(q)) score = 3;
-      else if (name.split(/[\s(),/-]+/).some((part) => part.startsWith(words[0] ?? q))) score = 2;
+      if (!words.every((w) => startsWord(name, w))) continue;
+      const score = name === q ? 3 : name.startsWith(q) ? 2 : 1;
       if (score > best) best = score;
     }
     if (best > 0) scored.push({ exercise, score: best, order });

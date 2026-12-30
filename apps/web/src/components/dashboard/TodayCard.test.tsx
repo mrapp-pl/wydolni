@@ -142,8 +142,32 @@ describe("Today card: valid description lists", () => {
     expect(html).toContain('role="progressbar"');
   });
 
+  it("without a target the food block links to the data it needs", () => {
+    const html = renderToStaticMarkup(
+      <FoodToday food={{ kcal: { eaten: 0, target: null, ratio: 0, remaining: null, missingHref: "/app/zywienie#dane-do-wyliczen" }, macros: [], meals: [], water: { ml: 0, target: 2000 } }} onAddWater={() => {}} />,
+    );
+    expect(html).toMatch(/<a [^>]*href="\/app\/zywienie#dane-do-wyliczen"[^>]*>Uzupełnij dane do wyliczeń<\/a>/);
+  });
+
   it("a session without any number has no empty list", () => {
     expect(groups(render([row({ title: "Joga", planned_distance_m: null })]))).toEqual([]);
     expect(groups(render([row({})]))[0]).toContain("DT DD");
+  });
+});
+
+describe("the logged run on a day with two sessions (#2442)", () => {
+  it("shows the km and asks about the run under the session that was run, not under the one ahead", () => {
+    const ahead = row({ id: "pm", title: "Second run" });
+    const done = row({ id: "am", title: "First run", status: "done" });
+    for (const rows of [[ahead, done], [done, ahead]]) {
+      const html = renderToStaticMarkup(<TodayCard rows={rows} athlete={athlete} executedKm={10} runRowId="am" raceName={() => undefined} weekHasPlan />);
+      const [first, second] = [html.indexOf("First run"), html.indexOf("Second run")];
+      const part = first < second ? html.slice(first, second) : html.slice(first);
+      const km = t("dashboard.today.fromJournal", { km: "10" });
+      expect(html.split(km)).toHaveLength(2);
+      expect(part).toContain(km);
+      expect(html.split("<textarea")).toHaveLength(2);
+      expect(part).toContain("<textarea");
+    }
   });
 });

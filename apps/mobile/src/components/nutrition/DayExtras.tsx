@@ -5,7 +5,7 @@ import { View } from "react-native";
 import { formatMonthLabel } from "@wydolni/core/calendar";
 import { extrasDisplayRows, type DayExtrasTotals } from "@wydolni/core/meals";
 import { DAY_QUALITY, type DayQuality } from "@wydolni/core/meal-score";
-import type { ProteinDistribution } from "@wydolni/core/nutrition-week";
+import { MIN_MEALS_FOR_DAY_SPREAD, USEFUL_MEAL_PROTEIN_G, type ProteinDistribution } from "@wydolni/core/nutrition-week";
 import { WATER, waterProgress, waterRange, waterStrip } from "@wydolni/core/water";
 import { radius, space } from "@wydolni/ui-tokens";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
@@ -18,12 +18,12 @@ import { shareMonthlyXlsx } from "./exportXlsx";
 import { useAppTheme } from "@/theme";
 import { Bar, Note, dayShort, fmt } from "./parts";
 
-type StripProps = { day: string; rows: { day: string; ml: number }[]; trainingDates: string[]; targetMl: number };
+type StripProps = { day: string; rows: { day: string; ml: number }[]; trainingDates: string[]; targetMl: number; otherDaysTargetMl: number };
 
 /** 7 days of water against the target: missing days are gaps (not zero), a dot marks a training day. */
-function WaterStrip({ day, rows, trainingDates, targetMl }: StripProps) {
+function WaterStrip({ day, rows, trainingDates, targetMl, otherDaysTargetMl }: StripProps) {
   const { c } = useAppTheme();
-  const days = waterStrip({ endDate: day, water: rows, trainingDates, targetMl });
+  const days = waterStrip({ endDate: day, water: rows, trainingDates, targetMl, otherDaysTargetMl });
   return (
     <View style={{ gap: space.xs }}>
       <AppText variant="label">{t("nutrition.water.strip.title")}</AppText>
@@ -70,6 +70,7 @@ export function WaterCard({
   ml,
   targetMl,
   perKg,
+  bonusMl = 0,
   weightKg,
   onAdd,
   strip,
@@ -77,9 +78,11 @@ export function WaterCard({
   ml: number;
   targetMl: number;
   perKg: number;
+  /** part of the target added for a long or hard training day */
+  bonusMl?: number;
   weightKg: number | null;
   onAdd: (delta: number) => Promise<void>;
-  strip: Omit<StripProps, "targetMl">;
+  strip: Omit<StripProps, "targetMl" | "otherDaysTargetMl">;
 }) {
   const p = waterProgress(ml, targetMl);
   const range = weightKg !== null ? waterRange(weightKg) : null;
@@ -109,6 +112,11 @@ export function WaterCard({
       <AppText variant="caption" tone="muted">
         {[t("nutrition.water.glasses", { count: p.glasses }), p.target > 0 && !p.reached ? t("nutrition.water.remaining", { ml: fmt(p.remaining, 0) }) : null].filter(Boolean).join(" · ")}
       </AppText>
+      {bonusMl > 0 ? (
+        <AppText variant="caption" tone="muted">
+          {t("nutrition.water.trainingBonus", { ml: fmt(bonusMl, 0) })}
+        </AppText>
+      ) : null}
       {error ? <Note text={t("common.saveError")} tone="bad" /> : null}
       {p.reached ? <Note text={t("nutrition.water.reached")} tone="ok" /> : null}
       <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space.sm }}>
@@ -119,7 +127,7 @@ export function WaterCard({
       </View>
       {/* The week strip and how the goal is set are folded: the card stays a compact "glasses + add" row. */}
       <Disclosure label={t("nutrition.waterMore")}>
-        <WaterStrip {...strip} targetMl={targetMl} />
+        <WaterStrip {...strip} targetMl={targetMl} otherDaysTargetMl={targetMl - bonusMl} />
         <AppText variant="caption" tone="muted">
           {range ? t("nutrition.water.goalHint", { perKg: fmt(perKg, 0), min: fmt(range.min, 0), max: fmt(range.max, 0) }) : t("nutrition.water.noTarget")}
           {range && editable ? ` ${t("nutrition.water.goalChange")}` : null}
@@ -145,20 +153,27 @@ function QualityRow({ label, value, status, tone }: { label: string; value: stri
   );
 }
 
-/** One neutral line when a finished day had most of its protein in a single meal; nothing otherwise (incl. today). */
+/** Neutral protein lines: meals reaching a useful portion (2+ meals), and, for a finished day, a dominant meal. */
 function ProteinSpreadLine({ spread }: { spread: ProteinDistribution | null }) {
-  const dominant = spread?.dominant;
-  if (!spread || !dominant) return null;
-  const grams = spread.bySlot.find((r) => r.slot === dominant.slot)?.proteinG ?? 0;
+  if (!spread || spread.bySlot.length < MIN_MEALS_FOR_DAY_SPREAD) return null;
+  const dominant = spread.dominant;
+  const grams = dominant ? (spread.bySlot.find((r) => r.slot === dominant.slot)?.proteinG ?? 0) : 0;
   return (
-    <AppText variant="caption" tone="muted" testID="protein-spread-line">
-      {t("nutrition.quality.proteinSpread", {
-        meal: t(`nutrition.meals.types.${dominant.slot}` as MessageKey).toLowerCase(),
-        pct: dominant.sharePct,
-        grams: fmt(grams, 0),
-        total: fmt(spread.totalG, 0),
-      })}
-    </AppText>
+    <>
+      <AppText variant="caption" tone="muted" testID="protein-useful-line">
+        {t("nutrition.quality.proteinUseful", { threshold: USEFUL_MEAL_PROTEIN_G, count: spread.usefulMeals, total: spread.bySlot.length })}
+      </AppText>
+      {dominant ? (
+        <AppText variant="caption" tone="muted" testID="protein-spread-line">
+          {t("nutrition.quality.proteinSpread", {
+            meal: t(`nutrition.meals.types.${dominant.slot}` as MessageKey).toLowerCase(),
+            pct: dominant.sharePct,
+            grams: fmt(grams, 0),
+            total: fmt(spread.totalG, 0),
+          })}
+        </AppText>
+      ) : null}
+    </>
   );
 }
 

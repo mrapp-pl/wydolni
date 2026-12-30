@@ -3,7 +3,7 @@
 // Dane pulpitu z magazynu lokalnego i ich przeliczenie na „modele kafli”. Liczenie wyłącznie przez @wydolni/core;
 // ten plik tylko wybiera, co pokazać dla danego trybu i zgód, i skleja podpisy.
 
-import { addDays, dayRange, daysBetween, weekDates } from "@wydolni/core/calendar";
+import { addDays, dayRange, weekDates } from "@wydolni/core/calendar";
 import { consentScopedDays, type GrantedConsents } from "@wydolni/core/consent-scope";
 import { energyPicture } from "@wydolni/core/goal-plan";
 import { dailyGoalProgress, weeklyKmProgress } from "@wydolni/core/goals";
@@ -11,7 +11,6 @@ import { HABIT_DEFAULTS } from "@wydolni/core/habits";
 import { carbsTargetLabel, dayBalance } from "@wydolni/core/meals";
 import { formatKm, weekNumbers, type WeekNumbers } from "@wydolni/core/plan-week";
 import { formatDuration } from "@wydolni/core/time";
-import { FOOD_HABIT_DAYS } from "@wydolni/core/today-focus";
 import { isRecapWindow, SHIELD_EVERY_WEEKS, weekRecap, streakExplainer, streakShieldNote, streakSummary, weekRecovery, weekStreak, weightChangeKg as weekWeightChange, type RecapDay, type WeekRecap } from "@wydolni/core/week-recap";
 import { GOAL_KIND_DB, raceTargetS, userTypeFrom } from "@wydolni/data/goals";
 import { trainedDates } from "@wydolni/data/calendar-training";
@@ -23,6 +22,7 @@ import type { Domain } from "@wydolni/ui-tokens";
 import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
 import { loadGoals, readGrantedConsents, weightGoalView, type GoalsData } from "@/components/goals/model";
 import { dateLong } from "@/components/goals/ui";
+import { FOOD_DATA_HREF, WELLNESS_HREF } from "@/components/nutrition/focus-link";
 import { fmt } from "@/components/nutrition/format";
 import { loadAthlete, repos, type Athlete } from "@/components/plan/data";
 import { toStored } from "@/components/plan/PlanView";
@@ -30,6 +30,8 @@ import { daysTo } from "@/components/plan/race-logic";
 import { getStore } from "@/lib/data";
 import type { DayData, DayModel } from "@/components/nutrition/model";
 import type { IconName } from "@/components/ui/Icon";
+
+import { LAST_HARD_SESSION_DAYS, lastHardSession, type LastHardSession } from "@wydolni/core/last-hard-session";
 
 export interface DashboardData {
   userType: UserType;
@@ -53,6 +55,8 @@ export interface DashboardData {
   activeDates: string[];
   /** run time per day over the last 26 weeks (input for the readiness load signal) */
   loadDays: { date: string; durationS: number }[];
+  /** the latest long or hard session of the last 4 days (readiness card line); absent when there was none */
+  lastHard?: LastHardSession | null;
   /** czy jest jakikolwiek plan od dziś na 4 tygodnie (bez niego pulpit proponuje pierwszy plan) */
   hasUpcomingPlan: boolean;
   /** days with a logged meal in the last 30 days, today included (food habit, "is this a new account"); null = could not be read */
@@ -82,7 +86,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
   const consents = readGrantedConsents();
   const week = weekDates(today);
   const lastStart = addDays(week[0]!, -7);
-  const [goals, athlete, days, executed, lastDays, history, upcoming, meals, trained] = await Promise.all([
+  const [goals, athlete, days, executed, lastDays, history, upcoming, meals, trained, sessions] = await Promise.all([
     loadGoals(today, consents),
     loadAthlete(today),
     r.plan.listRange(week[0]!, week[6]!),
@@ -92,6 +96,8 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     r.plan.listRange(today, addDays(today, 27)),
     consents.then((g) => (g.nutrition_data ? createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today) : [])).catch(() => null),
     trainedDates(getStore(), week[0]!, week[6]!),
+    // Only for a line on the readiness card, so only with the health consent (as on the phone).
+    consents.then((g) => (g.health_data ? r.plan.recentSessions(addDays(today, -LAST_HARD_SESSION_DAYS - 1), today) : [])).catch(() => []),
   ]);
   const lastExecuted = history.filter((e) => e.date >= lastStart);
   const weekBeforeKm = history.filter((e) => e.date >= addDays(lastStart, -7) && e.date < lastStart).reduce((s, e) => s + e.distanceKm, 0);
@@ -107,6 +113,7 @@ export async function loadDashboard(today: string): Promise<DashboardData> {
     weekBeforeKm,
     activeDates: await streakDates([...history, ...executed].map((e) => e.date), addDays(week[0]!, -HISTORY_WEEKS * 7), today),
     loadDays: [...history, ...executed].map((e) => ({ date: e.date, durationS: e.durationS })),
+    lastHard: lastHardSession(sessions, new Date()),
     hasUpcomingPlan: upcoming.length > 0,
     upcomingDays: upcoming,
     mealDays: meals && [...new Set(meals.map((m) => m.day))],
@@ -183,6 +190,8 @@ export interface KcalToday {
   target: number | null;
   ratio: number;
   remaining: number | null;
+  /** where the missing data is typed in; only without a target */
+  missingHref?: string;
 }
 
 export interface FoodTodayData {
@@ -204,7 +213,7 @@ export function foodToday(day: DayData, model: DayModel): FoodTodayData {
   const eaten = model.eaten;
   const balance = target ? dayBalance(target.kcal, eaten.kcal) : null;
   return {
-    kcal: { eaten: eaten.kcal, target: target?.kcal ?? null, ratio: balance?.ratio ?? 0, remaining: balance?.remaining ?? null },
+    kcal: { eaten: eaten.kcal, target: target?.kcal ?? null, ratio: balance?.ratio ?? 0, remaining: balance?.remaining ?? null, ...(target ? {} : { missingHref: day.settings ? WELLNESS_HREF : FOOD_DATA_HREF }) },
     macros: target
       ? [
           { key: "protein", label: t("nutrition.macros.protein"), eaten: eaten.proteinG, target: target.macros.proteinG, targetText: fmt(target.macros.proteinG, 0) },
@@ -350,7 +359,7 @@ export function buildTiles(data: DashboardData, today: string, granted: GrantedC
             ? t("dashboard.tiles.kcal.left", { kcal: fmt(kcal.remaining, 0) })
             : t("dashboard.tiles.kcal.over", { kcal: fmt(-kcal.remaining, 0) }),
       fraction: kcal.target === null ? null : kcal.ratio,
-      href: "/app/zywienie",
+      href: kcal.missingHref ?? "/app/zywienie",
     });
   }
 
@@ -439,17 +448,6 @@ export function stepsWeek(goals: GoalsData, today: string): { days: { day: strin
 /** Is a still-planned session of today a long run (catalogue unit; race days are judged as a race)? */
 export function longRunToday(rows: readonly PlanDayRow[]): boolean {
   return rows.some((r) => r.status === "planned" && !r.race_id && isLongDay({ kind: "run", unit: catalogCodeFromId(r.catalog_unit_id) }));
-}
-
-/** Days since each weigh-in (input for the weekly weigh-in rule in core). */
-export function daysSinceWeighIns(days: GoalsData["data"]["days"], today: string): number[] {
-  return days.filter((d) => typeof d.weightKg === "number").map((d) => daysBetween(d.day, today));
-}
-
-/** Meals logged on enough of the last 7 days (today not counted) = the user keeps a food diary. */
-export function keepsFoodDiary(mealDays: readonly string[], today: string): boolean {
-  const from = addDays(today, -7);
-  return mealDays.filter((d) => d < today && d >= from).length >= FOOD_HABIT_DAYS;
 }
 
 /** Does the user log resting heart rate, HRV or sleep (any entry in the last week)? */

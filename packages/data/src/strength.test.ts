@@ -3,7 +3,7 @@ import { comparePlanVsDone, lastTime } from "@wydolni/core/strength";
 import { deleteModuleData, exportAllData, LOCAL_COLLECTIONS } from "./account";
 import { memoryStore } from "./store";
 import { parseExerciseList } from "@wydolni/core/strength-library";
-import { createStrengthRepo } from "./strength";
+import { createStrengthRepo, isCoachProgram } from "./strength";
 
 async function seeded() {
   const store = memoryStore();
@@ -98,6 +98,13 @@ describe("strength repo (local)", () => {
     expect(entry?.log.sets[0]?.rir).toBeNull();
   });
 
+  it("history gives the exercise name without spaces around it", async () => {
+    const { repo, hip } = await seeded();
+    await repo.updatePrescription(hip.id, { exercise: " Hip thrust " });
+    await repo.logSet(hip.id, { set_no: 1 });
+    expect((await repo.history())[0]?.exercise).toBe("Hip thrust");
+  });
+
   it("is part of 'my data': export and delete include the collections", async () => {
     const { store, hip, repo } = await seeded();
     await repo.logSet(hip.id, { set_no: 1 });
@@ -163,5 +170,13 @@ describe("accessory block (#2025)", () => {
     expect(b?.session.plannedOn).toBeNull();
     expect(b?.items.map((x) => [x.prescription.exercise, x.prescription.sets, x.prescription.loadText])).toEqual([["hip thrust", 3, "40kg"]]);
     expect(await repo.copySession("missing", "C")).toBeNull();
+  });
+});
+
+describe("isCoachProgram", () => {
+  it("is true only for a program written by someone other than the athlete", () => {
+    expect(isCoachProgram({ athleteId: "a", authorId: "c" })).toBe(true);
+    expect(isCoachProgram({ athleteId: "a", authorId: "a" })).toBe(false);
+    expect(isCoachProgram({ athleteId: "a", authorId: null })).toBe(false);
   });
 });

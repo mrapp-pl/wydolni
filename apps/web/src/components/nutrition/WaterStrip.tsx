@@ -12,6 +12,7 @@ export function WaterStrip({ data, model }: Props) {
     water: data.waterRows,
     trainingDates: data.trainingDates,
     targetMl: model.waterTargetMl,
+    otherDaysTargetMl: model.waterTargetMl - model.waterBonusMl,
   });
   // Seven identical empty blocks read as a broken chart, so with no entries at all the strip is one calm line.
   const hasAny = days.some((d) => d.ml !== null);

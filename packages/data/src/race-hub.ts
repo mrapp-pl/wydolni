@@ -6,12 +6,13 @@ import { addDays } from "@wydolni/core/calendar";
 import type { FuelProduct } from "@wydolni/core/fueling";
 import type { LongRunInput } from "@wydolni/core/long-run-readiness";
 import { matchRaceActivity, raceBlockStart, RACE_BLOCK_WEEKS } from "@wydolni/core/race-hub";
+import { raceKeySessions, type RaceKeySessions } from "@wydolni/core/race-key-sessions";
 import { summarizeShoes, type ShoeSummary } from "@wydolni/core/shoes";
 import { createActivitiesRepo, type ActivityRow } from "./activities";
 import type { CollectionOptions } from "./collection";
 import { createConsentsRepo } from "./consents";
 import { createFuelRepo, type FuelProductRow } from "./fuel";
-import { createPlanRepo, type ExecutedDay, type PlanDayRow } from "./plan";
+import { createPlanRepo, planDayEntry, type ExecutedDay, type PlanDayRow } from "./plan";
 import { createRacesRepo, raceKm, readPacing, type RacePacingData, type RaceResultRow, type RaceRow } from "./races";
 import { loadShoesForJournal, type Shoe } from "./shoes";
 import type { KeyValueStore } from "./store";
@@ -44,13 +45,23 @@ export interface RaceHubData {
   /** noce z ostatnich 60 dni (dzień przebudzenia) do `raceWeekSleep`; puste bez zgody na dane o zdrowiu */
   sleepNights: { day: string; sleepHours: number }[];
   /** biegi z ostatnich 6 tygodni (wejście dla `longRunReadiness`; filtrowanie długich i Stravy robi core) */
-  recentRuns: LongRunInput[];
+  recentRuns: (LongRunInput & { rpe?: number | null })[];
   /** lekcje z wcześniejszych startów (najnowsze pierwsze) */
   lessons: { raceId: string; name: string; date: string; text: string }[];
 }
 
 /** Okno bloku treningowego przed startem (tygodnie) — dla przeszłych dni; przyszłe dni planu wchodzą zawsze. */
 export const BLOCK_WINDOW_WEEKS = RACE_BLOCK_WEEKS;
+
+/** "Key sessions before the start" of a loaded race. Plan rows go through `planDayEntry`: core reads the unit code, not the row's catalogue id. */
+export function raceHubKeySessions(hub: Pick<RaceHubData, "race" | "recentRuns" | "planDays">, today: string): RaceKeySessions | null {
+  return raceKeySessions({
+    raceDate: hub.race.race_date,
+    today,
+    runs: hub.recentRuns,
+    planDays: hub.planDays.map((d) => ({ ...planDayEntry(d), day: d.day })),
+  });
+}
 
 export async function loadRaceHub(store: KeyValueStore, raceId: string, today: string, options: CollectionOptions = {}): Promise<RaceHubData | null> {
   const racesRepo = createRacesRepo(store, options);
@@ -114,7 +125,7 @@ export async function loadRaceHub(store: KeyValueStore, raceId: string, today: s
     sleepNights: healthGranted ? weights.flatMap((w) => (w.sleep_minutes ? [{ day: w.day, sleepHours: w.sleep_minutes / 60 }] : [])) : [],
     recentRuns: allActivities.flatMap((a) =>
       a.distance_m && a.duration_s
-        ? [{ date: a.local_date, distanceKm: a.distance_m / 1000, durationS: a.duration_s, elapsedS: a.elapsed_s, sport: a.sport, source: a.source, elevationGainM: a.elevation_gain_m }]
+        ? [{ date: a.local_date, distanceKm: a.distance_m / 1000, durationS: a.duration_s, elapsedS: a.elapsed_s, sport: a.sport, source: a.source, elevationGainM: a.elevation_gain_m, rpe: a.rpe }]
         : [],
     ),
     lessons,

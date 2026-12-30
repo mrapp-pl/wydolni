@@ -17,8 +17,9 @@ import {
   statusFromSets,
   type SetSlot,
 } from "@wydolni/core/strength-session";
-import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
+import { isCoachProgram, openingProgramId, programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { t } from "@wydolni/ui-tokens/i18n";
+import { FromCoachLine } from "./FromCoachLine";
 import { useLocalData } from "@/components/plan/data";
 import { useAccount } from "@/lib/account";
 import { StrengthPrintButton, StrengthPrintWeek } from "./StrengthPrintWeek";
@@ -43,7 +44,8 @@ import { attemptSave, useSave } from "@/components/ui/useSave";
 import { ExerciseHistory } from "./ExerciseHistory";
 import { readSeenReplies, writeSeenReplies } from "@/lib/strength-reply-seen";
 import { StrengthTonnageStrip } from "./StrengthTonnageStrip";
-import { strengthRepo } from "./data";
+import { READY_PLANS_HREF } from "./StrengthModuleHint";
+import { linkedPlan, strengthRepo } from "./data";
 
 const EDITOR_HREF = "/app/trener/silowy";
 const MAX = { reps: 999, distance: 10000, load: 1000, rir: 10 } as const;
@@ -57,10 +59,10 @@ interface Loaded {
 
 type Item = LoadedProgram["sessions"][number]["items"][number];
 
-async function loadAll(programId: string | null): Promise<Loaded> {
+async function loadAll(programId: string | null, today: string): Promise<Loaded> {
   const repo = strengthRepo();
   const programs = await repo.listPrograms();
-  const id = programs.find((p) => p.id === programId)?.id ?? programs[0]?.id ?? null;
+  const id = programs.find((p) => p.id === programId)?.id ?? (await openingProgramId(repo, programs, today));
   const program = id ? await repo.load(id) : null;
   return { programs, program: program && programForAthlete(program), history: await repo.history() };
 }
@@ -87,7 +89,7 @@ export function AthleteSession() {
   const [rest, setRest] = useState<{ endsAt: number; total: number } | null>(null);
   // `?dzien=YYYY-MM-DD` (link from the calendar): open the session planned for that day. Read once; the screen renders after load.
   const [dayParam] = useState(() => (typeof window === "undefined" ? null : linkedDay(new URLSearchParams(window.location.search).get("dzien"))));
-  const { data, today, error, reload, loadedAt } = useLocalData(() => loadAll(programId), programId ?? "");
+  const { data, today, error, reload, loadedAt } = useLocalData((now) => loadAll(programId ?? linkedPlan(), now), programId ?? "");
   const signedIn = useAccount().status === "signedIn";
   // Coach replies the athlete has already seen (this browser only); the rule is in @wydolni/core.
   const [seen, setSeen] = useState<SeenReplies>(() => (typeof window === "undefined" ? {} : readSeenReplies()));
@@ -107,31 +109,41 @@ export function AthleteSession() {
         icon="plan"
         variant="page"
         title={t("strength.athlete.emptyTitle")}
-        text={t("strength.athlete.emptyText")}
-        action={<ButtonLink href={EDITOR_HREF}>{t("strength.athlete.emptyAction")}</ButtonLink>}
+        text={t("strength.ready.emptyText")}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <ButtonLink href={READY_PLANS_HREF}>{t("strength.ready.pick")}</ButtonLink>
+            <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.emptyAction")}</ButtonLink>
+          </div>
+        }
       />
     );
   }
 
   const { program, sessions } = data.program;
   const chosen = sessions.find((s) => s.session.id === sessionId) ?? (dayParam ? sessions.find((s) => s.session.plannedOn === dayParam) : undefined) ?? pickSession(sessions, today);
+  // A week with only accessory lines has no trainable session, but its checklist must still show.
+  const accessoryOnly = chosen ? null : data.program.accessory.find((a) => a.items.length > 0) ?? null;
   const startRest = (seconds: number | null) => setRest(seconds === null || seconds <= 0 ? null : { endsAt: Date.now() + seconds * 1000, total: seconds });
 
   return (
     <div className={["flex flex-col gap-4", rest ? "pb-24" : ""].join(" ")}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        {data.programs.length > 1 ? (
-          <Select
-            className="sm:max-w-xs"
-            label={t("strength.athlete.programs")}
-            value={program.id}
-            onChange={(e) => { setProgramId(e.target.value); setSessionId(null); }}
-          >
-            {data.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
-          </Select>
-        ) : (
-          <p className="text-lg font-semibold text-ink sm:shrink-0">{program.title}</p>
-        )}
+        <div className="flex min-w-0 flex-col gap-1 sm:flex-1">
+          {data.programs.length > 1 ? (
+            <Select
+              className="sm:max-w-xs"
+              label={t("strength.athlete.programs")}
+              value={program.id}
+              onChange={(e) => { setProgramId(e.target.value); setSessionId(null); }}
+            >
+              {data.programs.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+            </Select>
+          ) : (
+            <p className="text-lg font-semibold text-ink">{program.title}</p>
+          )}
+          {isCoachProgram(program) && program.authorId ? <FromCoachLine coachId={program.authorId} /> : null}
+        </div>
         <div className="flex min-w-0 flex-wrap gap-2 sm:justify-end">
           {chosen ? <StrengthPrintButton label={t("strength.athlete.print")} /> : null}
           <ButtonLink href={EDITOR_HREF} variant="secondary">{t("strength.athlete.editPlan")}</ButtonLink>
@@ -164,10 +176,11 @@ export function AthleteSession() {
       {rest ? <RestTimer rest={rest} onAdd={() => setRest({ endsAt: rest.endsAt + REST_STEP_S * 1000, total: rest.total + REST_STEP_S })} onSkip={() => setRest(null)} /> : null}
 
       {chosen ? (
-        <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} seen={seen} onSeen={setSeen} />
+        <SessionView key={chosen.session.id} coached={isCoachProgram(program)} items={chosen.items} history={data.history} reload={reload} startRest={startRest} seen={seen} onSeen={setSeen} />
       ) : (
-        <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
+        accessoryOnly ? null : <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
       )}
+      {accessoryOnly ? <AccessoryChecklist block={accessoryOnly} week={accessoryOnly.session.week} reload={reload} /> : null}
       {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
       <StrengthTonnageStrip version={loadedAt} />
       {signedIn ? null : <p className="text-sm text-muted">{t("strength.athlete.localNote")}</p>}
@@ -242,6 +255,7 @@ function AccessoryChecklist({ block, week, reload }: { block: LoadedProgram["acc
 }
 
 function SessionView({
+  coached,
   items,
   history,
   reload,
@@ -249,6 +263,7 @@ function SessionView({
   seen,
   onSeen,
 }: {
+  coached: boolean;
   items: Item[];
   history: ExerciseHistoryEntry[];
   reload: () => void;
@@ -280,7 +295,7 @@ function SessionView({
       <ol className="flex flex-col gap-3">
         {items.map((item) => (
           <li key={item.prescription.id}>
-            <ExerciseCard item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds.has(item.prescription.id)} />
+            <ExerciseCard coached={coached} item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds.has(item.prescription.id)} />
           </li>
         ))}
       </ol>
@@ -312,12 +327,15 @@ function slotName(slot: SetSlot): string {
 }
 
 function ExerciseCard({
+  coached,
   item,
   history,
   reload,
   startRest,
   replyIsNew,
 }: {
+  /** Somebody else wrote the plan: the comment is theirs. */
+  coached: boolean;
   item: Item;
   history: ExerciseHistoryEntry[];
   reload: () => void;
@@ -361,7 +379,7 @@ function ExerciseCard({
 
       {rx.coachComment.trim() !== "" ? (
         <div className="rounded-control bg-zebra px-3 py-2">
-          <p className="text-sm font-medium text-muted">{t("strength.athlete.coachComment")}</p>
+          <p className="text-sm font-medium text-muted">{t(coached ? "strength.athlete.coachComment" : "strength.athlete.planNote")}</p>
           <p className="text-md text-ink whitespace-pre-line break-words"><LinkedText text={rx.coachComment} /></p>
         </div>
       ) : null}

@@ -14,6 +14,7 @@ import { PausePlanCard } from "@/components/plan/PausePlanCard";
 import { PlanSummaryCard } from "@/components/plan/PlanSummaryCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { useStrengthOn } from "@/lib/coaching";
+import { GymInviteCard } from "@/components/strength/GymInviteCard";
 import { toAdaptDay } from "@/components/plan/adapt";
 import { type Athlete, loadAthlete, repos, useLocalData } from "@/components/plan/data";
 import { dayMonth, parseDecimal, weekdayShort } from "@/components/plan/format";
@@ -182,6 +183,7 @@ export default function PlanScreen() {
   return (
     <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
       {updatedAt !== null && refreshFailed ? <UpdatedLine updatedAt={updatedAt} refreshFailed /> : null}
+      <GymInviteCard />
       <Generator
         athlete={data.athlete}
         races={data.races}

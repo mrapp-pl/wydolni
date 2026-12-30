@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { TrendDay } from "@wydolni/core/trends";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { todayAdvice, type TodaySession } from "@wydolni/core/today-focus";
-import { ReadinessCard } from "./ReadinessCard";
+import { ReadinessCard, lastHardLine } from "./ReadinessCard";
 import { readinessView } from "./readiness-model";
 
-function card(days: readonly TrendDay[], over: { session?: TodaySession; longRun?: boolean; fromCoach?: boolean; easierPlanProposed?: boolean } = {}) {
+function card(days: readonly TrendDay[], over: { session?: TodaySession; longRun?: boolean; fromCoach?: boolean; easierPlanProposed?: boolean } = {}, plannedToday?: { kind: "run"; unit: string } | null) {
   const view = readinessView(days, TODAY);
   const advice = todayAdvice({ readiness: view.kind === "ready" ? view : null, session: "planned", ...over });
-  return renderToStaticMarkup(<ReadinessCard days={days} today={TODAY} advice={advice} />);
+  return renderToStaticMarkup(<ReadinessCard days={days} today={TODAY} advice={advice} plannedToday={plannedToday} />);
 }
 
 const TODAY = "2026-12-06";
@@ -117,5 +117,34 @@ describe("ReadinessCard — HRV 7-day trend line (#2109)", () => {
   it("no line without enough history", () => {
     const html = card(rows.slice(-10));
     expect(html).not.toContain("śr. 7 dni");
+  });
+
+  it("adds one short-sleep line before a planned quality run, and not before an easy run", () => {
+    const days = [...baseline, { day: TODAY, rhr: 50, hrv: 80, sleepHours: 5.5 }];
+    const html = card(days, {}, { kind: "run", unit: "K3" });
+    expect(html).toContain(t("dashboard.readiness.shortSleepHard", { slept: "5,5", usual: "8" }));
+    expect(card(days, {}, { kind: "run", unit: "E4" })).not.toContain('data-testid="readiness-short-sleep"');
+    expect(card(days)).not.toContain('data-testid="readiness-short-sleep"');
+  });
+
+  it("keeps one advice on the card: no short-sleep line next to an easy or rest verdict", () => {
+    const easy = [...baseline, { day: TODAY, rhr: 70, hrv: 40, sleepHours: 5.5 }];
+    const rest = [...baseline.filter((d) => d.day < dayOffset(2)), ...[2, 1, 0].map((i) => ({ day: dayOffset(i), rhr: 70, hrv: 40, sleepHours: 5 }))];
+    for (const [days, verdict] of [[easy, "easy"], [rest, "rest"]] as const) {
+      const html = card(days, {}, { kind: "run", unit: "K3" });
+      expect(html).toContain(t(`dashboard.readiness.verdict.${verdict}`));
+      expect(html).not.toContain('data-testid="readiness-short-sleep"');
+    }
+  });
+});
+
+describe("lastHardLine", () => {
+  it("says today, yesterday or the weekday with hours and minutes", () => {
+    const base = { hoursAgo: 36, endDay: "2026-12-08", durationMin: 60, weekday: 2 };
+    expect(lastHardLine({ ...base, daysAgo: 0 })).toBe("Ostatni długi lub mocny trening: dziś, 36 h temu (60 min)");
+    expect(lastHardLine({ ...base, daysAgo: 1 })).toBe("Ostatni długi lub mocny trening: wczoraj, 36 h temu (60 min)");
+    expect(lastHardLine({ ...base, daysAgo: 2 })).toBe("Ostatni długi lub mocny trening: wtorek, 36 h temu (60 min)");
+    expect(lastHardLine({ ...base, hoursAgo: null, daysAgo: 0 })).toBe("Ostatni długi lub mocny trening: dziś (60 min)");
+    expect(lastHardLine({ ...base, hoursAgo: null, daysAgo: 2 })).toBe("Ostatni długi lub mocny trening: wtorek (60 min)");
   });
 });

@@ -33,7 +33,7 @@ export const plRaces = {
     priority: "Priorytet",
     goal: "Cel (czas)",
     goalHint: "np. 39:30 — z niego liczę plan tempa i fueling",
-    goalError: "Wpisz czas, np. 39:30 albo 1:25:00.",
+    goalError: "Wpisz czas pasujący do dystansu, np. 39:30 albo 1:25:00.",
     goalFromGoals: "Ten czas pochodzi z Twojego celu.",
     goalReturns: "Puste pole przywróci {time} z Twojego celu.",
     goalsLink: "Zmienisz go w Celach",
@@ -89,8 +89,9 @@ export const plRaces = {
   result: {
     title: "Wynik",
     time: "Czas oficjalny",
-    timeError: "Wpisz czas, np. 38:42 albo 1:29:21.",
+    timeError: "Wpisz czas pasujący do dystansu, np. 38:42 albo 1:29:21.",
     place: "Miejsce open",
+    placeError: "Wpisz miejsce jako liczbę, np. 120.",
     lessons: "Lekcje",
     lessonsHint: "Co zadziałało, co zmienić następnym razem",
     save: "Zapisz wynik",
@@ -143,6 +144,23 @@ export const plRaces = {
     raceToday: "Start dziś — powodzenia!",
     countdownUnit: { one: "dzień do startu", few: "dni do startu", many: "dni do startu", other: "dnia do startu" },
     countdownAgoUnit: { one: "dzień po starcie", few: "dni po starcie", many: "dni po starcie", other: "dnia po starcie" },
+    keySessions: {
+      title: "Kluczowe treningi przed startem",
+      long: "Długi bieg",
+      hard: "Mocny trening",
+      today: "dzisiaj",
+      yesterday: "wczoraj",
+      ago: { one: "{count} dzień temu", few: "{count} dni temu", many: "{count} dni temu", other: "{count} dnia temu" },
+      detail: "{date} · {km} km",
+      none: "Brak w dzienniku z ostatnich {weeks} tygodni",
+      planned: {
+        one: "Ostatni w planie: {date}, {count} dzień przed startem",
+        few: "Ostatni w planie: {date}, {count} dni przed startem",
+        many: "Ostatni w planie: {date}, {count} dni przed startem",
+        other: "Ostatni w planie: {date}, {count} dnia przed startem",
+      },
+      note: "Długi bieg: od {longMin} min albo {longKm} km. Mocny: wysiłek od {rpe}/10 przez co najmniej {hardMin} min albo bieg w dniu akcentu z planu.",
+    },
     block: {
       title: "Blok treningowy",
       none: "W planie nie ma treningów pod ten start.",
@@ -227,6 +245,8 @@ export const plRaces = {
     parsing: "Czytam trasę…",
     loaded: "Trasa wczytana: profil wysokości jest widoczny powyżej.",
     /** Course climb next to the user's recent runs (#2222); facts only. */
+    /** #2230: opens the journal with the hilly filter on; names the destination. */
+    hillyRuns: "Pokaż pagórkowate biegi w dzienniku",
     vsTraining: "Trasa: {course}\u00a0m w górę na km. Twoje biegi z ostatnich {weeks} tygodni: średnio {avg}\u00a0m/km, najwięcej {max}\u00a0m/km (biegi z danymi o przewyższeniu: {runs}).",
     error: {
       EMPTY: "Plik nie ma punktów trasy.",

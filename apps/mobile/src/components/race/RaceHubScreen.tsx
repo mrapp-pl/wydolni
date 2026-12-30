@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import * as DocumentPicker from "expo-document-picker";
+import { useRouter } from "expo-router";
 import { File } from "expo-file-system";
 import { splits } from "@wydolni/core/activity-analysis";
 import { decodeUtf8 } from "@wydolni/core/activity-import";
@@ -16,7 +17,7 @@ import { raceTaperCard } from "@wydolni/core/taper";
 import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createFuelRepo, isValidFuelInput } from "@wydolni/data/fuel";
-import { loadRaceHub } from "@wydolni/data/race-hub";
+import { loadRaceHub, raceHubKeySessions } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm, type RaceFuelSettings } from "@wydolni/data/races";
 import { shoeName } from "@wydolni/data/shoes";
 import { space } from "@wydolni/ui-tokens";
@@ -32,6 +33,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { Button } from "@/components/ui/Button";
+import { TextLink } from "@/components/ui/TextLink";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Card } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
@@ -40,9 +42,11 @@ import { Screen } from "@/components/ui/Screen";
 import { store } from "@/lib/data";
 import { shareRaceIcs } from "./exportRaceIcs";
 import { GoalCheckCard, ReadinessCard } from "./GoalCards";
+import { KeySessionsCard } from "./KeySessionsCard";
 import { RaceMorningCard } from "./RaceMorningCard";
 import { TaperCard } from "./TaperCard";
 import { COURSE_VS_TRAINING, courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
+import { HILLY_URL_PARAM, HILLY_URL_VALUE } from "@wydolni/core/activity-filter";
 
 const races = createRacesRepo(store);
 const fuelRepo = createFuelRepo(store);
@@ -84,6 +88,7 @@ function dayItemText(item: RaceDayItem): string {
 /** „Mój start” na telefonie: te same liczby co web (core `raceStrategy`), w formie listy. */
 export function RaceHubScreen({ id }: { id: string }) {
   const { data, today, failed, reload } = useLocalData((d) => load(id, d), id);
+  const router = useRouter();
   const [time, setTime] = useState<string | null>(null);
   const [carbs, setCarbs] = useState<string | null>(null);
   const [coffee, setCoffee] = useState<string | null>(null);
@@ -134,6 +139,7 @@ export function RaceHubScreen({ id }: { id: string }) {
   });
   const block = raceBlockSummary({ raceDate: race.race_date, today, days: hub.planDays, executed: hub.executed, previousRaceDate: hub.previousRaceDate });
   const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
+  const keySessions = finished ? null : raceHubKeySessions(hub, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const goalCards = raceGoalCards({
     priority: race.priority,
@@ -291,6 +297,7 @@ export function RaceHubScreen({ id }: { id: string }) {
         </Card>
       ) : null}
       {taper ? <TaperCard preview={taper} /> : null}
+      {keySessions ? <KeySessionsCard sessions={keySessions} /> : null}
       {goalCards.readiness && race.goal_time_s ? <ReadinessCard readiness={goalCards.readiness} goalS={race.goal_time_s} /> : null}
       {goalCards.goalCheck && race.goal_time_s ? <GoalCheckCard check={goalCards.goalCheck} goalS={race.goal_time_s} /> : null}
 
@@ -362,6 +369,13 @@ export function RaceHubScreen({ id }: { id: string }) {
               runs: vsTraining.runs,
             })}
           </AppText>
+        ) : null}
+        {vsTraining ? (
+          <TextLink
+            label={t("races.course.hillyRuns")}
+            underline
+            onPress={() => router.push({ pathname: "/(tabs)/dziennik", params: { [HILLY_URL_PARAM]: HILLY_URL_VALUE } })}
+          />
         ) : null}
         <Button label={pacing.course ? t("races.course.replace") : t("races.course.upload")} variant="secondary" onPress={pickCourse} />
         {pacing.course ? (

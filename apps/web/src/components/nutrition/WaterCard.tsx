@@ -45,6 +45,7 @@ export function WaterCard({ data, model, repos, onSaved }: Props) {
             .join(" · ")}
         </p>
       </div>
+      {model.waterBonusMl > 0 ? <p className="text-xs text-muted">{t("nutrition.water.trainingBonus", { ml: fmt(model.waterBonusMl, 0) })}</p> : null}
       {error ? <Notice tone="bad">{t("common.saveError")}</Notice> : null}
       {progress.reached ? (
         <Notice tone="ok">

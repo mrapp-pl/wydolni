@@ -27,6 +27,14 @@ jobs:
       TURBO_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the work limits read two weeks of history
+      - name: Work limits (agents/ZASADY.md, "Stop rules")
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/check-work-limits.mjs
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

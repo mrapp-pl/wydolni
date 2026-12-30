@@ -63,7 +63,7 @@ export interface RecoveryMealNote {
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 
 /** Long by duration or distance (the `long` day kind). */
-export function isLongSession(s: RecoverySession): boolean {
+export function isLongSession(s: Pick<RecoverySession, "durationMin" | "distanceKm">): boolean {
   const C = RECOVERY_MEAL;
   if (!finite(s.durationMin) || s.durationMin <= 0) return false;
   if (s.durationMin >= C.longMin) return true;
@@ -71,7 +71,7 @@ export function isLongSession(s: RecoverySession): boolean {
 }
 
 /** Hard by perceived effort over at least `hardMinMin` minutes (the `quality` day kind). */
-export function isHardSession(s: RecoverySession): boolean {
+export function isHardSession(s: Pick<RecoverySession, "durationMin" | "rpe">): boolean {
   const C = RECOVERY_MEAL;
   if (!finite(s.durationMin) || s.durationMin <= 0) return false;
   return finite(s.rpe) && s.rpe >= C.hardRpe && s.durationMin >= C.hardMinMin;

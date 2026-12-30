@@ -10,7 +10,7 @@ import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration } from "@wydolni/core/time";
 import { createGoalsRepo, raceGoalS, raceTargetS } from "@wydolni/data/goals";
 import { courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
-import { loadRaceHub } from "@wydolni/data/race-hub";
+import { loadRaceHub, raceHubKeySessions } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm } from "@wydolni/data/races";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { BigNumber } from "@/components/ui/BigNumber";
@@ -22,7 +22,7 @@ import { Icon } from "@/components/ui/Icon";
 import { H1_CLASS } from "@/components/ui/layout";
 import { getStore } from "@/lib/data";
 import { loadAthlete, useLocalData } from "@/components/plan/data";
-import { dayLabel, parseTime } from "@/components/plan/format";
+import { dayLabel, parseRaceTime } from "@/components/plan/format";
 import { GoalsTargetNote } from "@/components/plan/GoalsTargetNote";
 import { daysTo } from "@/components/plan/race-logic";
 import { ResultForm, ResultSummary } from "@/components/plan/RacesView";
@@ -31,7 +31,7 @@ import { CourseCard } from "./CourseCard";
 import { FuelCard } from "./FuelCard";
 import { downloadCalendar } from "./ical";
 import { productName } from "./labels";
-import { AfterRaceSplits, BlockCard, LessonsCard, PacingCard, RaceDayCard, RaceSleepCard, ShoesCard, TaperCard } from "./sections";
+import { AfterRaceSplits, BlockCard, KeySessionsCard, LessonsCard, PacingCard, RaceDayCard, RaceSleepCard, ShoesCard, TaperCard } from "./sections";
 import { Notice } from "@/components/ui/Notice";
 
 async function load(id: string, today: string) {
@@ -87,6 +87,7 @@ export function RaceHub({ id }: { id: string }) {
     previousRaceDate: hub.previousRaceDate,
   });
   const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
+  const keySessions = finished ? null : raceHubKeySessions(hub, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const byId = new Map(hub.products.map((p) => [p.id, p]));
   const intakeLabel = (x: FuelIntake) => `${formatKm(x.km)} km · ${productName(byId.get(x.productId))} · ${x.carbsG} g`;
@@ -94,14 +95,14 @@ export function RaceHub({ id }: { id: string }) {
   const timeError = time !== null && time.trim() !== "" && normalizeClockTime(time) === null ? t("races.hub.startTimeError") : undefined;
 
   const goalValue = goal ?? (targetS !== null ? formatDuration(targetS) : "");
-  const goalError = goal !== null && goal.trim() !== "" && parseTime(goal) === null ? t("races.form.goalError") : undefined;
+  const goalError = goal !== null && goal.trim() !== "" && parseRaceTime(goal, km) === null ? t("races.form.goalError") : undefined;
 
   async function saveBasics() {
     if (timeError || goalError) return;
     const races = createRacesRepo(getStore());
     setSaveError(false);
     try {
-      if (goal !== null) await races.update(race.id, { goal_time_s: goal.trim() === "" ? null : parseTime(goal) });
+      if (goal !== null) await races.update(race.id, { goal_time_s: goal.trim() === "" ? null : parseRaceTime(goal, km) });
       if (time !== null) await races.setDetails(race.id, { startTime: normalizeClockTime(time) ?? undefined });
     } catch {
       // Wpisane wartości zostają w polach.
@@ -270,6 +271,8 @@ export function RaceHub({ id }: { id: string }) {
       {!finished ? <RaceDayCard items={strategy.day} /> : null}
 
       {taper ? <TaperCard preview={taper} /> : null}
+
+      {keySessions ? <KeySessionsCard sessions={keySessions} /> : null}
 
       <BlockCard summary={block} days={hub.planDays} raceId={race.id} />
 

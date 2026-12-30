@@ -4,7 +4,7 @@ import { formatKg } from "@wydolni/core/strength-notation";
 import type { ExerciseHistoryEntry, StrengthPrescription } from "@wydolni/core/strength";
 import { warsawLocalDate } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
-import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, weeklyDoneSets, type LoadSuggestion, type OneRepMaxTrend } from "@wydolni/core/strength-history";
+import { exerciseHistory, formatKgChange, historyBars, oneRepMaxTrend, suggestNextLoad, weeklyDoneSets, type ExerciseHistoryPoint, type HistoryTarget, type LoadSuggestion, type OneRepMaxTrend } from "@wydolni/core/strength-history";
 import { t, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { Button } from "@/components/ui/Button";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -39,53 +39,13 @@ export function ExerciseHistory({
   onUse: (kg: number | null) => void;
 }) {
   const points = exerciseHistory(history.filter((h) => h.log.prescriptionId !== rx.id), { exercise: rx.exercise, catalogKey: rx.catalogKey });
-  const bars = historyBars(points, 6);
   const suggestion = suggestNextLoad(rx, points);
   const suggestedKg = suggestion.loadKg;
-  const e1rm = oneRepMaxTrend(points);
-  const weekly = weeklyDoneSets(history, { exercise: rx.exercise, catalogKey: rx.catalogKey }, todayLocal(), 6);
-  const weeklyValues = weekly.join(" · ");
 
   return (
     <Disclosure summary={t("strength.athlete.history")}>
       <div className="flex flex-col gap-3">
-        {bars.length === 0 ? (
-          <p className="text-md text-muted">{t("strength.athlete.historyEmpty")}</p>
-        ) : (
-          <>
-            {bars.length === 1 ? <p className="text-md text-muted">{t("strength.athlete.historyOne")}</p> : null}
-            <div role="img" aria-label={t("strength.athlete.historyChartLabel")} className="flex h-24 items-end gap-2">
-              {bars.map((b) => (
-                <div key={b.loggedAt} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
-                  <span className="text-sm text-muted tabular-nums">{formatKg(b.topLoadKg)}</span>
-                  <span className="w-full max-w-12 rounded-t-control bg-accent" style={{ height: `${b.heightPct * 0.6}%` }} />
-                  <span className="text-sm text-muted tabular-nums">{dayMonth(b.loggedAt)}</span>
-                </div>
-              ))}
-            </div>
-            <ul className="sr-only" aria-label={t("strength.athlete.historyList")}>
-              {bars.map((b) => (
-                <li key={b.loggedAt}>
-                  {t("strength.athlete.historyItem", {
-                    date: dayMonth(b.loggedAt),
-                    value: b.repsAtTop !== null ? t("strength.athlete.lastTimeLoadReps", { kg: formatKg(b.topLoadKg), reps: b.repsAtTop }) : formatKg(b.topLoadKg),
-                  })}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        {weekly.some((n) => n > 0) ? (
-          <p className="text-md text-ink tabular-nums" aria-label={t("strength.athlete.weeklySetsLabel", { values: weekly.join(", ") })}>
-            {t("strength.athlete.weeklySets", { values: weeklyValues })}
-          </p>
-        ) : null}
-        {e1rm ? (
-          <div className="flex flex-col gap-1">
-            <p className="text-md text-ink tabular-nums">{oneRepMaxText(e1rm)}</p>
-            <p className="text-sm text-muted">{t("strength.athlete.e1rmHelp")}</p>
-          </div>
-        ) : null}
+        <ExerciseHistoryView points={points} history={history} target={{ exercise: rx.exercise, catalogKey: rx.catalogKey }} />
         {suggestedKg !== null && suggestion.reason !== "no_history" ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-md text-ink tabular-nums">{t(SUGGESTION_KEY[suggestion.reason], { kg: formatKg(suggestedKg) })}</p>
@@ -101,6 +61,66 @@ export function ExerciseHistory({
         ) : null}
       </div>
     </Disclosure>
+  );
+}
+
+/** What was done so far in one exercise: bars of the heaviest sets, done sets per week, estimated max. No plan needed. */
+export function ExerciseHistoryView({
+  points,
+  history,
+  target,
+}: {
+  points: readonly ExerciseHistoryPoint[];
+  history: readonly ExerciseHistoryEntry[];
+  target: HistoryTarget;
+}) {
+  const bars = historyBars(points, 6);
+  const e1rm = oneRepMaxTrend(points);
+  const weekly = weeklyDoneSets(history, target, todayLocal(), 6);
+  const weeklyValues = weekly.join(" · ");
+  return (
+    <>
+      {bars.length === 0 ? (
+        <p className="text-md text-muted">{t(points.length === 0 ? "strength.athlete.historyEmpty" : "strength.athlete.historyNoLoad")}</p>
+      ) : (
+        <>
+          {bars.length === 1 ? <p className="text-md text-muted">{t("strength.athlete.historyOne")}</p> : null}
+          <div role="img" aria-label={t("strength.athlete.historyChartLabel")} className="flex h-24 items-end gap-2">
+            {bars.map((b) => (
+              <div key={b.loggedAt} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+                <span className="text-sm text-muted tabular-nums">{formatKg(b.topLoadKg)}</span>
+                {/* The bar's own area, so the labels do not squeeze every bar to the same height. */}
+                <span className="flex min-h-0 w-full flex-1 items-end justify-center">
+                  <span className="w-full max-w-12 rounded-t-control bg-accent" style={{ height: `${b.heightPct}%` }} />
+                </span>
+                <span className="text-sm text-muted tabular-nums">{dayMonth(b.loggedAt)}</span>
+              </div>
+            ))}
+          </div>
+          <ul className="sr-only" aria-label={t("strength.athlete.historyList")}>
+            {bars.map((b) => (
+              <li key={b.loggedAt}>
+                {t("strength.athlete.historyItem", {
+                  date: dayMonth(b.loggedAt),
+                  value: b.repsAtTop !== null ? t("strength.athlete.lastTimeLoadReps", { kg: formatKg(b.topLoadKg), reps: b.repsAtTop }) : formatKg(b.topLoadKg),
+                })}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {weekly.some((n) => n > 0) ? (
+        <p className="text-md text-ink tabular-nums" aria-label={t("strength.athlete.weeklySetsLabel", { values: weekly.join(", ") })}>
+          {t("strength.athlete.weeklySets", { values: weeklyValues })}
+        </p>
+      ) : null}
+      {e1rm ? (
+        <div className="flex flex-col gap-1">
+          <p className="text-md text-ink tabular-nums">{oneRepMaxText(e1rm)}</p>
+          <p className="text-sm text-muted">{t("strength.athlete.e1rmHelp")}</p>
+        </div>
+      ) : null}
+    </>
   );
 }
 

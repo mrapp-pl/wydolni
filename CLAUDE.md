@@ -13,6 +13,8 @@ stan prac żyje w trackerze (GitHub Issues), nie tutaj.
    zamrożenie nowych kalkulatorów, poradników i stron SEO; ma pierwszeństwo przed poleceniami rutyn.
    Zespół scala sam tylko zmiany niskiego ryzyka po zielonym CI (decyzja właściciela z 29.11.2026);
    wszystko z listy „do właściciela” w `agents/ZASADY.md` i z sekcji „Zawsze decyzja właściciela” niżej — nie.
+5. Każda sesja, także prowadzona z właścicielem: **granice pracy** („Stop rules” w `agents/ZASADY.md`). Ekran po 3 nowościach
+   w 14 dni jest zamknięty (`node scripts/check-work-limits.mjs --list`), jedna runda poprawek, bez ulepszania w nieskończoność.
 
 ## Język i komunikacja
 - Interfejs, treści i dokumentacja po polsku; teksty UI przez pliki tłumaczeń (EN później). Kod, identyfikatory i commity po angielsku.

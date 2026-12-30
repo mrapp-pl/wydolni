@@ -1,5 +1,8 @@
 "use client";
 
+import type { LastHardSession } from "@wydolni/core/last-hard-session";
+import type { AdaptDay } from "@wydolni/core/plan-adapt";
+import { shortSleepBeforeHard } from "@wydolni/core/sleep-balance";
 import type { HrvTrend } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TodayAdvice } from "@wydolni/core/today-focus";
@@ -20,12 +23,19 @@ export function hrvTrendLine(trend: HrvTrend): string {
   return t(`dashboard.readiness.hrvTrend.${trend.state === "above" ? "above" : "within"}`, params);
 }
 
+/** One muted line: how long ago the last long or hard session ended (hours and day from core). */
+export function lastHardLine(s: LastHardSession): string {
+  const day = s.daysAgo === 0 ? "today" : s.daysAgo === 1 ? "yesterday" : "weekday";
+  const params = { minutes: s.durationMin, weekday: t(`plan.weekday.d${s.weekday}` as MessageKey) };
+  return s.hoursAgo === null ? t(`dashboard.readiness.lastHard.${day}NoHours`, params) : t(`dashboard.readiness.lastHard.${day}`, { ...params, hours: s.hoursAgo });
+}
+
 /**
  * Today's readiness in one sentence (`advice` comes from core `todayAdvice`, so it fits the session above it); where it
  * comes from is folded. Health data: rendered only on the private panel and only when the caller has checked the health
  * consent. The verdict is always spelled out in words.
  */
-export function ReadinessCard({ days, today, recentLoad, advice }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null; advice: Pick<TodayAdvice, "sentence" | "tellCoach"> }) {
+export function ReadinessCard({ days, today, recentLoad, advice, plannedToday, lastHard }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null; lastHard?: LastHardSession | null; plannedToday?: Pick<AdaptDay, "kind" | "unit"> | null; advice: Pick<TodayAdvice, "sentence" | "tellCoach"> }) {
   const view = readinessView(days, today, recentLoad);
   if (view.kind === "none" || !advice.sentence) {
     return (
@@ -37,6 +47,7 @@ export function ReadinessCard({ days, today, recentLoad, advice }: { days: reado
       </Card>
     );
   }
+  const shortSleep = shortSleepBeforeHard(plannedToday, days, today, view.verdict);
   const signals = readinessSignals(days, today, recentLoad);
   const usual = usualSignals(days, today);
   const rule = readinessRule(days, today, recentLoad);
@@ -51,6 +62,16 @@ export function ReadinessCard({ days, today, recentLoad, advice }: { days: reado
         {t(`dashboard.readiness.advice.${verdict}.${context}` as MessageKey)}
         {advice.tellCoach ? ` ${t("dashboard.readiness.tellCoach")}` : ""}
       </p>
+      {shortSleep ? (
+        <p className="text-sm text-ink" data-testid="readiness-short-sleep">
+          {t("dashboard.readiness.shortSleepHard", { slept: formatDecimalTrim(shortSleep.sleptHours, 1), usual: formatDecimalTrim(shortSleep.usualHours, 1) })}
+        </p>
+      ) : null}
+      {lastHard ? (
+        <p className="text-sm text-muted" data-testid="readiness-last-hard">
+          {lastHardLine(lastHard)}
+        </p>
+      ) : null}
       {view.confidence === "low" ? <p className="text-sm text-muted">{t("dashboard.readiness.lowConfidence")}</p> : null}
       <details className="text-sm text-ink">
         <summary className="min-h-11 cursor-pointer py-3 font-medium">{t("dashboard.readiness.details")}</summary>

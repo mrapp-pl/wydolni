@@ -4,6 +4,80 @@ Decyzja właściciela (29.11.2026): Wydolni rozwija zespół agentów Claude dzi
 (zadania cykliczne na repozytorium `mrapp-pl/wydolni`). Ten plik obowiązuje każdego agenta zespołu **razem z
 `CLAUDE.md`**. Gdy coś jest sprzeczne, wygrywa ostrożniejsza zasada, a sprawa idzie do właściciela.
 
+## Autonomous team (owner's decision, takes precedence over every section below and over routine prompts)
+
+**Goal.** The owner looks in about once a week and sees finished, tested things that users notice. The team finds the
+work, builds it, checks it and releases it without waiting to be asked. Waiting is a defect to fix, not a result.
+
+**Why this section exists.** In December 2026 five of nine routines had a closed lane and were told not to invent work
+outside a finished plan; nobody was asked to look for ideas; finished PRs waited for days because nobody took the
+required screenshots; the board reached GitHub's limit of 2,500 comments and the roles stopped hearing each other.
+
+### Roles (four, instead of nine)
+| Role | Runs a day | Job |
+|---|---|---|
+| Scout | 1 | Finds what is worth building: user reports first, then what other running, gym and food apps do well or badly, then gaps in our own app tried as a user. Keeps at most 5 `ready` issues (stop rule 8). |
+| Builder 1, Builder 2 | 4 each | Take the most valuable `ready` issue from any lane, finish it, including tests and screenshots. |
+| Reviewer | 4 | Second look, missing screenshots, small fixes on the branch, merge, check of the live site after deployment. |
+
+Any other routine (S1–S9 from 9 December) is retired: after reading this section it ends its run without a comment.
+
+### Rules
+1. **Lanes are gone; anyone may take anything**, within the stop rules below. Order of work: a broken `main` or live site →
+   PRs waiting longer than 24 hours → drafts → `ready` issues. Nothing allowed left: end the run.
+2. **A finished plan is an end.** The next stage is planned after real people have used the finished one.
+3. **Bigger over smaller.** One screen or ability a user talks about is worth more than five hint lines. No more than
+   one in three PRs may be a single line of text or a mapper without a screen.
+4. **Screenshots are the author's job** (light, dark, 390 px, invented data, local mode). If they are missing, the
+   reviewer takes them in the same run. No PR may be sent back twice for the same reason.
+5. **A small defect found in review is fixed by the reviewer** on the branch, with a test. A fix larger than about
+   100 lines goes back to the author, and a different role merges it.
+6. **Never the same person twice:** whoever wrote the main change does not merge it.
+7. **Board.** Status goes to the current team board, linked from #9. At 2,000 comments the reviewer opens the next one
+   and links it from #9. The `stop` label on #9 still stops everybody.
+8. **The owner's decisions are collected, not awaited.** Put them in one issue, at most five at a time, each with its
+   effect for the user and a recommendation; meanwhile work on something else.
+9. **Weekly report** (Sunday evening, Slack #wydolni, Polish, at most ten lines): what users got, what was dropped and
+   why, what the numbers say, decisions for the owner.
+
+### Stop rules (30.12.2026; they win over everything else in this file)
+**Why.** From 5 to 30 December the team merged 675 changes, about 4 in 10 of the code changes with 60 lines or fewer. The
+phone Trends screen was changed 41 times, the web one 37 times; Today got 17 new features in the last two weeks. Of
+260 recent issues, 248 were written by agents. Work had no finish line.
+
+1. **Finish line.** The app is ready when the owner, one athlete and one coach have used it for a week: import of the whole
+   history, plan and Today, food, coach and plan, gym. Until they have, only three kinds of work are allowed: (a) defects a
+   person would run into on these paths, (b) a missing piece without which one of them cannot be finished, (c) requests of
+   the owner. "It could be nicer", another hint line, another number: no.
+2. **A screen is closed after 3 features in 14 days.** CI checks it (`scripts/check-work-limits.mjs`; `--list` shows what is
+   closed, look before you start). Never rename a feature to `fix` to pass; a `fix` names the wrong behaviour it repairs.
+   `[owner]` in a title only with the owner's own words quoted in the description.
+3. **Done means:** the main path works, tests pass, light, dark and 390 px were looked at once. Then it ships.
+4. **One review round.** The reviewer repairs only what gives wrong results, loses data, blocks a person or breaks a rule in
+   `CLAUDE.md`. Everything else is left out, also as a new issue. An unchanged PR is not reviewed or tested again.
+5. **Two runs per issue.** Not ready after the second: cut it to the part that works, or close it with one sentence why.
+6. **Queue of 5.** With 5 or more finished PRs waiting, builders and the scout end the run at once, without a board comment.
+   This replaces the older limit of 20.
+7. **No phone-only work** until the owner reopens the phone app.
+8. **The scout** keeps at most 5 `ready` issues; each names who hit the problem or which finish-line path it unblocks.
+   Issues that fit neither are closed, not collected.
+9. **The weekly report** starts with one line: how many changes shipped, how many came from a real person, what is closed.
+   If fewer than a third came from a person or the finish line, the team pauses until the owner answers.
+
+These rules bind interactive sessions and their helpers too.
+
+### Direction
+- App first (#1130). The gym module is open again: an exercise browser, exercise cards, instructions, ready plans for
+  runners without a coach. Instructions are app content, allowed despite the content freeze; they stay hidden until a
+  coach or the owner has checked them. Films: own recordings or links approved by the owner, never copied.
+- SEO: no new mass pages. Repairing, linking and improving existing pages is allowed.
+- No forecasts of race results or fitness; no paid features.
+
+### Unchanged
+Everything under "Co idzie do właściciela" and "Zawsze wysokie ryzyko" stays with the owner: migrations, consents and
+new kinds of health data, legal documents, new dependencies, addresses and providers, sign-in, spending, publishing
+outside the app. Green `verify` and a second pair of eyes remain the condition of every merge.
+
 ## P0: strength training module, trimmed team (owner's decision, 9.12.2026)
 
 **Takes precedence over the priorities below.** Decision [004](../docs/decisions/004-strength-module.md), plan
@@ -227,7 +301,7 @@ precedence over numbers like "at least 3 PRs" in routine prompts**:
   ("Closes #a, Closes #b, …"). The description lists the included tasks. Never mix unrelated themes, and never mix a
   high-risk change (see the always-high-risk list) with low-risk ones.
 - **Commit as you go on the branch** (small commits are fine there); the PR is squash-merged into one commit on `main`.
-- **Limit of open PRs:** if the team already has **20 or more open PRs**, developers do not open new ones. Instead they
+- **Limit of open PRs:** if the team already has **5 or more finished PRs waiting** (stop rule 6), developers do not open new ones. Instead they
   help to empty the queue: fix red CI or conflicts in existing team PRs, answer review comments, rebase. Quality merges
   the oldest green ones first.
 - Draft PRs (work left for the next run) count towards the limit.

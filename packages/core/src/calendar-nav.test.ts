@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isCurrentPeriod, isHorizontalDrag, showTodayButton, swipeStep } from "./calendar-nav";
+import { dayKeyStep, isCurrentPeriod, isHorizontalDrag, neighbourDay, showTodayButton, swipeStep } from "./calendar-nav";
 
 describe("calendar navigation", () => {
   it("hides Today while the current month is shown, shows it elsewhere", () => {
@@ -35,5 +35,27 @@ describe("calendar navigation", () => {
     expect(isHorizontalDrag(20, 4)).toBe(true);
     expect(isHorizontalDrag(5, 1)).toBe(false);
     expect(isHorizontalDrag(20, 18)).toBe(false);
+  });
+});
+
+describe("day sheet stepping", () => {
+  it("maps plain left/right arrows to a day step and ignores everything else", () => {
+    expect(dayKeyStep("ArrowLeft")).toBe(-1);
+    expect(dayKeyStep("ArrowRight")).toBe(1);
+    expect(dayKeyStep("ArrowUp")).toBe(0);
+    expect(dayKeyStep("a")).toBe(0);
+    expect(dayKeyStep("ArrowLeft", { alt: true })).toBe(0);
+    expect(dayKeyStep("ArrowRight", { shift: true })).toBe(0);
+    expect(dayKeyStep("ArrowRight", { ctrl: true })).toBe(0);
+    expect(dayKeyStep("ArrowRight", { meta: true })).toBe(0);
+  });
+
+  it("steps across month, year and DST boundaries by calendar day", () => {
+    expect(neighbourDay("2026-12-31", 1)).toBe("2027-01-01");
+    expect(neighbourDay("2027-01-01", -1)).toBe("2026-12-31");
+    expect(neighbourDay("2026-03-28", 1)).toBe("2026-03-29");
+    expect(neighbourDay("2026-03-29", 1)).toBe("2026-03-30");
+    expect(neighbourDay("2026-10-25", -1)).toBe("2026-10-24");
+    expect(neighbourDay("2028-02-28", 1)).toBe("2028-02-29");
   });
 });

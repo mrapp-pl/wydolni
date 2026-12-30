@@ -1,13 +1,13 @@
 // Calendar tab on the phone: week list by default, month grid on tap, day sheet as a bottom sheet.
 // Same day model as the web calendar (`nutritionCalendarMonth` via the shared `loadMonth`); no numbers are computed here.
 
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PanResponder, Pressable, View } from "react-native";
 import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { isHorizontalDrag, showTodayButton, swipeStep } from "@wydolni/core/calendar-nav";
 import { addDays, localDay } from "@wydolni/core/local-day";
-import { type NutritionCalendarCell, type NutritionCalendarMonth, calendarWeekOf, calendarWeekSummary, kcalBarFraction, statusMark } from "@wydolni/core/nutrition-calendar";
+import { type NutritionCalendarCell, type NutritionCalendarMonth, calendarWeekOf, calendarWeekSummary, statusMark } from "@wydolni/core/nutrition-calendar";
 import { createNutritionRepo } from "@wydolni/data/nutrition";
 import { loadMonth } from "@wydolni/data/nutrition-calendar-load";
 import { createWellnessRepo } from "@wydolni/data/wellness";
@@ -19,7 +19,9 @@ import { useConsents } from "@/components/legal/useConsents";
 import { fmt } from "@/components/nutrition/parts";
 import { AppText } from "@/components/ui/AppText";
 import { BottomSheet } from "@/components/ui/BottomSheet";
+import { DayBody } from "@/components/calendar/DayBody";
 import { DayStatusStrip } from "@/components/calendar/DayStatusStrip";
+import { FoodBarMark, SessionDots } from "@/components/calendar/DayMarks";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
@@ -32,10 +34,9 @@ import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
 import { useStrengthOn } from "@/lib/coaching";
-import { cellLabel, dayLines } from "./calendarText";
+import { cellLabel, dayLines, weekRow, weekRowLabel } from "./calendarText";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-const TRAINING_MARK = { done: "●", planned: "○", missed: "✕" } as const;
 
 type View_ = "week" | "month";
 
@@ -102,6 +103,15 @@ function CalendarBody() {
   const [picked, setPicked] = useState<string | null>(null);
   const [view, setView] = useState<View_>("week");
   const [sheetDay, setSheetDay] = useState<string | null>(null);
+  // "Zapisz wagę" on Today (?waga=1) opens today's sheet; the param is used up, so the next tap opens it again.
+  const { waga } = useLocalSearchParams<{ waga?: string }>();
+  if (waga === "1" && (sheetDay !== today || picked !== null)) {
+    setPicked(null);
+    setSheetDay(today);
+  }
+  useEffect(() => {
+    if (waga === "1") router.setParams({ waga: "" });
+  }, [waga, router]);
   const focus = picked ?? today;
   const { states } = useConsents();
   const health = states ? states.health_data.granted === true : null;
@@ -138,7 +148,6 @@ function CalendarBody() {
       ]
         .filter(Boolean)
         .join(" ");
-  const statusBg = (cell: NutritionCalendarCell) => (cell.status === "onTarget" ? c.okSoft : cell.status === "under" ? c.warnSoft : cell.status === "over" ? c.badSoft : c.lane);
   const sheetCell = data && sheetDay ? (data.weeks.flat().find((x) => x.date === sheetDay) ?? null) : null;
 
   const navButton = (dir: -1 | 1, labelKey: "prevWeek" | "nextWeek" | "prev" | "next") => (
@@ -183,28 +192,37 @@ function CalendarBody() {
             {statusLine}
           </AppText>
           {view === "week" ? (
-            <View accessibilityRole="list" accessibilityLabel={label} style={{ gap: space.sm }}>
-              {(week ?? []).map((cell) => (
-                <Pressable
-                  key={cell.date}
-                  accessibilityRole="button"
-                  accessibilityLabel={cellLabel(cell, health === true)}
-                  accessibilityState={{ selected: cell.date === today }}
-                  onPress={() => setSheetDay(cell.date)}
-                  style={{ minHeight: 56, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.control, backgroundColor: statusBg(cell), borderWidth: cell.date === today ? borderWidth.focus : 0, borderColor: c.accent, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.md }}
-                >
-                  <AppText variant="label" style={{ flexShrink: 1 }}>
-                    {formatDayLabel(cell.date, "weekdayDate")}
-                  </AppText>
-                  <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
-                    {dayLines(cell, health === true).map((line) => (
-                      <AppText key={line} variant="caption">
-                        {line}
+            <View accessibilityRole="list" accessibilityLabel={label} style={{ gap: space.xs }}>
+              {(week ?? []).map((cell) => {
+                const row = weekRow(cell, health === true, today);
+                return (
+                  <Pressable
+                    key={cell.date}
+                    accessibilityRole="button"
+                    accessibilityLabel={weekRowLabel(cell, health === true)}
+                    accessibilityState={{ selected: cell.date === today }}
+                    onPress={() => setSheetDay(cell.date)}
+                    style={{ minHeight: layout.touch }}
+                  >
+                    {/* The layout sits on a View: a row that must hold on the web build too, not only on a device. */}
+                    <View style={{ minHeight: layout.touch, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.control, backgroundColor: c.lane, borderWidth: cell.date === today ? borderWidth.focus : 0, borderColor: c.accent, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm }}>
+                      <AppText variant="label" style={{ minWidth: layout.touch + space.md }}>
+                        {formatDayLabel(cell.date, { weekday: "short", day: "numeric" })}
                       </AppText>
-                    ))}
-                  </View>
-                </Pressable>
-              ))}
+                      {/* A basis, not flex: 1 — with large text the two lines move under the date instead of being squeezed. */}
+                      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: layout.touch * 4 }}>
+                        <AppText variant="label">{row.title}</AppText>
+                        {row.detail ? (
+                          <AppText variant="caption" tone="muted">
+                            {row.detail}
+                          </AppText>
+                        ) : null}
+                      </View>
+                      <SessionDots cell={cell} />
+                    </View>
+                  </Pressable>
+                );
+              })}
             </View>
           ) : (
             <View accessibilityRole="grid" accessibilityLabel={formatMonthLabel(data.month)} style={{ gap: space.xs }}>
@@ -227,21 +245,14 @@ function CalendarBody() {
                         setPicked(cell.date);
                         setSheetDay(cell.date);
                       }}
-                      style={{ flex: 1, minHeight: 56, minWidth: 0, alignItems: "center", justifyContent: "space-between", paddingVertical: space.xs, borderRadius: radius.control, backgroundColor: statusBg(cell), opacity: cell.inMonth ? 1 : 0.4, borderWidth: cell.date === today ? borderWidth.focus : 0, borderColor: c.accent }}
+                      style={{ flex: 1, minHeight: 56, minWidth: 0, alignItems: "center", justifyContent: "space-between", paddingVertical: space.xs, borderRadius: radius.control, backgroundColor: c.lane, opacity: cell.inMonth ? 1 : 0.4, borderWidth: cell.date === today ? borderWidth.focus : 0, borderColor: c.accent }}
                     >
                       <AppText variant="caption" importantForAccessibility="no-hide-descendants">
                         {String(Number(cell.date.slice(8)))}
                         {statusMark(cell)}
                       </AppText>
-                      <View importantForAccessibility="no-hide-descendants" style={{ width: "70%", height: 4, borderRadius: radius.pill, backgroundColor: c.line, overflow: "hidden" }}>
-                        <View style={{ width: `${Math.round(kcalBarFraction(cell) * 100)}%`, height: 4, backgroundColor: c.ink }} />
-                      </View>
-                      <AppText variant="caption" importantForAccessibility="no-hide-descendants" style={{ minHeight: 16 }}>
-                        {cell.training ? TRAINING_MARK[cell.training] : ""}
-                        {cell.races.length > 0 ? "⚑" : ""}
-                        {cell.keyDayCarbs ? t(`nutrition.calendar.keyDayMark.${cell.keyDayCarbs}`) : ""}
-                        {cell.raceWeekCarbs ? t("nutrition.calendar.raceWeekCarbs.mark") : ""}
-                      </AppText>
+                      <FoodBarMark cell={cell} />
+                      <SessionDots cell={cell} />
                     </Pressable>
                   ))}
                 </View>
@@ -249,14 +260,20 @@ function CalendarBody() {
             </View>
           )}
           <View style={{ gap: space.xs }}>
-            {(["onTarget", "under", "over", "open", "trained", "race"] as const).map((k) => (
+            {/* The food bar is drawn only in the month grid. */}
+            {(view === "month" ? (["bar", "done", "planned"] as const) : (["done", "planned"] as const)).map((k) => (
               <AppText key={k} variant="caption" tone="muted">
-                {t(`nutrition.calendar.legend.${k}`)}
+                {t(`nutrition.calendar.marks.${k}`)}
               </AppText>
             ))}
-            {health ? (
+            {health && view === "month" ? (
               <AppText variant="caption" tone="muted">
                 {t("nutrition.calendar.legend.marks")}
+              </AppText>
+            ) : null}
+            {data.weeks.flat().some((x) => x.races.length > 0) ? (
+              <AppText variant="caption" tone="muted">
+                {`⚑ ${t("nutrition.calendar.marks.race")}`}
               </AppText>
             ) : null}
           </View>
@@ -275,6 +292,7 @@ function CalendarBody() {
               ))}
             </View>
             <StrengthDayLinks day={sheetDay} onOpen={() => setSheetDay(null)} />
+            {health === true && sheetDay <= today ? <DayBody key={sheetDay} day={sheetDay} onSaved={() => void refresh()} /> : null}
             <Button
               label={t("nutrition.calendar.openDay")}
               onPress={() => {

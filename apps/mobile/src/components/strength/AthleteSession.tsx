@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from "react";
 import { router } from "expo-router";
-import { useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { useWindowDimensions, Vibration, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatDuration, formatKg, formatLoad, countUnseenReplies, formatPrescription, isReplyUnseen, lastTime, markRepliesSeen, type ExerciseHistoryEntry, type PlannedSet, type SeenReplies, type StrengthExerciseLog, type StrengthPrescription, type StrengthProgram, type StrengthSetLog } from "@wydolni/core";
 import { parseDecimalInRange } from "@wydolni/core/calculators";
@@ -9,11 +9,12 @@ import { parsePastedRows, setsToNumber } from "@wydolni/core/strength-paste";
 import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, setSlots, slotLog, statusFromSets, type SetSlot } from "@wydolni/core/strength-session";
 import type { LibraryEntry } from "@wydolni/core/strength-library";
 import { sessionAsText } from "@wydolni/core/strength-session-text";
-import { programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
+import { isCoachProgram, programForAthlete, type LoadedProgram } from "@wydolni/data/strength";
 import { borderWidth, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { Chips } from "@/components/nutrition/parts";
 import { useLocalData } from "@/components/plan/data";
+import { FromCoachLine } from "./FromCoachLine";
 import { useAccount } from "@/lib/account";
 import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
@@ -40,6 +41,9 @@ import { LibraryPickerSheet, type PickedPlan } from "./LibraryPicker";
 
 const MAX = { reps: 999, distance: 10000, load: 1000, rir: 10 } as const;
 const REST_STEP_S = 30;
+
+/** Pause, buzz, pause, buzz (ms) — the end of the rest without looking at the screen. */
+const REST_DONE_VIBRATION = [0, 250, 150, 250];
 type ViewNode = ComponentRef<typeof View>;
 /** Space the rest sheet and the tab bar take at the bottom of the window; the next set must end above it. */
 const REST_SHEET_RESERVE = 300;
@@ -77,7 +81,7 @@ async function syncStatus(rx: StrengthPrescription): Promise<void> {
 
 const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim());
 
-export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
+export function AthleteSessionScreen({ day = null, opened = null }: { day?: string | null; opened?: string | null }) {
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
@@ -92,6 +96,12 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
   const signedIn = useAccount().status === "signedIn";
   const { height: windowHeight } = useWindowDimensions();
   const scrollRef = useRef<ScreenHandle>(null);
+  // "Gotowe plany" sends the new plan here, so it is the one shown and not an older one.
+  const [openedSeen, setOpenedSeen] = useState<string | null>(null);
+  if (opened !== openedSeen) {
+    setOpenedSeen(opened);
+    if (opened !== null) { setProgramId(opened); setSessionId(null); }
+  }
   const scrollY = useRef(0);
   const nextNode = useRef<ViewNode | null>(null);
   const restEnd = rest?.endsAt ?? null;
@@ -142,6 +152,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         ) : (
           <AppText variant="title">{program.title}</AppText>
         )}
+        {isCoachProgram(program) && program.authorId ? <FromCoachLine coachId={program.authorId} /> : null}
         {sessions.length > 1 ? (
           <Chips
             label={t("strength.athlete.sessions")}
@@ -157,7 +168,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
           />
         ) : null}
         {chosen ? (
-          <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} nextNode={nextNode} seen={seen} seenAtOpen={seenAtOpen} onSeen={setSeen} />
+          <SessionView key={chosen.session.id} coached={isCoachProgram(program)} items={chosen.items} history={data.history} reload={reload} startRest={startRest} nextNode={nextNode} seen={seen} seenAtOpen={seenAtOpen} onSeen={setSeen} />
         ) : (
           <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
         )}
@@ -173,6 +184,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         {chosen ? <Button variant="secondary" label={t("strength.picker.open")} onPress={() => setPicking(true)} /> : null}
         {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
         <StrengthTonnageStrip version={updatedAt} />
+        <TextLink label={t("strength.ready.open")} onPress={() => router.push("/silownia-plany")} underline />
         {signedIn ? null : <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>}
         <TextLink label={t("strength.mobile.weekEntry")} onPress={() => router.push("/silownia-tydzien")} underline />
         <AppText variant="caption" tone="muted">{t("strength.mobile.webEditor")}</AppText>
@@ -257,7 +269,8 @@ function PastePlan({ onCreated }: { onCreated: (id: string, pick: boolean) => vo
   }
   return (
     <>
-      <EmptyState icon="plan" variant="page" title={t("strength.athlete.emptyTitle")} text={t("strength.mobile.emptyText")} />
+      <EmptyState icon="plan" variant="page" title={t("strength.athlete.emptyTitle")} text={t("strength.ready.emptyText")} />
+      <Button label={t("strength.ready.pick")} onPress={() => router.push("/silownia-plany")} />
       <Card>
         <Field label={t("strength.mobile.programTitle")} placeholder={t("strength.mobile.programPlaceholder")} value={title} onChangeText={setTitle} />
         <Field
@@ -269,14 +282,14 @@ function PastePlan({ onCreated }: { onCreated: (id: string, pick: boolean) => vo
           error={error}
           style={{ minHeight: space.xxl * 4, textAlignVertical: "top" }}
         />
-        <Button label={t("strength.mobile.create")} onPress={() => void create()} />
+        <Button variant="secondary" label={t("strength.mobile.create")} onPress={() => void create()} />
       </Card>
       <Button variant="secondary" label={t("strength.picker.fromLibraryPlan")} onPress={() => void fromLibrary()} />
     </>
   );
 }
 
-function SessionView({ items, history, reload, startRest, nextNode, seen, seenAtOpen, onSeen }: { items: Item[]; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; nextNode: RefObject<ViewNode | null>; seen: SeenReplies | null; seenAtOpen: SeenReplies | null; onSeen: (seen: SeenReplies) => void }) {
+function SessionView({ coached, items, history, reload, startRest, nextNode, seen, seenAtOpen, onSeen }: { coached: boolean; items: Item[]; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; nextNode: RefObject<ViewNode | null>; seen: SeenReplies | null; seenAtOpen: SeenReplies | null; onSeen: (seen: SeenReplies) => void }) {
   // Replies that were new when the session opened keep their marker while it is open; then they count as seen.
   const freshIds = useMemo(
     () => (seenAtOpen === null ? null : new Set(items.filter((i) => isReplyUnseen(i.log, seenAtOpen)).map((i) => i.prescription.id))),
@@ -309,7 +322,7 @@ function SessionView({ items, history, reload, startRest, nextNode, seen, seenAt
       )}
       {progress.complete ? <Notice><AppText>{t("strength.athlete.complete")}</AppText></Notice> : null}
       {items.map((item) => (
-        <ExerciseCard key={item.prescription.id} item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds?.has(item.prescription.id) ?? false} />
+        <ExerciseCard key={item.prescription.id} coached={coached} item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds?.has(item.prescription.id) ?? false} />
       ))}
     </NextSetContext.Provider>
   );
@@ -339,7 +352,7 @@ function Aside({ title, text }: { title: string; text: string }) {
   );
 }
 
-function ExerciseCard({ item, history, reload, startRest, replyIsNew }: { item: Item; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; replyIsNew: boolean }) {
+function ExerciseCard({ coached, item, history, reload, startRest, replyIsNew }: { coached: boolean; item: Item; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; replyIsNew: boolean }) {
   const { prescription: rx, log } = item;
   const [skipping, setSkipping] = useState(false);
   const [usedKg, setUsedKg] = useState<number | null>(null);
@@ -371,7 +384,7 @@ function ExerciseCard({ item, history, reload, startRest, replyIsNew }: { item: 
           </AppText>
         ) : null}
       </View>
-      {rx.coachComment.trim() !== "" ? <Aside title={t("strength.athlete.coachComment")} text={rx.coachComment} /> : null}
+      {rx.coachComment.trim() !== "" ? <Aside title={t(coached ? "strength.athlete.coachComment" : "strength.athlete.planNote")} text={rx.coachComment} /> : null}
       {isHttpUrl(rx.videoUrl) ? <TextLink label={t("strength.athlete.video")} onPress={() => void openExternal(rx.videoUrl.trim())} underline /> : null}
       <ExerciseHistory rx={rx} history={history} usedKg={usedKg} onUse={setUsedKg} />
 
@@ -600,6 +613,12 @@ function RestBar({ rest, onAdd, onSkip }: { rest: Rest; onAdd: () => void; onSki
   }, []);
   const left = Math.max(0, Math.ceil((rest.endsAt - now) / 1000));
   const finished = left === 0;
+  // One buzz when the countdown reaches zero while the screen is on (phone in a hand or on a bench); not when the bar opens already finished.
+  const wasRunning = useRef(!finished);
+  useEffect(() => {
+    if (finished && wasRunning.current) Vibration.vibrate(REST_DONE_VIBRATION);
+    wasRunning.current = !finished;
+  }, [finished]);
   return (
     <View
       accessibilityLiveRegion={finished ? "polite" : "none"}

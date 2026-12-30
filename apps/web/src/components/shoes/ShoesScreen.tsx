@@ -9,6 +9,7 @@ import { t } from "@wydolni/ui-tokens/i18n";
 import { StorageNote } from "@/components/auth/StorageNote";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { SaveError } from "@/components/ui/SaveError";
 import { useSave } from "@/components/ui/useSave";
 import { Card } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -218,9 +219,9 @@ function ShoeItem({ shoe, repo, fromJournal, today, onSaved }: { shoe: Shoe & { 
   const name = shoeName(shoe);
   const retired = shoe.status === "retired";
 
+  const write = useSave();
   async function act(fn: () => Promise<unknown>) {
-    await fn();
-    onSaved();
+    if (await write.run(fn)) onSaved();
   }
 
   return (
@@ -307,6 +308,7 @@ function ShoeItem({ shoe, repo, fromJournal, today, onSaved }: { shoe: Shoe & { 
           />
         </div>
       )}
+      <SaveError show={write.error} />
     </li>
   );
 }

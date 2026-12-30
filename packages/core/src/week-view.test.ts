@@ -52,3 +52,21 @@ describe("weekView", () => {
     expect(weekView({ ...base, planned: [], done: [] }).days.every((d) => !d.mealsLogged)).toBe(true);
   });
 });
+
+describe("weekView sessions", () => {
+  const base = { date: "2026-12-02", today: "2026-12-02", planned: [], done: [] };
+
+  it("keeps each day's sessions and strength and calls only an empty day free", () => {
+    const v = weekView({
+      ...base,
+      sessions: [{ date: "2026-12-01", name: "Marszobieg", code: null, race: false }],
+      strength: [{ date: "2026-12-03", label: "A", done: false }],
+      trainedDates: ["2026-12-04"],
+    });
+    expect(v.empty).toBe(false);
+    expect(v.days[1]).toMatchObject({ sessions: [{ name: "Marszobieg", code: null, race: false }], free: false });
+    expect(v.days[3]).toMatchObject({ strength: [{ label: "A", done: false }], free: false });
+    expect(v.days[4]!.free).toBe(false);
+    expect(v.days[0]!.free).toBe(true);
+  });
+});

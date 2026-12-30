@@ -25,7 +25,7 @@ import { useSave } from "@/components/ui/useSave";
 import { CsvDownloadButton } from "@/components/ui/CsvDownloadButton";
 import { getStore } from "@/lib/data";
 import { type Athlete, loadAthlete, repos, useLocalData } from "./data";
-import { dayLabel, dayMonth, parseDecimal, parseIntOrNull, parseTime } from "./format";
+import { dayLabel, dayMonth, parseDecimal, parseIntOrNull, parseRaceTime, parseTime } from "./format";
 import {
   DISTANCE_CHOICES,
   type DistanceChoice,
@@ -187,7 +187,7 @@ export function RacesView() {
 
 // --- formularz startu ----------------------------------------------------------------------
 
-function RaceForm({
+export function RaceForm({
   race,
   targetS = null,
   goalsTargetS = null,
@@ -210,14 +210,20 @@ function RaceForm({
   const [otherKm, setOtherKm] = useState(initialKm && distanceChoice(initialKm) === "other" ? formatKm(initialKm, 3) : "");
   const [priority, setPriority] = useState<RacePriority>(race?.priority ?? "A");
   const initialGoal = targetS ? formatDuration(targetS) : "";
-  const [goal, setGoal] = useState(initialGoal);
+  const [goal, setGoalText] = useState(initialGoal);
+  const [goalTouched, setGoalTouched] = useState(false);
+  const setGoal = (text: string) => {
+    setGoalText(text);
+    setGoalTouched(true);
+  };
   const [elevation, setElevation] = useState(pacing.elevationGainM ? String(pacing.elevationGainM) : "");
   const [location, setLocation] = useState(race?.location ?? "");
   const [notes, setNotes] = useState(race?.notes ?? "");
   const [submitted, setSubmitted] = useState(false);
 
   const km = choice === "other" ? parseDecimal(otherKm) : DISTANCE_CHOICES[choice];
-  const goalS = goal.trim() === "" ? null : parseTime(goal);
+  // A stored target that was not touched stays as it is, also when only the distance changes.
+  const goalS = goal.trim() === "" ? null : !goalTouched ? parseTime(goal) : parseRaceTime(goal, km !== null && km >= 1 && km <= 100 ? km : null);
   const elev = elevation.trim() === "" ? null : parseIntOrNull(elevation);
   const errors = {
     name: submitted && name.trim() === "" ? t("races.form.nameError") : undefined,
@@ -248,7 +254,7 @@ function RaceForm({
           distance_m: distanceM,
           priority,
           // cel wpisany w Celach zostaje tam, dopóki biegacz nie zmieni go tutaj
-          ...(goal !== initialGoal ? { goal_time_s: goalS } : {}),
+          ...(goalTouched ? { goal_time_s: goalS } : {}),
           location: location.trim() || null,
           notes: notes.trim() || null,
         });
@@ -533,16 +539,18 @@ export function ResultForm({
   const [place, setPlace] = useState(result?.place_overall ? String(result.place_overall) : "");
   const [lessons, setLessons] = useState(result?.lessons ?? "");
   const [submitted, setSubmitted] = useState(false);
-  const timeS = parseTime(time);
+  const timeS = parseRaceTime(time, raceKm(race));
   const error = (submitted || time !== "") && timeS === null ? t("races.result.timeError") : undefined;
-  const { ref, attempt } = useFocusFirstError<HTMLDivElement>(error ? 1 : 0);
+  const placeOverall = parseIntOrNull(place);
+  const placeError = place.trim() !== "" && !placeOverall ? t("races.result.placeError") : undefined;
+  const { ref, attempt } = useFocusFirstError<HTMLDivElement>((error ? 1 : 0) + (placeError ? 1 : 0));
 
   const [saveError, setSaveError] = useState(false);
   const saving = useSave();
 
   async function save() {
     setSubmitted(true);
-    if (timeS === null) return attempt();
+    if (timeS === null || placeError) return attempt();
     setSaveError(false);
     try {
       const r = repos().races;
@@ -553,7 +561,7 @@ export function ResultForm({
         : null;
       await r.setResult(race.id, {
         officialTimeS: timeS,
-        placeOverall: parseIntOrNull(place),
+        placeOverall,
         lessons: lessons.trim() || null,
         ...(activity ? { activityId: activity.id, splits: rows } : {}),
       });
@@ -576,7 +584,7 @@ export function ResultForm({
             </Button>
           ) : null}
         </div>
-        <Field label={t("races.result.place")} inputMode="numeric" numeric value={place} onChange={(e) => setPlace(e.target.value)} />
+        <Field label={t("races.result.place")} inputMode="numeric" numeric value={place} onChange={(e) => setPlace(e.target.value)} error={placeError} />
       </div>
       <Field label={t("races.result.lessons")} hint={t("races.result.lessonsHint")} value={lessons} onChange={(e) => setLessons(e.target.value)} />
       {saveError ? (

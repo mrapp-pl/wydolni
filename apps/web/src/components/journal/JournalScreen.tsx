@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { filterActivities, JOURNAL_PERIODS, journalQuery, periodRange, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
+import { filterActivities, hillyFromSearch, JOURNAL_PERIODS, journalQuery, periodRange, searchWithHilly, sportsInRows, type JournalPeriod } from "@wydolni/core/activity-filter";
 import { groupByWeek, sliceWeeks, weekStartOf, type ActivitySport } from "@wydolni/core/activity-model";
 import { todayLocal } from "@wydolni/core/calendar";
+import { hasShortLoadHistory } from "@wydolni/core/training-load";
 import { HILLY_MIN_CLIMB_PER_KM, isHilly } from "@wydolni/core/climb";
 import type { ActivityRow } from "@wydolni/data/activities";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
@@ -103,7 +104,14 @@ export function JournalScreen() {
   const [sport, setSport] = useState<ActivitySport | null>(null);
   const [period, setPeriod] = useState<JournalPeriod>("all");
   const [query, setQuery] = useState("");
-  const [hilly, setHilly] = useState(false);
+  // `?teren=pagorkowate` (e.g. the race page link, #2230) turns the hilly filter on; a click overrides it and updates the URL.
+  const hillyLinked = useSyncExternalStore(noSubscription, () => hillyFromSearch(window.location.search), () => false);
+  const [hillyChoice, setHillyChoice] = useState<boolean | null>(null);
+  const hilly = hillyChoice ?? hillyLinked;
+  const setHilly = (on: boolean) => {
+    setHillyChoice(on);
+    window.history.replaceState(window.history.state, "", `${window.location.pathname}${searchWithHilly(window.location.search, on)}${window.location.hash}`);
+  };
   const filtered = rows ? filterActivities(rows, { sports: sport ? [sport] : [], query, hilly, ...periodRange(period, todayLocal()) }) : [];
   const filterActive = sport !== null || period !== "all" || hilly || journalQuery(query) !== null;
   const allWeeks = rows ? groupByWeek(filtered) : [];
@@ -130,6 +138,7 @@ export function JournalScreen() {
   };
   // Bieżąca data dopiero po wczytaniu danych (na kliencie) — nie w trakcie prerenderu.
   const thisWeek = rows ? weekStartOf(todayLocal()) : null;
+  const loadCardLast = rows !== null && hasShortLoadHistory(rows.map((r) => ({ date: r.local_date })), todayLocal());
 
   return (
     <PanelPage
@@ -201,7 +210,7 @@ export function JournalScreen() {
         <ImportCard key="import" repo={repo} onImported={reload} />
         <DuplicatesCard repo={repo} links={links} rows={rows} onChanged={reload} />
         <ConsistencyCard rows={rows} today={todayLocal()} />
-        <LoadCard rows={rows} today={todayLocal()} />
+        {loadCardLast ? null : <LoadCard key="load" rows={rows} today={todayLocal()} />}
         <WeekEffortCard repo={repo} profile={profileRepo} rows={rows} today={todayLocal()} />
         <JournalFilter sports={sportsInRows(rows)} sport={sport} period={period} shown={filtered.length} query={query} onQuery={(v) => { setQuery(v); resetPaging(); }} onSport={(v) => { setSport(v); resetPaging(); }} onPeriod={(v) => { setPeriod(v); resetPaging(); }} hilly={hilly} onHilly={rows.some(isHilly) ? (v) => { setHilly(v); resetPaging(); } : undefined} />
         {filtered.length === 0 && filterActive ? (
@@ -259,6 +268,8 @@ export function JournalScreen() {
             {t("journal.week.showEarlier")}
           </Button>
         ) : null}
+        {/* Under four weeks the card only reports progress, so the runs come first (#2445). */}
+        {loadCardLast ? <LoadCard key="load" rows={rows} today={todayLocal()} /> : null}
         <p role="status" className="sr-only">
           {revealed > 0 ? tp("journal.week.revealed", revealed) : ""}
         </p>

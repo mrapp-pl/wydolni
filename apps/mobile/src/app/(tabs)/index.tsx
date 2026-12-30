@@ -13,7 +13,7 @@ import { formatKm, formatTimeRange, parseWorkKm, weekNumbers } from "@wydolni/co
 import { formatPace } from "@wydolni/core/time";
 import { lastWeekRecapView, lastWeekStart, streakExplainer, streakShieldNote, streakSummary, weekRecap, type RecapDay } from "@wydolni/core/week-recap";
 import { raceCountdownShareText, weekShareCard, weekShareText } from "@wydolni/core/week-share";
-import { catalogCodeFromId, planDayKm } from "@wydolni/data/plan";
+import { catalogCodeFromId, planDayHeadline, planDayKm } from "@wydolni/data/plan";
 import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { TomorrowLine } from "@/components/plan/TomorrowLine";
@@ -24,15 +24,19 @@ import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { LastWeekCard } from "@/components/plan/LastWeekCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { useStrengthOn } from "@/lib/coaching";
+import { GymInviteCard } from "@/components/strength/GymInviteCard";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
 import { MissedStrengthCard } from "@/components/strength/MissedStrengthCard";
-import { StrengthTodayCard } from "@/components/strength/StrengthTodayCard";
+import { StrengthTodayCard, strengthStateOn } from "@/components/strength/StrengthTodayCard";
 import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
-import { readinessView } from "@wydolni/core/readiness";
+import { EXTRA_LOAD_DAYS, readinessView } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
+import { daysSinceWeighIns, hasOpenRunLog, keepsFoodDiary, todayActions, todaySession, weighInDue } from "@wydolni/core/today-focus";
+import { LAST_HARD_SESSION_DAYS, lastHardSession } from "@wydolni/core/last-hard-session";
+import { TodayPrimaryAction } from "@/components/plan/TodayPrimaryAction";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { MoodCard } from "@/components/plan/MoodCard";
 import { StepsWeekCard } from "@/components/plan/StepsWeekCard";
@@ -41,6 +45,8 @@ import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import { ReluctanceCard } from "@/components/plan/ReluctanceCard";
 import { FirstRunCard, readFirstRunDismissed } from "@/components/plan/FirstRunCard";
 import { isRaceDay, PlanDayItem } from "@/components/plan/PlanDayItem";
+import { RunNote } from "@/components/plan/RunNote";
+import { asksRunNote, loggedRunRowId } from "@wydolni/core/run-note";
 import { Badge } from "@/components/ui/Badge";
 import { Row } from "@/components/ui/Row";
 import { Stat } from "@/components/ui/Stat";
@@ -67,7 +73,12 @@ async function load(today: string) {
   // Readiness uses sleep / resting HR / HRV: health data, shown only with the health consent.
   const health = await consents.isGranted("health_data");
   const lastStart = lastWeekStart(today);
-  const [athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday, wellnessRows, lastDays] = await Promise.all([
+  // The food diary and the weigh-in (entered on the Food screen) need the nutrition consent.
+  const food = await consents.isGranted("nutrition_data");
+  const [strength, recentMeals, athlete, days, executed, upcoming, history, recent, futurePlan, mealsToday, wellnessRows, lastDays, sessions] = await Promise.all([
+    // Optional: without it the primary button just never points at strength.
+    strengthStateOn(today).catch(() => "none" as const),
+    food ? nutrition.mealsBetween(addDays(today, -7), today) : Promise.resolve([]),
     loadAthlete(today),
     repos.plan.listRange(week[0]!, week[6]!),
     repos.plan.executed(week[0]!, week[6]!),
@@ -81,6 +92,8 @@ async function load(today: string) {
     // 67 dni: zakres HRV (60 dni przed oknem 7 dni, #2109) — wcześniej 45.
     health ? wellness.range(addDays(today, -(HRV_TREND.bandDays + HRV_TREND.days)), today) : Promise.resolve(null),
     repos.plan.listRange(lastStart, addDays(lastStart, 6)),
+    // Sessions of the last days for the "last hard session" line on the readiness card (health consent only, as the card).
+    health ? repos.plan.recentSessions(addDays(today, -LAST_HARD_SESSION_DAYS - 1), today).catch(() => []) : Promise.resolve([]),
   ]);
   return {
     athlete,
@@ -94,15 +107,18 @@ async function load(today: string) {
     hasUpcomingPlan: futurePlan.length > 0,
     upcomingDays: futurePlan,
     wellnessRows,
+    lastHard: lastHardSession(sessions, new Date()),
     lastDays,
     kcalToday: mealsToday.reduce((sum, m) => sum + (m.kcal ?? 0), 0),
+    strength,
+    food: food ? { mealDays: recentMeals.map((m) => m.day), mealTypes: mealsToday.map((m) => m.meal_type) } : null,
   };
 }
 
 export default function TodayScreen() {
   const { c } = useAppTheme();
   const { data, today, failed, reload, refresh, refreshing, refreshFailed, updatedAt } = useLocalData(load);
-  const strengthLoad = useStrengthLoad(28);
+  const strengthLoad = useStrengthLoad(EXTRA_LOAD_DAYS);
   const [firstRunSkipped, setFirstRunSkipped] = useState<boolean | null>(null);
   const [streakHelpOpen, setStreakHelpOpen] = useState(false);
   const [breakShown, setBreakShown] = useState(false);
@@ -119,10 +135,13 @@ export default function TodayScreen() {
     );
   }
   const todays = data.days.filter((d) => d.day === today);
-  // A still-planned run today (race days and finished or skipped days are not judged), as on the web Today card.
-  const plannedRow = todays.find((d) => d.status === "planned" && d.catalog_unit_id !== null);
-  const plannedToday = plannedRow ? { kind: "run" as const, unit: catalogCodeFromId(plannedRow.catalog_unit_id) } : null;
   const doneToday = data.executed.find((e) => e.date === today);
+  // The run still ahead today, as on the web Today card: race days, finished or skipped days and a run already in the journal are not judged.
+  const sessionRows = todays.map((d) => ({ status: d.status, race: isRaceDay(d), id: d.id, plannedKm: planDayKm(d) }));
+  const runLogged = hasOpenRunLog(sessionRows, doneToday);
+  const runRowId = loggedRunRowId(sessionRows, doneToday);
+  const plannedRow = runLogged ? undefined : todays.find((d) => d.status === "planned" && d.catalog_unit_id !== null);
+  const plannedToday = plannedRow ? { kind: "run" as const, unit: catalogCodeFromId(plannedRow.catalog_unit_id) } : null;
   const tomorrow = updatedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(updatedAt))) : null;
   const icsCandidates = todays.filter((d) => !isRaceDay(d) && !doneToday);
   const next = data.upcoming[0];
@@ -193,6 +212,28 @@ export default function TodayScreen() {
   const readinessToday = data.wellnessRows ? readinessView(data.wellnessRows, today, runLoadStatus(data.loadDays, today)) : null;
   const readinessVerdict = readinessToday?.kind === "ready" ? readinessToday.verdict : null;
 
+  // The one primary button (#2422), from the same core rule as the web panel.
+  const running = mode !== "lifestyle";
+  const session = running
+    ? todaySession(todays.map((d) => ({ status: d.status, race: isRaceDay(d) })), data.days.length > 0)
+    : "none";
+  const open = todays.filter((d) => d.status === "planned");
+  const nextOpen = (session === "race" ? open.find(isRaceDay) : open[0]) ?? null;
+  const hour = updatedAt !== null ? warsawHour(new Date(updatedAt)) : null;
+  const primary = firstRun
+    ? null
+    : todayActions({
+        hour,
+        running,
+        session,
+        runLogged,
+        verdict: readinessVerdict,
+        hasPlan: data.hasUpcomingPlan,
+        strength: strengthOn ? data.strength : "none",
+        food: data.food ? { keepsDiary: keepsFoodDiary(data.food.mealDays, today), mealTypes: data.food.mealTypes } : null,
+        weighInDue: data.food !== null && weighInDue(daysSinceWeighIns((data.wellnessRows ?? []).map((w) => ({ day: w.day, weightKg: w.weight_kg })), today)),
+      }).primary;
+
   // Plan block (§5.1 point 2): one change proposal at a time, today's session, "Nie chce mi się" right under it (108).
   const planBlock = (
     <>
@@ -201,15 +242,18 @@ export default function TodayScreen() {
       <Card>
         <AppText variant="title">{t("plan.today.planned")}</AppText>
         {todays.length > 0 ? (
-          todays.map((row, i) => (
-            <PlanDayItem
-              key={row.id}
-              row={row}
-              athlete={data.athlete}
-              executedKm={i === 0 && doneToday ? doneToday.distanceKm : null}
-              raceName={data.upcoming.find((r) => r.id === row.race_id)?.name}
-              onChanged={reload}
-            />
+          todays.map((row) => (
+            <View key={row.id} style={{ gap: space.xs }}>
+              <PlanDayItem
+                row={row}
+                athlete={data.athlete}
+                executedKm={doneToday && row.id === runRowId ? doneToday.distanceKm : null}
+                raceName={data.upcoming.find((r) => r.id === row.race_id)?.name}
+                onChanged={reload}
+                hideDone={primary === "confirm" && row.id === nextOpen?.id}
+              />
+              {asksRunNote({ status: row.status, ran: row.id === runRowId }) ? <RunNote row={row} onChanged={reload} /> : null}
+            </View>
           ))
         ) : (
           <EmptyState
@@ -269,7 +313,20 @@ export default function TodayScreen() {
       </View>
       {firstRun ? <FirstRunCard userType={mode} onDismiss={() => setFirstRunSkipped(true)} /> : null}
       {/* Order by moment (ux-kierunek §5.1, #2160, as on the web home #925): state, plan, food, then the rest. */}
-      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)} plannedToday={plannedToday} /> : null}
+      {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)} plannedToday={plannedToday} lastHard={data.lastHard} /> : null}
+      {primary ? (
+        <TodayPrimaryAction
+          kind={primary}
+          hour={hour}
+          sessionName={nextOpen ? planDayHeadline(nextOpen, data.upcoming.find((r) => r.id === nextOpen.race_id)?.name).text : null}
+          raceId={nextOpen?.race_id ?? null}
+          onConfirm={async () => {
+            if (!nextOpen) return;
+            await repos.plan.setStatus(nextOpen.id, "done");
+            reload();
+          }}
+        />
+      ) : null}
       {/* Lifestyle mode: the meal is the primary action (decision 70), so food comes before the plan. */}
       {mode === "lifestyle" ? foodBlock : planBlock}
       {mode === "lifestyle" ? planBlock : foodBlock}
@@ -342,6 +399,7 @@ export default function TodayScreen() {
           />
         )}
       </Card>
+      {data.hasUpcomingPlan ? <GymInviteCard /> : null}
       {data.wellnessRows ? <MoodCard today={today} /> : null}
       {data.wellnessRows ? <StepsWeekCard today={today} /> : null}
       {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
