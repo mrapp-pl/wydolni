@@ -1,8 +1,8 @@
-import { useSyncExternalStore } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import { useFocusEffect } from "expo-router";
 import { isStrengthOn } from "@wydolni/core/app-modules";
 import { accountFact } from "@wydolni/data/account-fact";
-import { hasProgramFromCoach } from "@wydolni/data/coach-program";
+import { hasCoach, hasProgramFromCoach } from "@wydolni/data/coach-program";
 import { useModules } from "./modules";
 import { supabase } from "./supabase";
 
@@ -64,4 +64,24 @@ export function useStrengthOn(): { on: boolean; ready: boolean } {
   useFocusEffect(ask);
   const on = isStrengthOn(ready ? modules : null, fromCoach === true);
   return { on, ready: on || (ready && fromCoach !== null) };
+}
+
+const anyCoach = accountFact(() => supabase, hasCoach);
+
+/** Does anyone coach this account? null until known; asked again when a screen gets focus. */
+export function useHasCoach(): boolean | null {
+  const [coached, setCoached] = useState<boolean | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      anyCoach().then(
+        (yes) => alive && setCoached(yes),
+        () => alive && setCoached(false),
+      );
+      return () => {
+        alive = false;
+      };
+    }, []),
+  );
+  return coached;
 }

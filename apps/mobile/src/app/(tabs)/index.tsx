@@ -24,6 +24,7 @@ import { dayLabel, dayMonth, weekdayLong } from "@/components/plan/format";
 import { LastWeekCard } from "@/components/plan/LastWeekCard";
 import { sharePlanWeekIcs } from "@/components/plan/exportPlanIcs";
 import { useStrengthOn } from "@/lib/coaching";
+import { GymInviteCard } from "@/components/strength/GymInviteCard";
 import { AdherenceCard } from "@/components/plan/AdherenceCard";
 import { BreakReturnCard } from "@/components/plan/BreakReturnCard";
 import { MissedStrengthCard } from "@/components/strength/MissedStrengthCard";
@@ -348,6 +349,7 @@ export default function TodayScreen() {
           />
         )}
       </Card>
+      {data.hasUpcomingPlan ? <GymInviteCard /> : null}
       {data.wellnessRows ? <MoodCard today={today} /> : null}
       {data.wellnessRows ? <StepsWeekCard today={today} /> : null}
       {lastWeek ? <LastWeekCard view={lastWeek} onOpenPlan={() => router.navigate("/plan")} /> : null}
