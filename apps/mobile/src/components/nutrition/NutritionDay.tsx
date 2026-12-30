@@ -295,6 +295,11 @@ export function NutritionDay() {
     const y = sectionY.current[key];
     if (y !== undefined) scrollRef.current?.scrollTo({ y: Math.max(0, y - space.md), animated: true });
   }, []);
+  // A tap on a row of the week card (far down the screen) opens that day and goes back up, where its meals are.
+  const openDay = useCallback((d: string) => {
+    setDay(d);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, []);
   // Add row under the summary: opens the right step of "Nowy posiłek" (and the barcode camera) and scrolls to it.
   const [addRequest, setAddRequest] = useState<AddMealRequest | null>(null);
   const openAdd = useCallback(
@@ -587,7 +592,7 @@ export function NutritionDay() {
 
       {data.health ? <WellnessDayCard key={day} day={day} row={data.wellness.find((w) => w.day === day) ?? null} repo={repos.wellness} onSaved={reload} /> : null}
 
-      <WeekCard key={`week-${day}`} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} />
+      <WeekCard key={`week-${day}`} day={day} nutrition={repos.nutrition} store={store} input={weekInput} health={data.goalFrom !== null} consent={data.health} onPickDay={openDay} />
 
       <Disclosure label={t("nutrition.moreTitle")} hint={t("nutrition.moreHint")} testID="nutrition-more">
         {data.settings && editingSettings ? (
