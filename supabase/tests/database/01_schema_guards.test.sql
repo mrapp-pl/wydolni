@@ -17,7 +17,7 @@ select tables_are('public', array[
 
 select views_are('public', array[
   'public_profiles', 'public_races', 'public_race_results', 'public_shoes', 'public_post_comments', 'public_ideas',
-  'linked_profiles'
+  'linked_profiles', 'linked_wellness_days', 'linked_races', 'linked_race_results', 'linked_meals'
 ], 'tylko znane widoki publiczne');
 
 select is_empty($$

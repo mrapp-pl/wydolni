@@ -214,7 +214,9 @@ export function FoodToday({ food, ownButton = true, onAddWater }: { food: FoodTo
             </p>
           </>
         ) : (
-          <p className="text-xs text-muted">{t("dashboard.tiles.kcal.noTarget")}</p>
+          <Link href={kcal.missingHref ?? "/app/zywienie"} className="inline-flex min-h-10 items-center self-start text-sm text-ink underline underline-offset-2 hover:text-accent pointer-coarse:min-h-11">
+            {t("dashboard.tiles.kcal.noTarget")}
+          </Link>
         )}
       </div>
 

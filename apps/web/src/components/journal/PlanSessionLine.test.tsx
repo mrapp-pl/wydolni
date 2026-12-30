@@ -104,7 +104,7 @@ describe("the planned session on the workout page", () => {
     await repo.update(activity.id, { plan_day_id: session.id });
     const { text } = await show(activity.id);
     expect(text()).toContain("Z planu: 5×3 min");
-    expect(text()).toContain("1 z 5 powtórzeń w zakresie 3:55–4:00, ostatnie najszybsze. Szybciej: 1, wolniej: 3.");
+    expect(text()).toContain("1 z 5 powtórzeń w zakresie 3:55–4:00, ostatnie najszybsze. 1 powtórzenie szybciej, 3 wolniej.");
     expect(text()).toContain("Przerwa średnio 300 m, w planie 400 m.");
     expect(text()).not.toContain("Ostatni szybciej od pierwszego");
   });

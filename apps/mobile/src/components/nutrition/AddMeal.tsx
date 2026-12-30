@@ -11,6 +11,7 @@ import { fitsOwnFoods, type FoodLogEntry } from "@wydolni/core/food-log";
 import { mealTimeFieldState, usualMealTime } from "@wydolni/core/meal-time";
 import { learnedMealTypeForHour, type MealTimeSample } from "@wydolni/core/meal-type-habits";
 import { type AmountUnit, amountUnits, scaleFood } from "@wydolni/core/meals";
+import { usualMealIds } from "@wydolni/core/meal-review";
 import { portionChips, portionGramsFor, rangeFor, type PersonalPortion } from "@wydolni/core/personal-portions";
 import { isBarcode } from "@wydolni/core/off";
 import { isFrequentFood, rankFoodResults } from "@wydolni/core/food-search-rank";
@@ -35,8 +36,9 @@ import { PickedFoodStep, type PickedItem } from "./PickedFoodStep";
 import { EMPTY_QUICK, QuickMealStep } from "./QuickMealStep";
 import { SearchStep, type OffState } from "./SearchStep";
 import { TemplatesStep } from "./TemplatesStep";
+import { UsualMealStep } from "./UsualMealStep";
 
-export type AddMealSource = "search" | "line" | "plate" | "templates" | "quick";
+export type AddMealSource = "search" | "line" | "plate" | "usual" | "templates" | "quick";
 type Source = AddMealSource;
 
 /** Order from the add row above the meals: open this step (and the barcode camera); `n` changes on every tap. */
@@ -165,6 +167,10 @@ export function AddMeal({
     };
   }, [repo, day, data.recent]);
   const fits = remaining ? fitsOwnFoods(log, remaining, { today: day, mealType }, new Set(data.foods.map((f) => f.id))) : [];
+
+  const usualFoods = usualMealIds(eatAgain.map((f) => f.id), data.recent.map((f) => f.id))
+    .map((id) => eatAgain.find((f) => f.id === id) ?? data.recent.find((f) => f.id === id))
+    .filter((f): f is Food => f !== undefined);
 
   const q = query.trim();
   const own = q ? rankFoodResults(filterFoods(data.foods, q), usage, q).slice(0, 15) : [];
@@ -319,8 +325,9 @@ export function AddMeal({
         const row = await repo.addMeal({ day: data.day, meal_type: mealType, eaten_at, name: food.name, ...e });
         ids.push(row.id);
       }
-      if (ids.length > 0) confirmWithUndo(tp("nutrition.add.plateMode.added", ids.length), ids);
-      setStatus(tp("nutrition.add.plateMode.added", ids.length));
+      const doneKey = source === "usual" ? "nutrition.add.usual.added" : "nutrition.add.plateMode.added";
+      if (ids.length > 0) confirmWithUndo(tp(doneKey, ids.length), ids);
+      setStatus(tp(doneKey, ids.length));
       onSaved();
       return true;
     } catch {
@@ -362,7 +369,7 @@ export function AddMeal({
       </View>
       <Chips
         label={t("nutrition.add.source")}
-        options={(["search", "line", "plate", "templates", "quick"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
+        options={(["search", "line", "plate", "usual", "templates", "quick"] as const).map((s) => ({ value: s, label: t(`nutrition.add.sources.${s}`) }))}
         value={source}
         onChange={(s) => {
           setSource(s);
@@ -449,6 +456,8 @@ export function AddMeal({
         />
       ) : null}
 
+      {source === "usual" ? <UsualMealStep foods={usualFoods} portions={data.portions} saving={saving} failed={saveFailed} onConfirm={savePlate} /> : null}
+
       {source === "templates" ? (
         <TemplatesStep
           templates={data.templates}
@@ -496,7 +505,7 @@ export function AddMeal({
         />
       ) : null}
 
-      {saveFailed && source !== "line" && source !== "plate" ? (
+      {saveFailed && source !== "line" && source !== "plate" && source !== "usual" ? (
         <AppText tone="bad" accessibilityLiveRegion="polite">
           {t("common.saveError")}
         </AppText>

@@ -7,10 +7,11 @@ import { HEALTH_GOAL_KINDS } from "@wydolni/core/consent-scope";
 import { type GoalKind, dailyGoalProgress, validateSimpleGoal, weeklyKmProgress } from "@wydolni/core/goals";
 import { formatDuration } from "@wydolni/core/time";
 import { GOAL_KIND_DB, GoalValidationError, raceTargetS, type GoalRow } from "@wydolni/data/goals";
+import { raceKm } from "@wydolni/data/races";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { fmt, parseFieldNumber, toField } from "@/components/nutrition/format";
 import { repos as planRepos } from "@/components/plan/data";
-import { parseTime } from "@/components/plan/format";
+import { parseRaceTime } from "@/components/plan/format";
 import { countdownText } from "@/components/plan/race-logic";
 import { SectionTitle, Select } from "@/components/plan/ui";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -86,7 +87,8 @@ function SimpleGoalForm({ kind, row, goals, today, onDone }: { kind: SimpleKind;
   async function save(e: FormEvent) {
     e.preventDefault();
     focusInvalidSoon(e.currentTarget as HTMLFormElement);
-    const target = kind === "raceTime" ? parseTime(value) : parseFieldNumber(value);
+    const race = goals.races.find((r) => r.id === raceId);
+    const target = kind === "raceTime" ? parseRaceTime(value, race ? raceKm(race) : null) : parseFieldNumber(value);
     if (kind === "raceTime" && target === null) return setError(t("goals.simple.errors.time"));
     if (kind === "raceTime" && !raceId) return setError(t("goals.simple.errors.race"));
     // Zakresy celu sprawdza core (te same, co w repozytorium).

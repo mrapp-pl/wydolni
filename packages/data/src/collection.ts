@@ -64,6 +64,11 @@ export interface Collection<T extends BaseRow> {
   remove(id: string, seen?: WriteGuard): Promise<void>;
   /** Removes every row whose `field` is one of `values`, without reading them first. */
   removeIn(field: FilterField<T>, values: readonly string[]): Promise<void>;
+  /**
+   * Many rows at once, each only if it is still the version in `seen`. Returns the ids of the rows that were left alone,
+   * because somebody changed or removed them in the meantime.
+   */
+  removeSeen(seen: readonly T[]): Promise<string[]>;
   /** Wszystkie rekordy kolekcji (eksport danych użytkownika). */
   exportAll(): Promise<T[]>;
   /** Usuwa całą kolekcję (usunięcie konta w trybie lokalnym). */
@@ -127,6 +132,7 @@ export function localCollection<T extends BaseRow>(
     update: async (id, patch, seen) => (await target()).update(id, patch, seen),
     remove: async (id, seen) => (await target()).remove(id, seen),
     removeIn: async (field, values) => (await target()).removeIn(field, values),
+    removeSeen: async (seen) => (await target()).removeSeen(seen),
     exportAll: async () => (await target()).exportAll(),
     clear: async () => (await target()).clear(),
   };
@@ -223,6 +229,13 @@ export function deviceCollection<T extends BaseRow>(
       if (values.length === 0) return;
       const gone = has(field, values);
       await mutate((rows) => ({ rows: rows.filter((r) => !gone(r)), result: undefined }));
+    },
+    removeSeen(seen) {
+      return mutate((rows) => {
+        const versions = new Map(seen.map((r) => [r.id, r.updated_at ?? null]));
+        const gone = new Set(rows.filter((r) => versions.has(r.id) && versions.get(r.id) === (r.updated_at ?? null)).map((r) => r.id));
+        return { rows: rows.filter((r) => !gone.has(r.id)), result: seen.map((r) => r.id).filter((id) => !gone.has(id)) };
+      });
     },
     async exportAll() {
       return (await read()).sort(byCreated);

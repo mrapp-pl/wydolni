@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { addDays, isoWeekday } from "./calendar";
-import type { Level } from "./catalog";
+import { getUnit, isRotatedUnit, type Level } from "./catalog";
 import {
   CALMER_FACTOR,
   type BlockInput,
@@ -47,6 +47,15 @@ describe("raceKind i fazy", () => {
 });
 
 describe("blockPeakKm", () => {
+  it("the first week does not repeat the units of the week before the block", () => {
+    const units = (block: ReturnType<typeof generateBlock>) => block.days.flatMap((d) => (d.week === 1 && d.unit && isRotatedUnit(getUnit(d.unit)!) ? [d.unit] : []));
+    const first = units(generateBlock(input()));
+    expect(first.length).toBeGreaterThan(0);
+    const again = units(generateBlock({ ...input(), lastUnits: first }));
+    expect(again.length).toBeGreaterThan(0);
+    expect(again.filter((u) => first.includes(u))).toEqual([]);
+  });
+
   it("szczyt bez tygodnia startu (test #5: poziom A, 20 km, półmaraton za 14 tygodni)", () => {
     const block = generateBlock(
       input({ level: "A", baseWeeklyKm: 20, race: { date: addDays(TODAY, 14 * 7 - 1), distanceKm: 21.0975, name: "HM", priority: "A" } }),

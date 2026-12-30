@@ -1,6 +1,3 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readRouteCatalog } from "./route-catalog-files";
 
@@ -10,18 +7,12 @@ const route = {
 };
 
 describe("readRouteCatalog", () => {
-  it("brak katalogu = pusta lista", () => {
-    expect(readRouteCatalog(join(tmpdir(), "nie-ma-takiego-katalogu-tras"))).toEqual([]);
+  it("brak plików = pusta lista", () => {
+    expect(readRouteCatalog({})).toEqual([]);
   });
 
-  it("czyta poprawne trasy z podkatalogów miast i pomija błędne pliki", () => {
-    const dir = mkdtempSync(join(tmpdir(), "trasy-"));
-    mkdirSync(join(dir, "krakow"));
-    writeFileSync(join(dir, "krakow", "petla-parku.json"), JSON.stringify(route));
-    writeFileSync(join(dir, "krakow", "zly.json"), "{ nie json");
-    writeFileSync(join(dir, "krakow", "pusty.json"), JSON.stringify({ id: "x" }));
-    writeFileSync(join(dir, "README.md"), "# opis");
-    const routes = readRouteCatalog(dir);
-    expect(routes.map((r) => r.id)).toEqual(["petla-parku"]);
+  it("czyta poprawne trasy i pomija błędne pliki", () => {
+    const files = { "../content/trasy/krakow/petla-parku.json": route, "../content/trasy/krakow/pusty.json": { id: "x" } };
+    expect(readRouteCatalog(files).map((r) => r.id)).toEqual(["petla-parku"]);
   });
 });

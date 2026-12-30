@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StrengthExerciseLog, StrengthPrescription, StrengthSession, StrengthSetLog } from "./strength";
-import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, sessionTodayState, setSlots, slotLog, statusFromSets } from "./strength-session";
+import { isAsPlanned, pickSession, restAfterSlot, sessionProgress, sessionTodayState, setSlots, slotLog, statusFromSets, strengthPlanToOpen } from "./strength-session";
 
 function rx(over: Partial<StrengthPrescription> = {}): StrengthPrescription {
   return {
@@ -162,4 +162,15 @@ describe("isAsPlanned", () => {
   it("treats empty done values as planned", () => expect(isAsPlanned(planned, { ...set, repsDone: null, loadKg: null, rir: null })).toBe(true));
   it("detects a changed load", () => expect(isAsPlanned(planned, { ...set, loadKg: 37.5 })).toBe(false));
   it("is false for an unticked set", () => expect(isAsPlanned(planned, { ...set, done: false })).toBe(false));
+});
+
+describe("strengthPlanToOpen", () => {
+  it("the plan with the nearest session opens, else the first one", () => {
+    const TODAY = "2027-01-04";
+    const s = (programId: string, plannedOn: string | null) => ({ programId, plannedOn });
+    expect(strengthPlanToOpen(["a", "b"], [s("a", "2027-01-08"), s("b", TODAY)], TODAY)).toBe("b");
+    expect(strengthPlanToOpen(["a", "b"], [s("a", TODAY), s("b", TODAY)], TODAY)).toBe("a");
+    expect(strengthPlanToOpen(["a", "b"], [s("a", null), s("b", "2026-12-01"), s("gone", TODAY)], TODAY)).toBe("a");
+    expect(strengthPlanToOpen([], [], TODAY)).toBeNull();
+  });
 });

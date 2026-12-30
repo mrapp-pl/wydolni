@@ -5,6 +5,7 @@ import { ImportedDataSummary } from "@/components/settings/ImportedDataSummary";
 import { GarminImportCard } from "@/components/settings/GarminImportCard";
 import { AppleHealthImportCard } from "@/components/settings/AppleHealthImportCard";
 import { FitbitImportCard } from "@/components/settings/FitbitImportCard";
+import { PolarImportCard } from "@/components/settings/PolarImportCard";
 import { WellnessCsvImportCard } from "@/components/settings/WellnessCsvImportCard";
 import { ImportPicker } from "@/components/settings/ImportPicker";
 import { ConsentGate } from "@/components/legal/ConsentGate";
@@ -28,6 +29,8 @@ export default function ConnectionsPage() {
           <WellnessCsvImportCard />
         </ConsentGate>
       </div>
+      {/* Polar brings workouts only, so it stands outside the health consent. */}
+      <PolarImportCard />
     </PanelPage>
   );
 }
