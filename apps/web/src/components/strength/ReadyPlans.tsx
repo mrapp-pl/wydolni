@@ -12,6 +12,7 @@ import {
 } from "@wydolni/core/strength-ready-days";
 import { readyPlan, readyPlanFor, readySessionMinutes, type ReadyPlan, type ReadyPlanChoice } from "@wydolni/core/strength-ready-plans";
 import { formatPrescription } from "@wydolni/core/strength-notation";
+import { dayAfterRunningPlans, freeTitle, READY_START_LIMIT_DAYS, toWholePlan, type ReadyPlansData } from "@wydolni/data/strength-ready-save";
 import { saveWholePlan, undoWholePlan } from "@wydolni/data/strength-whole-plan";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { useLocalData } from "@/components/plan/data";
@@ -29,7 +30,7 @@ import { SegmentedRadio } from "@/components/ui/SegmentedRadio";
 import { Select } from "@/components/ui/Select";
 import { useSave } from "@/components/ui/useSave";
 import { strengthRepo } from "./data";
-import { freeTitle, loadReadyPlansData, noteText, READY_START_LIMIT_DAYS, toWholePlan, type ReadyPlansData } from "./readyPlanSave";
+import { loadReadyPlansData, noteText } from "./readyPlanSave";
 import { StrengthModuleGate } from "./StrengthModuleHint";
 
 /** Ready strength plans: three short answers, a preview with days, and an ordinary own plan after "Zacznij ten plan". */
@@ -60,8 +61,7 @@ function ReadyPlanPicker({ data, today, reload }: { data: ReadyPlansData; today:
   const saving = useSave();
 
   // A plan with undated sessions has no last day, so there is no "after it".
-  const lastDays = data.running.map((r) => r.lastDay);
-  const after = data.running.length > 0 && !lastDays.includes(null) ? addDays(lastDays.reduce<string>((max, d) => (d !== null && d > max ? d : max), today), 1) : null;
+  const after = dayAfterRunningPlans(data.running, today);
   const waits = after !== null && !together;
   const start = waits ? after : startText;
   const latest = addDays(today, READY_START_LIMIT_DAYS);
@@ -77,9 +77,9 @@ function ReadyPlanPicker({ data, today, reload }: { data: ReadyPlansData; today:
   const name = t(`strength.ready.names.${plan.id}`);
 
   async function begin() {
-    const title = freeTitle(name, data.titles);
+    const title = freeTitle(name, data.titles, (n) => t("strength.ready.copyTitle", { title: name, n }));
     let id = "";
-    if (!(await saving.run(async () => { id = await saveWholePlan(strengthRepo(), toWholePlan(plan, sessions, title, start, data.library)); }))) return;
+    if (!(await saving.run(async () => { id = await saveWholePlan(strengthRepo(), toWholePlan(plan, sessions, title, start, data.library, noteText)); }))) return;
     setOutcome({ kind: "saved", id, title, first: sessions[0]?.date ?? null });
   }
 

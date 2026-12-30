@@ -8,8 +8,9 @@ import { memoryStore, type KeyValueStore } from "@wydolni/data";
 import { createPlanRepo } from "@wydolni/data/plan";
 import { createRacesRepo } from "@wydolni/data/races";
 import { createStrengthRepo } from "@wydolni/data/strength";
+import { freeTitle, toWholePlan } from "@wydolni/data/strength-ready-save";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { freeTitle, toWholePlan } from "./readyPlanSave";
+import { noteText } from "./readyPlanSave";
 
 // Ready strength plans against the real repositories on an in-memory store: what gets saved, that an existing plan is
 // left alone, that a failed save leaves nothing, and that undo keeps logged sets.
@@ -208,7 +209,7 @@ describe("ready plan rows", () => {
     for (const id of READY_PLAN_IDS) {
       const plan = readyPlan(id);
       const { days } = placeReadySessions({ start: "2027-01-04", weeks: plan.weeks, runs: [], weekdays: null });
-      const whole = toWholePlan(plan, scheduleReadyPlan(plan, days), "Plan", "2027-01-04", []);
+      const whole = toWholePlan(plan, scheduleReadyPlan(plan, days), "Plan", "2027-01-04", [], noteText);
       for (const item of whole.sessions.flatMap((s) => s.items)) {
         expect(item.exercise.length).toBeLessThanOrEqual(120);
         expect((item.coach_comment ?? "").length).toBeLessThanOrEqual(1000);
@@ -217,7 +218,8 @@ describe("ready plan rows", () => {
     }
   });
   it("numbers a repeated name", () => {
-    expect(freeTitle("Siła", [])).toBe("Siła");
-    expect(freeTitle("Siła", ["Siła", "Siła (2)"])).toBe("Siła (3)");
+    const numbered = (n: number) => `Siła (${n})`;
+    expect(freeTitle("Siła", [], numbered)).toBe("Siła");
+    expect(freeTitle("Siła", ["Siła", "Siła (2)"], numbered)).toBe("Siła (3)");
   });
 });
