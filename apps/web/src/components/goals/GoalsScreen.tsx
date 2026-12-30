@@ -4,6 +4,7 @@ import { GOAL_KIND_DB } from "@wydolni/data/goals";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
+import { useReloadOnConsentChange } from "@/components/legal/useReloadOnConsentChange";
 import { useLocalData } from "@/components/plan/data";
 import { Loading } from "@/components/plan/ui";
 import { ButtonLink } from "@/components/ui/Button";
@@ -20,6 +21,7 @@ import { WeightGoalCard } from "./WeightGoalCard";
 export function GoalsScreen() {
   const { data, today, error, reload } = useLocalData(loadGoals);
   const { states } = useConsents();
+  useReloadOnConsentChange(states, reload);
   if (!data || !today || !states) return <Loading text={t("common.loading")} error={error} onRetry={reload} skeleton="cards" />;
   const health = states.health_data.granted;
   const weightRow = data.active.find((g) => g.kind === GOAL_KIND_DB.weight) ?? null;

@@ -679,13 +679,12 @@ export function createNutritionRepo(store: KeyValueStore, options: CollectionOpt
      */
     async weekFor(day: string): Promise<NutritionWeek> {
       const dates = new Set(weekDates(day));
-      const plan = await optionalCollection<Tables<"plan_days">>(store, "plan_days", options);
-      const acts = await optionalCollection<Tables<"activities">>(store, "activities", options);
-      return {
-        nutritionDays: await days.list((d) => mine(d) && dates.has(d.day)),
-        planDays: plan ? await plan.list((p) => mine(p) && dates.has(p.day)) : null,
-        activities: acts ? await acts.list((a) => mine(a) && dates.has(a.local_date)) : null,
-      };
+      const [nutritionDays, planDays, activities] = await Promise.all([
+        days.list((d) => mine(d) && dates.has(d.day)),
+        optionalCollection<Tables<"plan_days">>(store, "plan_days", options).then((plan) => (plan ? plan.list((p) => mine(p) && dates.has(p.day)) : null)),
+        optionalCollection<Tables<"activities">>(store, "activities", options).then((acts) => (acts ? acts.list((a) => mine(a) && dates.has(a.local_date)) : null)),
+      ]);
+      return { nutritionDays, planDays, activities };
     },
 
     /** Posiłki z zakresu [from, to] (kalendarz żywienia). */

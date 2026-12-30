@@ -20,7 +20,7 @@ import { isLongDay } from "@wydolni/core/plan-adapt";
 import type { UserType } from "@wydolni/data/profile";
 import type { Domain } from "@wydolni/ui-tokens";
 import { streakExplainText, t, tp } from "@wydolni/ui-tokens/i18n";
-import { loadGoals, weightGoalView, type GoalsData } from "@/components/goals/model";
+import { loadGoals, readGrantedConsents, weightGoalView, type GoalsData } from "@/components/goals/model";
 import { dateLong } from "@/components/goals/ui";
 import { FOOD_DATA_HREF, WELLNESS_HREF } from "@/components/nutrition/focus-link";
 import { fmt } from "@/components/nutrition/format";
@@ -83,19 +83,21 @@ const MEAL_LOOKBACK_DAYS = 30;
 
 export async function loadDashboard(today: string): Promise<DashboardData> {
   const r = repos();
+  const consents = readGrantedConsents();
   const week = weekDates(today);
   const lastStart = addDays(week[0]!, -7);
   const [goals, athlete, days, executed, lastDays, history, upcoming, meals, trained, sessions] = await Promise.all([
-    loadGoals(today),
+    loadGoals(today, consents),
     loadAthlete(today),
     r.plan.listRange(week[0]!, week[6]!),
     r.plan.executed(week[0]!, week[6]!),
     r.plan.listRange(lastStart, addDays(lastStart, 6)),
     r.plan.executed(addDays(week[0]!, -HISTORY_WEEKS * 7), addDays(lastStart, 6)),
     r.plan.listRange(today, addDays(today, 27)),
-    createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today).catch(() => null),
+    consents.then((g) => (g.nutrition_data ? createNutritionRepo(getStore()).mealsBetween(addDays(today, -MEAL_LOOKBACK_DAYS), today) : [])).catch(() => null),
     trainedDates(getStore(), week[0]!, week[6]!),
-    r.plan.recentSessions(addDays(today, -LAST_HARD_SESSION_DAYS - 1), today).catch(() => []),
+    // Only for a line on the readiness card, so only with the health consent (as on the phone).
+    consents.then((g) => (g.health_data ? r.plan.recentSessions(addDays(today, -LAST_HARD_SESSION_DAYS - 1), today) : [])).catch(() => []),
   ]);
   const lastExecuted = history.filter((e) => e.date >= lastStart);
   const weekBeforeKm = history.filter((e) => e.date >= addDays(lastStart, -7) && e.date < lastStart).reduce((s, e) => s + e.distanceKm, 0);

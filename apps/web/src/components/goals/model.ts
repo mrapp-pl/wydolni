@@ -6,6 +6,8 @@ import { addDays, startOfWeek } from "@wydolni/core/calendar";
 import type { WeightGoalPlan } from "@wydolni/core/goal-plan";
 import type { WeightDirection } from "@wydolni/core/goals";
 import { GOAL_HISTORY_DAYS, type GoalWeek, loadGoalWeek, weightGoalPlanForWeek } from "@wydolni/data/goal-energy";
+import { createConsentsRepo, grantedFrom } from "@wydolni/data/consents";
+import type { GrantedConsents } from "@wydolni/core/consent-scope";
 import { createGoalsRepo, directionOf, type GoalRow } from "@wydolni/data/goals";
 import { createHabitsRepo, type HabitStatus } from "@wydolni/data/habits";
 import { createTrendsReader, type TrendData } from "@wydolni/data/trends";
@@ -72,15 +74,21 @@ export interface GoalsData {
   races: RaceRow[];
 }
 
-export async function loadGoals(today: string): Promise<GoalsData> {
+/** The consents for reads of meals and health data. A failed answer counts as no consent. */
+export function readGrantedConsents(): Promise<GrantedConsents> {
+  return createConsentsRepo(getStore()).states().then(grantedFrom, () => ({}));
+}
+
+/** The consents are asked together with the reads that need none; only meals, wellness and the food week wait for the answer. */
+export async function loadGoals(today: string, consents: Promise<GrantedConsents> = readGrantedConsents()): Promise<GoalsData> {
   const r = goalRepos();
   const monday = startOfWeek(today);
   const p = planRepos();
   const [data, week, active, habits, executed, races] = await Promise.all([
-    r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
-    loadGoalWeek(getStore(), today),
+    r.trends.load(addDays(today, -HISTORY_DAYS), today, today, consents),
+    loadGoalWeek(getStore(), today, {}, consents.then((g) => g.health_data === true && g.nutrition_data === true)),
     r.goals.active(),
-    r.habits.statusFor(today, addDays(today, -365)),
+    r.habits.statusFor(today, addDays(today, -365), consents.then((g) => g.health_data === true)),
     p.plan.executed(monday, addDays(monday, 6)),
     p.races.upcoming(today),
   ]);

@@ -102,12 +102,12 @@ export function createHabitsRepo(store: KeyValueStore, options: CollectionOption
       if (!checked) for (const l of existing) await logs.remove(l.id);
     },
 
-    /** Stan każdego aktywnego nawyku w `day`: zaliczenie (także z kroków) i seria (historia do 365 dni). */
-    async statusFor(day: string, historyFrom: string): Promise<HabitStatus[]> {
+    /** Stan każdego aktywnego nawyku w `day`: zaliczenie (także z kroków) i seria (historia do 365 dni). `stepsAllowed` = zgoda na Dane o zdrowiu; bez niej kroków nie czytamy. */
+    async statusFor(day: string, historyFrom: string, stepsAllowed: boolean | Promise<boolean> = true): Promise<HabitStatus[]> {
       const [rows, allLogs, steps] = await Promise.all([
         habits.list((h) => mine(h) && h.active),
         logs.list((l) => mine(l) && l.day >= historyFrom && l.day <= day),
-        stepsByDay(historyFrom, day),
+        Promise.resolve(stepsAllowed).then((ok) => (ok ? stepsByDay(historyFrom, day) : new Map<string, number>())),
       ]);
       return rows.map((habit) => {
         const kind = habitKindOf(habit);
