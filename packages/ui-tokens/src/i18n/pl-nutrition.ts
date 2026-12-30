@@ -116,6 +116,8 @@ export const plNutrition = {
       save: "Zapisz",
     },
     closeDay: "Zamknij",
+    prevDay: "Poprzedni dzień",
+    nextDay: "Następny dzień",
     weekRange: "{from} – {to}",
     rampTag: {
       ramping: "Obciążenie rośnie od trzech tygodni z rzędu, a ten tydzień w planie jest jeszcze cięższy — rozważ spokojniejszy tydzień.",
