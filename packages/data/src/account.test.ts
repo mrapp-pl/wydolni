@@ -104,6 +104,7 @@ describe("exportAllData", () => {
     expect(data.collections.races).toEqual([]);
     expect(data.other).toEqual({ "wydolni:theme": "dark" });
     expect(exportFileName(data)).toBe("wydolni-dane-2026-11-02.json");
+    expect(exportFileName({ ...data, mode: "account" })).toBe("wydolni-konto-2026-11-02.json");
   });
 
   it("plik JSON da się wczytać z powrotem bez strat", async () => {

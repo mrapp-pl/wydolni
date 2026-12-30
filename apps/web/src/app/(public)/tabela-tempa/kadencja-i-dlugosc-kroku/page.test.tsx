@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import HubPage from "../page";
 import Page, { metadata } from "./page";
 
 describe("/tabela-tempa/kadencja-i-dlugosc-kroku", () => {
@@ -18,6 +19,10 @@ describe("/tabela-tempa/kadencja-i-dlugosc-kroku", () => {
     for (const type of ["FAQPage", "BreadcrumbList"]) expect(html).toContain(`"@type":"${type}"`);
     expect(html).toContain("/narzedzia/metronom-biegowy");
     expect(String(metadata.alternates?.canonical)).toContain("/tabela-tempa/kadencja-i-dlugosc-kroku");
+  });
+
+  it("is linked from the pace tables hub", () => {
+    expect(renderToStaticMarkup(<HubPage />)).toContain('href="/tabela-tempa/kadencja-i-dlugosc-kroku"');
   });
 
   it("makes no claim about a correct or ideal cadence and keeps the description ≤ 160 chars", () => {

@@ -8,11 +8,13 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push, replace: vi.fn() }
 vi.mock("@/app/app/zaproszenie/[token]/actions", () => ({ createInvitedAccount: vi.fn() }));
 import { ALL_COACH_SCOPE_GROUPS, COACH_TERMS, COACH_ZONES_WRITE_CONSENT, coachSharingConsent, coachSharingConsentHash, DEFAULT_COACH_SCOPE_GROUPS, permissionsForGroups } from "@wydolni/core/coach-invite";
 import { coachInviteDetails, createCoachInviteRepo, type InviteDetails } from "@wydolni/data/coach-invite";
+import { createProfileRepo } from "@wydolni/data/profile";
 import { createStrengthCoachInviteRepo } from "@wydolni/data/strength-coach-invite";
 import { fakeSupabase, seedProfile } from "@wydolni/data/testing/fake-supabase";
 import type { InviteSignupState } from "@/app/app/zaproszenie/[token]/actions";
 import { InviteAthletePanel } from "@/components/coach-invite/InviteAthleteCard";
 import { InviteSignupForm } from "@/components/coach-invite/InviteSignupForm";
+import { getStore } from "@/lib/data";
 import { CoachInviteAcceptForm, InviteSignedOut } from "./CoachInviteAccept";
 import { CoachInvitePanel, CoachInviteSection } from "./CoachInviteSection";
 import { coachInviteEmail, coachInviteToken } from "./coach-invite-schema";
@@ -306,6 +308,21 @@ describe("strona przyjęcia", () => {
     await click(checkbox(host, "Potwierdzam"));
     await click(button(host, "Przyjmij zaproszenie"));
     expect(f.rows("coach_links")[0]?.status).toBe("active");
+  });
+
+  it("sportowiec bez imienia zostaje na ekranie z linią o imieniu i przyciskiem dalej", async () => {
+    const f = fake(COACH);
+    const invite = await createCoachInviteRepo(f.client).inviteAthlete("zawodnik@example.pl", ["plan"]);
+    if (!invite.ok) throw new Error("invite");
+    f.setUser(ATHLETE);
+    await createProfileRepo(getStore()).save({ birthYear: 1990, ageConfirmed: true });
+    const host = await mount(<CoachInviteAcceptForm repo={createCoachInviteRepo(f.client)} token={invite.token} invite={await details(f, invite.token)} />);
+    await click(checkbox(host, "Wyrażam zgodę i udostępniam"));
+    await click(button(host, "Przyjmij zaproszenie"));
+    expect(f.rows("coach_links")[0]?.status).toBe("active");
+    expect(push).not.toHaveBeenCalled();
+    expect(host.querySelector('a[href="/app"]')).not.toBeNull();
+    window.localStorage.clear();
   });
 
   it("sportowiec: wybór w granicach propozycji, zgoda wymagana, po przyjęciu pulpit", async () => {

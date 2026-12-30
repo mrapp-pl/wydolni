@@ -33,7 +33,7 @@ export const plRaces = {
     priority: "Priorytet",
     goal: "Cel (czas)",
     goalHint: "np. 39:30 — z niego liczę plan tempa i fueling",
-    goalError: "Wpisz czas, np. 39:30 albo 1:25:00.",
+    goalError: "Wpisz czas pasujący do dystansu, np. 39:30 albo 1:25:00.",
     goalFromGoals: "Ten czas pochodzi z Twojego celu.",
     goalReturns: "Puste pole przywróci {time} z Twojego celu.",
     goalsLink: "Zmienisz go w Celach",
@@ -65,10 +65,15 @@ export const plRaces = {
     edit: "Edytuj",
     remove: "Usuń",
     removeConfirm: "Usunąć start „{name}” razem z wynikiem?",
+    removeConfirmPlan: "Usunąć start „{name}” razem z wynikiem? Dzień {date} zostanie w planie — usuniesz go tam.",
     removeError: "Nie udało się usunąć startu. Spróbuj ponownie.",
     result: "Wpisz wynik",
     editResult: "Popraw wynik",
     planBlock: "Zaplanuj blok",
+    /** the race was moved and the plan still has it on the old day */
+    planOldDate: "W planie ten start jest nadal {date}.",
+    planAgain: "Ułóż plan od nowa",
+    planOpen: "Otwórz plan",
   },
   pacing: {
     marker: "Km",
@@ -84,8 +89,9 @@ export const plRaces = {
   result: {
     title: "Wynik",
     time: "Czas oficjalny",
-    timeError: "Wpisz czas, np. 38:42 albo 1:29:21.",
+    timeError: "Wpisz czas pasujący do dystansu, np. 38:42 albo 1:29:21.",
     place: "Miejsce open",
+    placeError: "Wpisz miejsce jako liczbę, np. 120.",
     lessons: "Lekcje",
     lessonsHint: "Co zadziałało, co zmienić następnym razem",
     save: "Zapisz wynik",
@@ -222,6 +228,8 @@ export const plRaces = {
     parsing: "Czytam trasę…",
     loaded: "Trasa wczytana: profil wysokości jest widoczny powyżej.",
     /** Course climb next to the user's recent runs (#2222); facts only. */
+    /** #2230: opens the journal with the hilly filter on; names the destination. */
+    hillyRuns: "Pokaż pagórkowate biegi w dzienniku",
     vsTraining: "Trasa: {course}\u00a0m w górę na km. Twoje biegi z ostatnich {weeks} tygodni: średnio {avg}\u00a0m/km, najwięcej {max}\u00a0m/km (biegi z danymi o przewyższeniu: {runs}).",
     error: {
       EMPTY: "Plik nie ma punktów trasy.",

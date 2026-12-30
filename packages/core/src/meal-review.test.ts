@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canSaveWithoutChanges, reviewTotals, type ReviewRow } from "./meal-review";
+import { canSaveWithoutChanges, reviewTotals, usualMealIds, usualStartGrams, USUAL_MEAL_MAX_ITEMS, type ReviewRow } from "./meal-review";
 
 const n = (kcal: number) => ({ kcal, proteinG: 1, carbsG: 2, fatG: 3 });
 
@@ -30,5 +30,24 @@ describe("reviewTotals", () => {
   });
   it("is savable without changes when a row is ready", () => {
     expect(canSaveWithoutChanges(reviewTotals(rows))).toBe(true);
+  });
+});
+
+describe("usualStartGrams", () => {
+  it("prefers the personal portion, then a serving, then 100 g", () => {
+    expect(usualStartGrams(143.6, 30)).toBe(144);
+    expect(usualStartGrams(null, 30)).toBe(30);
+    expect(usualStartGrams(null, null)).toBe(100);
+  });
+  it("never goes below 1 g", () => {
+    expect(usualStartGrams(0.2, null)).toBe(1);
+  });
+});
+
+describe("usualMealIds", () => {
+  it("keeps first-seen order, drops duplicates and caps the list", () => {
+    expect(usualMealIds(["a", "b"], ["b", "c"])).toEqual(["a", "b", "c"]);
+    const many = Array.from({ length: 10 }, (_, i) => `f${i}`);
+    expect(usualMealIds(many)).toHaveLength(USUAL_MEAL_MAX_ITEMS);
   });
 });

@@ -31,6 +31,17 @@ describe("lastHardSession", () => {
     expect(lastHardSession([{ startedAt: "2026-12-09T07:00:00Z", durationS: 80 * 60 }], NOW)?.hoursAgo).toBe(28);
   });
 
+  it("leaves out walks and hikes, however long or tiring", () => {
+    for (const sport of ["walk", "hike"]) {
+      expect(lastHardSession([{ startedAt: "2026-12-09T10:00:00Z", durationS: 90 * 60, rpe: 2, sport }], NOW)).toBeNull();
+      expect(lastHardSession([{ startedAt: "2026-12-09T10:00:00Z", durationS: 90 * 60, rpe: 8, sport }], NOW)).toBeNull();
+    }
+  });
+
+  it("counts a long easy run too, which is why the line says long or hard", () => {
+    expect(lastHardSession([{ startedAt: "2026-12-09T10:00:00Z", durationS: 80 * 60, rpe: 3, sport: "run" }], NOW)?.durationMin).toBe(80);
+  });
+
   it("uses real instants across the October clock change", () => {
     const now = new Date("2026-10-26T12:00:00Z");
     const r = lastHardSession([interval("2026-10-24T20:00:00Z")], now);

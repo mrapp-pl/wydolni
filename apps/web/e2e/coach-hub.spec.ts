@@ -95,7 +95,7 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   // List: every active link with what it shares.
   const list = page.getByRole("list", { name: "Lista podopiecznych" });
   const anna = list.getByRole("listitem").filter({ hasText: "Anna Kowalska" });
-  for (const area of ["Treningi", "Plan", "Zdrowie", "Dieta", "Siłownia"]) await expect(anna.getByText(area, { exact: true })).toBeVisible();
+  for (const area of ["Treningi", "Plan", "Starty", "Zdrowie", "Dieta", "Siłownia"]) await expect(anna.getByText(area, { exact: true })).toBeVisible();
   const bartek = list.getByRole("listitem").filter({ hasText: "Bartek Nowak" });
   await expect(bartek.getByText("Treningi", { exact: true })).toBeVisible();
   await expect(bartek.getByText("Zdrowie", { exact: true })).toHaveCount(0);
@@ -105,7 +105,7 @@ test("coach: menu → athletes → hub sections → note on the plan → comment
   // Hub → Treningi (newest first, with the athlete's new comment counted).
   await page.getByRole("link", { name: "Otwórz: Anna Kowalska" }).click();
   const nav = page.getByRole("navigation", { name: "Sekcje podopiecznego" });
-  await expect(nav.getByRole("link")).toHaveCount(7);
+  await expect(nav.getByRole("link")).toHaveCount(8);
   await expect(page.getByRole("heading", { name: "Treningi" })).toBeVisible();
   await expect(page.getByRole("link", { name: /1 nowy komentarz/ })).toBeVisible();
   await noHorizontalScroll(page);
@@ -368,7 +368,10 @@ test("coach builds the athlete's plan: add, edit, move, delete, conflict; the at
 
 test("coach types a week without the mouse, copies it to the next one and takes it back", async ({ page, context }) => {
   test.setTimeout(120_000);
-  const today = todayLocal();
+  // A Friday: this week's own trainings can be copied too, so two weeks have a copy button. With the real date the test
+  // passed or failed depending on the weekday.
+  const today = "2026-12-18";
+  await context.clock.setFixedTime(new Date(`${today}T10:00:00Z`));
   const db = await seed(today);
   const writes: Write[] = [];
   // An empty plan from today on: the whole next week is free.
@@ -405,8 +408,11 @@ test("coach types a week without the mouse, copies it to the next one and takes 
   await expect(page.getByRole("link", { name: /example\.com\/przebiezki/ })).toHaveAttribute("rel", "noopener noreferrer nofollow");
 
   // The whole week again, one tap; and back.
-  await page.getByRole("button", { name: /^Skopiuj na następny tydzień/ }).first().click();
-  await expect(page.getByText(/^Skopiowano 3 treningi na tydzień/)).toBeVisible();
+  const copyTypedWeek = page.getByRole("button", { name: "Skopiuj na następny tydzień: 21–27 grudnia", exact: true });
+  const copied = page.getByText(/^Skopiowano 3 treningi na tydzień 28 grudnia – 3 stycznia\./);
+  await expect(page.getByRole("button", { name: "Skopiuj na następny tydzień: 14–20 grudnia", exact: true })).toBeVisible();
+  await copyTypedWeek.click();
+  await expect(copied).toBeVisible();
   expect(planned().slice(3)).toEqual(week.map(([code, km], i) => [addDays(monday, i + 7), catalogUnitId(code), Number(km) * 1000]));
   await noHorizontalScroll(page);
   await shot(page, "32-coach-plan-week-copied");
@@ -420,8 +426,8 @@ test("coach types a week without the mouse, copies it to the next one and takes 
   await page.getByRole("button", { name: /^Edytuj lub przenieś:.*12 km/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Anuluj" }).click();
   await expect(form.getByLabel("Kilometry")).toHaveValue("7");
-  await page.getByRole("button", { name: /^Skopiuj na następny tydzień/ }).first().click();
-  await expect(page.getByText(/^Skopiowano 3 treningi na tydzień/)).toBeVisible();
+  await copyTypedWeek.click();
+  await expect(copied).toBeVisible();
   await expect(form.getByLabel("Kilometry")).toHaveValue("7");
   await page.getByRole("button", { name: "Cofnij" }).click();
   await expect(page.getByText("Cofnięto kopiowanie tygodnia.")).toBeVisible();

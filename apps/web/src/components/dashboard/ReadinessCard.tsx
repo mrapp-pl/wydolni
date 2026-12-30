@@ -1,6 +1,8 @@
 "use client";
 
 import type { LastHardSession } from "@wydolni/core/last-hard-session";
+import type { AdaptDay } from "@wydolni/core/plan-adapt";
+import { shortSleepBeforeHard } from "@wydolni/core/sleep-balance";
 import type { HrvTrend } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { TodayAdvice } from "@wydolni/core/today-focus";
@@ -34,7 +36,7 @@ export function lastHardLine(s: LastHardSession): string {
  * comes from is folded. Health data: rendered only on the private panel and only when the caller has checked the health
  * consent. The verdict is always spelled out in words.
  */
-export function ReadinessCard({ days, today, recentLoad, advice, lastHard }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null; lastHard?: LastHardSession | null; advice: Pick<TodayAdvice, "sentence" | "tellCoach"> }) {
+export function ReadinessCard({ days, today, recentLoad, advice, plannedToday, lastHard }: { days: readonly TrendDay[]; today: string; recentLoad?: LoadStatus | null; lastHard?: LastHardSession | null; plannedToday?: Pick<AdaptDay, "kind" | "unit"> | null; advice: Pick<TodayAdvice, "sentence" | "tellCoach"> }) {
   const view = readinessView(days, today, recentLoad);
   if (view.kind === "none" || !advice.sentence) {
     return (
@@ -46,6 +48,7 @@ export function ReadinessCard({ days, today, recentLoad, advice, lastHard }: { d
       </Card>
     );
   }
+  const shortSleep = shortSleepBeforeHard(plannedToday, days, today, view.verdict);
   const signals = readinessSignals(days, today, recentLoad);
   const usual = usualSignals(days, today);
   const rule = readinessRule(days, today, recentLoad);
@@ -60,6 +63,11 @@ export function ReadinessCard({ days, today, recentLoad, advice, lastHard }: { d
         {t(`dashboard.readiness.advice.${verdict}.${context}` as MessageKey)}
         {advice.tellCoach ? ` ${t("dashboard.readiness.tellCoach")}` : ""}
       </p>
+      {shortSleep ? (
+        <p className="text-sm text-ink" data-testid="readiness-short-sleep">
+          {t("dashboard.readiness.shortSleepHard", { slept: formatDecimalTrim(shortSleep.sleptHours, 1), usual: formatDecimalTrim(shortSleep.usualHours, 1) })}
+        </p>
+      ) : null}
       {lastHard ? (
         <p className="text-sm text-muted" data-testid="readiness-last-hard">
           {lastHardLine(lastHard)}

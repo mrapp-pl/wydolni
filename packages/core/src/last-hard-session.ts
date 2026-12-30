@@ -4,6 +4,9 @@
 import { warsawLocalDate } from "./activity-model";
 import { isLongOrHardSession } from "./recovery-meal";
 
+/** A walk or a hike is never "a long or hard training", however long it took. */
+const NOT_TRAINING = new Set(["walk", "hike"]);
+
 /** The line is shown only for a session that ended within this many days. */
 export const LAST_HARD_SESSION_DAYS = 4;
 
@@ -47,6 +50,7 @@ export function lastHardSession(sessions: readonly HardSessionInput[], now: Date
   for (const s of sessions) {
     const startMs = Date.parse(s.startedAt);
     if (!Number.isFinite(startMs) || typeof s.durationS !== "number" || !Number.isFinite(s.durationS) || s.durationS <= 0) continue;
+    if (s.sport !== undefined && NOT_TRAINING.has(s.sport)) continue;
     const durationMin = s.durationS / 60;
     if (!isLongOrHardSession({ startMin: 0, durationMin, distanceKm: s.distanceKm, rpe: s.rpe, sport: s.sport })) continue;
     const endMs = startMs + s.durationS * 1000;

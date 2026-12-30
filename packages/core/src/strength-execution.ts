@@ -17,8 +17,11 @@ export interface ExecutionRow {
   needsReply: boolean;
 }
 
+/** The part of an exercise log that says whether a note waits for a reply. */
+export type NoteLog = Pick<StrengthExerciseLog, "id" | "athleteNote" | "coachReply">;
+
 /** True when the athlete wrote a note and `coachReply` is still empty. */
-export function awaitsReply(log: StrengthExerciseLog | null): boolean {
+export function awaitsReply(log: NoteLog | null): boolean {
   return log !== null && log.athleteNote.trim() !== "" && log.coachReply.trim() === "";
 }
 
@@ -42,12 +45,12 @@ export function noteFingerprint(log: Pick<StrengthExerciseLog, "athleteNote">): 
 export type CoachSeenNotes = Readonly<Record<string, string>>;
 
 /** Logs with an athlete note (or skip reason, which is stored in the note) and no coach reply yet. */
-export function logsAwaitingReply(logs: readonly (StrengthExerciseLog | null)[]): StrengthExerciseLog[] {
-  return logs.filter((l): l is StrengthExerciseLog => awaitsReply(l));
+export function logsAwaitingReply<T extends NoteLog>(logs: readonly (T | null)[]): T[] {
+  return logs.filter((l): l is T => awaitsReply(l));
 }
 
 /** Count of notes waiting for a reply; `seen` hides notes the coach opened (an edited note counts again). */
-export function countAwaitingReply(logs: readonly (StrengthExerciseLog | null)[], seen: CoachSeenNotes = {}): number {
+export function countAwaitingReply(logs: readonly (NoteLog | null)[], seen: CoachSeenNotes = {}): number {
   return logsAwaitingReply(logs).filter((l) => seen[l.id] !== noteFingerprint(l)).length;
 }
 

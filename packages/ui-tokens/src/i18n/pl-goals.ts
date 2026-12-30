@@ -134,7 +134,7 @@ export const plGoals = {
     weekDone: "w tym tygodniu {value} km",
     saveError: "Nie udało się zapisać celu. Spróbuj ponownie.",
     errors: {
-      time: "Wpisz czas w formacie g:mm:ss albo mm:ss.",
+      time: "Wpisz czas pasujący do dystansu, np. 39:30 albo 1:25:00.",
       race: "Wybierz start.",
     },
   },
@@ -310,6 +310,14 @@ export const plGoals = {
       same: "Ostatnie spokojne biegi były ocenione średnio na {recent}/10, wcześniej przy podobnym tempie na {baseline}/10 — podobnie.",
       basis: "Porównanie {recentRuns} ostatnich spokojnych biegów z {baselineRuns} wcześniejszymi (do 6 tygodni wstecz, tempo w granicach 10%). Obserwacja z Twojego dziennika, nie ocena formy ani zalecenie.",
     },
+    readinessHistory: {
+      title: "Gotowość — ostatnie 2 tygodnie",
+      listLabel: "Werdykt gotowości dzień po dniu",
+      none: "brak danych",
+      legend: "● jak zwykle · ◐ spokojniej · ■ odpoczynek · – brak danych. Dotknij dnia, żeby zobaczyć sygnały.",
+      noData: "Brak snu, tętna spoczynkowego i HRV z tego dnia, więc go nie oceniamy.",
+      note: "Przeliczone z Twoich zapisów, z danych dostępnych w danym dniu. Wskazówka treningowa, nie diagnoza.",
+    },
     sleepConsistency: {
       title: "Sen w ostatnich 7 dniach",
       line: "Średnio {avg} h na noc ({nights} zapisanych nocy), różnica między najkrótszą a najdłuższą nocą: {spread} min.",
@@ -400,7 +408,7 @@ export const plGoals = {
     emptyWellness: "Waga, sen, kroki i samopoczucie pokażą się tutaj po pierwszych wpisach z wybranego okresu.",
     emptyAction: "Wpisz dane na dziś",
     week: {
-      title: "Ten tydzień",
+      title: "Ostatnie 7 dni",
       none: "Za mało danych na obserwacje. Zapisz coś z co najmniej 3 dni tygodnia (trening, wagę, sen albo kroki).",
       quiet: "W ostatnich 7 dniach nic szczególnego się nie wyróżnia.",
       note: "To obserwacje z Twoich zapisów, nie ocena zdrowia.",

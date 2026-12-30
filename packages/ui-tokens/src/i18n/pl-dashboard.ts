@@ -327,9 +327,9 @@ export const plDashboard = {
     },
     lowConfidence: "Mało danych do porównania z Twoją normą — traktuj to jako luźną wskazówkę.",
     lastHard: {
-      today: "Ostatni mocny trening: dziś, {hours} h temu ({minutes} min)",
-      yesterday: "Ostatni mocny trening: wczoraj, {hours} h temu ({minutes} min)",
-      weekday: "Ostatni mocny trening: {weekday}, {hours} h temu ({minutes} min)",
+      today: "Ostatni długi lub mocny trening: dziś, {hours} h temu ({minutes} min)",
+      yesterday: "Ostatni długi lub mocny trening: wczoraj, {hours} h temu ({minutes} min)",
+      weekday: "Ostatni długi lub mocny trening: {weekday}, {hours} h temu ({minutes} min)",
     },
     hrvTrend: {
       within: "HRV (śr. 7 dni): {mean} ms — w Twoim zwykłym zakresie ({low}–{high} ms)",
@@ -352,6 +352,7 @@ export const plDashboard = {
       considerMoving: "W planie masz dziś długie wybieganie. Rozważ przełożenie go na inny dzień.",
       considerShortening: "Dotyczy to też dzisiejszego długiego wybiegania: rozważ krótszy lub wolniejszy bieg.",
     },
+    shortSleepHard: "Ostatnia noc była krótsza niż zwykle: {slept} h, zwykle {usual} h. Jeśli czujesz zmęczenie, wybierz spokojniejszą wersję treningu.",
     why: "Dlaczego?",
     noReasons: "Brak sygnałów odbiegających od Twojej normy.",
     reasons: {

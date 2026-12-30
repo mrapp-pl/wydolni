@@ -16,6 +16,7 @@ import {
 } from "./predict";
 import { raceKind, type RaceKind } from "./generator";
 import { courseSegments, type CourseProfile, type CourseSegment, type Terrain } from "./course";
+import { ANY_RACE_SLOWEST_PACE, raceTimeFor } from "./plan-levels";
 import { round1 } from "./round";
 
 /** Wynik, od którego liczymy prognozy (start albo test). */
@@ -273,6 +274,8 @@ export interface ZoneProposal {
 
 /** Propozycja nowych temp po wyniku startu (zapis tylko po akceptacji użytkownika). */
 export function proposeZonesFromRace(input: { distanceKm: number; timeS: number; currentT10k?: number | null }): ZoneProposal | null {
+  // A time that cannot be right for the distance (1 min 45 s for a half marathon) must never set the paces.
+  if (raceTimeFor(input.distanceKm, input.timeS, ANY_RACE_SLOWEST_PACE) !== input.timeS) return null;
   const t10k = t10kFromRace(input.distanceKm, input.timeS);
   if (t10k === null) return null;
   const prev = input.currentT10k && input.currentT10k > 0 ? input.currentT10k : null;

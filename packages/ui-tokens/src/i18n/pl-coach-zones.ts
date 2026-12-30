@@ -18,6 +18,7 @@ export const plCoachZones = {
     saved: "Dodano nową wersję. Sportowiec zobaczy ją w swoim profilu z oznaczeniem „od trenera”.",
     check: "Popraw zaznaczone pola.",
     empty: "Wpisz co najmniej jeden wynik.",
+    same: "Nic się nie zmieniło względem obowiązującej wersji. Popraw wynik albo datę badania.",
     date: "Data badania nie może być z przyszłości ani sprzed 2000 roku.",
     changed: "Strefy sportowca zmieniły się, odkąd otwarto ten formularz. Niżej jest już aktualna historia: sprawdź wartości i zapisz jeszcze raz.",
     noAccess: "Nie masz już zgody na wpisywanie stref. Sportowiec mógł ją wyłączyć w Ustawieniach.",

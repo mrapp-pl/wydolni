@@ -1,25 +1,13 @@
-// Katalog startów (#166): pliki content/starty/*.json czytane przy budowie. Tylko serwer.
-// Błędny plik nie wywraca strony — jest pomijany (walidator w CI wskazuje go z nazwy).
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+// Race catalogue (#166): content/starty/*.json, bundled at build time (see catalog-files.test.ts for why not node:fs).
+// Server only. A file that fails validation is skipped here; the validator in CI names it.
 import { parseCatalogRace, type CatalogRace } from "@wydolni/core/race-catalog";
-import { contentPaths } from "@wydolni/agents/repo";
+import type { CatalogFiles } from "./catalog-files";
 
-export function readRaceCatalog(dir = join(contentPaths().root, "starty")): CatalogRace[] {
-  let names: string[];
-  try {
-    names = readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
-  } catch {
-    return [];
-  }
-  const races: CatalogRace[] = [];
-  for (const name of names) {
-    try {
-      const parsed = parseCatalogRace(JSON.parse(readFileSync(join(dir, name), "utf8")));
-      if (parsed.ok) races.push(parsed.race);
-    } catch {
-      // niepoprawny JSON — pomijamy
-    }
-  }
-  return races;
+const FILES: CatalogFiles = import.meta.glob("../../../../content/starty/*.json", { eager: true, import: "default" });
+
+export function readRaceCatalog(files: CatalogFiles = FILES): CatalogRace[] {
+  return Object.values(files).flatMap((data) => {
+    const parsed = parseCatalogRace(data);
+    return parsed.ok ? [parsed.race] : [];
+  });
 }
