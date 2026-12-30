@@ -27,7 +27,7 @@ import { type LineFood, type ParsedLineItem, genericLineFoods } from "@wydolni/c
 import { genericNova, genericNovaByName } from "@wydolni/core/generic-foods-nova";
 import type { OffFood } from "@wydolni/core/off";
 import { latestWeight } from "@wydolni/core/wellness";
-import { WATER, waterTarget } from "@wydolni/core/water";
+import { WATER, waterTarget, waterTrainingBonus } from "@wydolni/core/water";
 import type { Tables } from "@wydolni/db";
 import {
   type EffectiveNutritionSettings,
@@ -115,6 +115,8 @@ export interface ResolvedNutritionDay {
   /** cel wody w ml (0 = brak wagi) i ustawienie ml/kg */
   waterTargetMl: number;
   waterMlPerKg: number;
+  /** part of `waterTargetMl` added for a long or hard training day (0 = plain target) */
+  waterBonusMl: number;
   /** minuty siłowe doliczone do celu (0 = brak) i czy to tylko zaplanowana sesja */
   strengthMin: number;
   strengthPlanned: boolean;
@@ -201,6 +203,8 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
       : null;
 
   const waterMlPerKg = input.settings?.water_ml_per_kg ?? WATER.defaultMlPerKg;
+  const baseWater = waterTarget(weightKg, waterMlPerKg);
+  const waterBonusMl = baseWater > 0 ? waterTrainingBonus({ runKm, strengthMin, hard: kind === "long" || kind === "quality" || kind === "race" }) : 0;
   return {
     kind,
     kindSource,
@@ -215,8 +219,9 @@ export function resolveNutritionDay(input: NutritionDayInput): ResolvedNutrition
     target,
     energySource,
     deficitShift,
-    waterTargetMl: waterTarget(weightKg, waterMlPerKg),
+    waterTargetMl: baseWater + waterBonusMl,
     waterMlPerKg,
+    waterBonusMl,
     strengthMin,
     strengthPlanned,
   };
