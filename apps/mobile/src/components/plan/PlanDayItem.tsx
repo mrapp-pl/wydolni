@@ -46,6 +46,7 @@ export function PlanDayItem({
   raceName,
   onChanged,
   moveOptions,
+  hideDone = false,
 }: {
   row: PlanDayRow;
   athlete: Athlete;
@@ -54,6 +55,8 @@ export function PlanDayItem({
   onChanged: () => void;
   /** Free days this planned session can move to (core `plannedMoveOptions`); omit or empty = no move action. */
   moveOptions?: readonly MoveOption[];
+  /** The screen's primary button already marks this session as done. */
+  hideDone?: boolean;
 }) {
   const { c } = useAppTheme();
   const router = useRouter();
@@ -166,7 +169,7 @@ export function PlanDayItem({
         </View>
       ) : null}
       <Row>
-        {row.status !== "done" ? <Button label={t("plan.status.done")} variant="secondary" onPress={() => set("done")} /> : null}
+        {row.status !== "done" && !hideDone ? <Button label={t("plan.status.done")} variant="secondary" onPress={() => set("done")} /> : null}
         {row.status !== "skipped" ? <Button label={t("plan.status.skipped")} variant="ghost" onPress={() => set("skipped")} /> : null}
         {row.status !== "planned" ? <Button label={t("plan.status.planned")} variant="ghost" onPress={() => set("planned")} /> : null}
         {canMove ? <Button label={t("plan.adapt.moveLabel")} variant="ghost" onPress={() => setPicking((v) => !v)} /> : null}
