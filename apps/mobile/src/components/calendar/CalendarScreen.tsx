@@ -34,7 +34,7 @@ import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
 import { useStrengthOn } from "@/lib/coaching";
-import { cellLabel, dayLines } from "./calendarText";
+import { cellLabel, dayLines, weekRow, weekRowLabel } from "./calendarText";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
@@ -183,29 +183,37 @@ function CalendarBody() {
             {statusLine}
           </AppText>
           {view === "week" ? (
-            <View accessibilityRole="list" accessibilityLabel={label} style={{ gap: space.sm }}>
-              {(week ?? []).map((cell) => (
-                <Pressable
-                  key={cell.date}
-                  accessibilityRole="button"
-                  accessibilityLabel={cellLabel(cell, health === true)}
-                  accessibilityState={{ selected: cell.date === today }}
-                  onPress={() => setSheetDay(cell.date)}
-                  style={{ minHeight: 56, paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.control, backgroundColor: c.lane, borderWidth: cell.date === today ? borderWidth.focus : 0, borderColor: c.accent, flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: space.md }}
-                >
-                  <AppText variant="label" style={{ flexShrink: 1 }}>
-                    {formatDayLabel(cell.date, "weekdayDate")}
-                  </AppText>
-                  <View style={{ alignItems: "flex-end", flexShrink: 1, gap: space.xs }}>
-                    <SessionDots cell={cell} />
-                    {dayLines(cell, health === true).map((line) => (
-                      <AppText key={line} variant="caption">
-                        {line}
+            <View accessibilityRole="list" accessibilityLabel={label} style={{ gap: space.xs }}>
+              {(week ?? []).map((cell) => {
+                const row = weekRow(cell, health === true, today);
+                return (
+                  <Pressable
+                    key={cell.date}
+                    accessibilityRole="button"
+                    accessibilityLabel={weekRowLabel(cell, health === true)}
+                    accessibilityState={{ selected: cell.date === today }}
+                    onPress={() => setSheetDay(cell.date)}
+                    style={{ minHeight: layout.touch }}
+                  >
+                    {/* The layout sits on a View: a row that must hold on the web build too, not only on a device. */}
+                    <View style={{ minHeight: layout.touch, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.control, backgroundColor: c.lane, borderWidth: cell.date === today ? borderWidth.focus : 0, borderColor: c.accent, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm }}>
+                      <AppText variant="label" style={{ minWidth: layout.touch + space.md }}>
+                        {formatDayLabel(cell.date, { weekday: "short", day: "numeric" })}
                       </AppText>
-                    ))}
-                  </View>
-                </Pressable>
-              ))}
+                      {/* A basis, not flex: 1 — with large text the two lines move under the date instead of being squeezed. */}
+                      <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: layout.touch * 4 }}>
+                        <AppText variant="label">{row.title}</AppText>
+                        {row.detail ? (
+                          <AppText variant="caption" tone="muted">
+                            {row.detail}
+                          </AppText>
+                        ) : null}
+                      </View>
+                      <SessionDots cell={cell} />
+                    </View>
+                  </Pressable>
+                );
+              })}
             </View>
           ) : (
             <View accessibilityRole="grid" accessibilityLabel={formatMonthLabel(data.month)} style={{ gap: space.xs }}>
@@ -243,12 +251,13 @@ function CalendarBody() {
             </View>
           )}
           <View style={{ gap: space.xs }}>
-            {(["bar", "done", "planned"] as const).map((k) => (
+            {/* The food bar is drawn only in the month grid. */}
+            {(view === "month" ? (["bar", "done", "planned"] as const) : (["done", "planned"] as const)).map((k) => (
               <AppText key={k} variant="caption" tone="muted">
                 {t(`nutrition.calendar.marks.${k}`)}
               </AppText>
             ))}
-            {health ? (
+            {health && view === "month" ? (
               <AppText variant="caption" tone="muted">
                 {t("nutrition.calendar.legend.marks")}
               </AppText>

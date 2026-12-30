@@ -63,6 +63,17 @@ export function cellLabel(env: CalendarTextEnv, c: NutritionCalendarCell, health
   return parts.join(". ");
 }
 
+/** The planned session of the day: "Bieg progowy · 10 km"; empty when the plan names none. */
+export function plannedText(env: CalendarTextEnv, c: NutritionCalendarCell): string {
+  return [c.plannedTitle, c.plannedDistanceM !== null ? env.t("nutrition.calendar.plannedKm", { value: env.fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x) => x !== null).join(" · ");
+}
+
+/** Spoken label of a week row: the cell label and the planned session, which the row shows as text. */
+export function weekRowLabel(env: CalendarTextEnv, c: NutritionCalendarCell, health: boolean): string {
+  const plan = plannedText(env, c);
+  return [cellLabel(env, c, health), ...(plan ? [env.t("nutrition.calendar.plannedSession", { title: plan })] : [])].join(". ");
+}
+
 /** Text lines of one day (week row and day sheet); every state has a word, not only a colour or shape. */
 export function dayLines(env: CalendarTextEnv, c: NutritionCalendarCell, health: boolean): string[] {
   const { t, fmt } = env;
@@ -74,8 +85,8 @@ export function dayLines(env: CalendarTextEnv, c: NutritionCalendarCell, health:
     if (c.completeness === "partial") lines.push(t("nutrition.calendar.partial"));
   } else lines.push(t("nutrition.calendar.notLogged"));
   lines.push(...trainingParts(env, c));
-  const plan = [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x): x is string => x !== null);
-  if (plan.length > 0) lines.push(t("nutrition.calendar.plannedSession", { title: plan.join(" · ") }));
+  const plan = plannedText(env, c);
+  if (plan) lines.push(t("nutrition.calendar.plannedSession", { title: plan }));
   if (c.keyDayCarbs) lines.push(t(`nutrition.calendar.keyDay.${c.keyDayCarbs}`));
   if (c.raceWeekCarbs) lines.push(raceWeekCarbsLine(env, c.raceWeekCarbs));
   lines.push(...raceLines(env, c));
@@ -83,4 +94,35 @@ export function dayLines(env: CalendarTextEnv, c: NutritionCalendarCell, health:
   else if (health) lines.push(t("nutrition.calendar.weightNotLogged"));
   if (health) lines.push(t(c.sleepLogged ? "nutrition.calendar.sleepLogged" : "nutrition.calendar.sleepNotLogged"));
   return lines;
+}
+
+/**
+ * The two short lines of one day in the phone's week list (#2443): what the day is for, then the numbers logged that
+ * day. Everything longer (targets, carbohydrate notes, what is missing) stays in the day sheet and in `cellLabel`.
+ */
+export function weekRow(env: CalendarTextEnv, c: NutritionCalendarCell, health: boolean, today: string): { title: string; detail: string | null } {
+  const { t, fmt } = env;
+  const plan = plannedText(env, c);
+  // A planned run that already has its title or distance needs no "in the plan" after it: the outline mark says so.
+  const named = plan !== "";
+  const state = named
+    ? trainingParts(env, {
+        ...c,
+        sessions: c.sessions?.filter((s) => !(s.kind === "run" && s.state === "planned")),
+        training: c.sessions && c.sessions.length > 0 ? null : c.training === "planned" ? null : c.training,
+      })
+    : trainingParts(env, c);
+  const session = [...raceLines(env, c), plan, ...state].filter(Boolean).join(" · ");
+  const title = session === "" ? t("nutrition.calendar.weekRow.free") : session.charAt(0).toLocaleUpperCase("pl") + session.slice(1);
+
+  const detail: string[] = [];
+  if (c.logged) {
+    detail.push(t("nutrition.kcal", { value: fmt(c.eatenKcal, 0) }));
+    if (c.open) detail.push(t("nutrition.calendar.status.open"));
+    else if (c.status) detail.push(t(`nutrition.calendar.status.${c.status}`));
+    if (c.completeness === "partial") detail.push(t("nutrition.calendar.weekRow.partial"));
+  } else if (c.date <= today) detail.push(t("nutrition.calendar.weekRow.noMeals"));
+  if (c.weightKg !== null) detail.push(t("nutrition.calendar.kg", { value: fmt(c.weightKg, 1) }));
+  if (health && c.sleepLogged) detail.push(t("nutrition.calendar.weekRow.sleep"));
+  return { title, detail: detail.length > 0 ? detail.join(" · ") : null };
 }

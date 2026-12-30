@@ -82,6 +82,7 @@ export const plNutrition = {
     },
     keyDaysSummary: "Dni kluczowe z węglowodanami w zakresie: {met} z {total}.",
     plannedSession: "plan: {title}",
+    weekRow: { free: "Bez treningu", noMeals: "brak posiłków", partial: "częściowo", sleep: "sen ✓" },
     plannedKm: "{value} km",
     race: "start: {name}, {km} km",
     raceNoKm: "start: {name}",

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type CalendarTextEnv, cellLabel, dayLines, raceLines, raceWeekCarbsLine } from "./calendar-text";
+import { type CalendarTextEnv, cellLabel, dayLines, raceLines, raceWeekCarbsLine, weekRow, weekRowLabel } from "./calendar-text";
 import type { NutritionCalendarCell } from "./nutrition-calendar";
 
 // Echoes the key and params so each branch is visible without the Polish copy.
@@ -97,5 +97,38 @@ describe("training by kind", () => {
     const c = { ...base, training: "done" as const, sessions: [{ kind: "run" as const, state: "done" as const }, { kind: "strength" as const, state: "planned" as const }] };
     expect(cellLabel(env, c, false)).toContain("calendar.session.run.done. calendar.session.strength.planned");
     expect(dayLines(env, c, false)).toEqual(["calendar.notLogged", "calendar.session.run.done", "calendar.session.strength.planned"]);
+  });
+});
+
+describe("weekRow (#2443)", () => {
+  const today = "2026-12-07";
+
+  it("a planned day: the plan and its state on one line, no empty marks", () => {
+    const c = { ...base, date: "2026-12-09", plannedTitle: "Bieg spokojny", plannedDistanceM: 8000, training: "planned" as const };
+    expect(weekRow(env, c, true, today)).toEqual({ title: "Bieg spokojny · calendar.plannedKm(8,0)", detail: null });
+    const both = { ...c, sessions: [{ kind: "run" as const, state: "planned" as const }, { kind: "strength" as const, state: "planned" as const }] };
+    expect(weekRow(env, both, true, today).title).toBe("Bieg spokojny · calendar.plannedKm(8,0) · calendar.session.strength.planned");
+    expect(weekRow(env, { ...c, sessions: [{ kind: "run", state: "done" }] }, true, today).title).toContain("calendar.session.run.done");
+  });
+
+  it("a day without training says so; a past or current one also says no meals are logged", () => {
+    expect(weekRow(env, base, false, today)).toEqual({ title: "calendar.weekRow.free", detail: "calendar.weekRow.noMeals" });
+  });
+
+  it("logged numbers are short marks, weight and sleep included", () => {
+    const c = { ...logged, completeness: "partial" as const, weightKg: 66.4, sleepLogged: true };
+    expect(weekRow(env, c, true, today).detail).toBe("kcal(2100) · calendar.status.onTarget · calendar.weekRow.partial · calendar.kg(66,4) · calendar.weekRow.sleep");
+    expect(weekRow(env, { ...c, open: true }, false, today).detail).toBe("kcal(2100) · calendar.status.open · calendar.weekRow.partial · calendar.kg(66,4)");
+  });
+
+  it("the spoken label names the session the row shows", () => {
+    const c = { ...base, plannedTitle: "Bieg spokojny", plannedDistanceM: 8000, training: "planned" as const };
+    expect(weekRowLabel(env, c, false)).toBe(`${cellLabel(env, c, false)}. calendar.plannedSession(Bieg spokojny · calendar.plannedKm(8,0))`);
+    expect(weekRowLabel(env, base, false)).toBe(cellLabel(env, base, false));
+  });
+
+  it("a race leads the line", () => {
+    const c = { ...base, races: [{ name: "A", distanceM: 10000, status: "planned" as const }] };
+    expect(weekRow(env, c, false, today).title).toBe("Calendar.race(A,10,0)");
   });
 });
