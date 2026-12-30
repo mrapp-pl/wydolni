@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { View } from "react-native";
+import type { LastHardSession } from "@wydolni/core/last-hard-session";
 import { type LongRunPlannedSession, longRunDayHint } from "@wydolni/core/long-run-day-hint";
 import { shortSleepBeforeHard } from "@wydolni/core/sleep-balance";
 import { readiness, readinessBreakdown, readinessRuleView, readinessView } from "@wydolni/core/readiness";
@@ -7,7 +8,7 @@ import { readinessInputsCheck } from "@wydolni/core/readiness-inputs";
 import { type HrvTrend, signalVsBaseline } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { WellnessRow } from "@wydolni/core/wellness";
-import { t, tp } from "@wydolni/ui-tokens/i18n";
+import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -21,11 +22,18 @@ function hrvTrendLine(trend: HrvTrend): string {
   return t(`dashboard.readiness.hrvTrend.${trend.state === "above" ? "above" : "within"}`, params);
 }
 
+/** One muted line: how long ago the last long or hard session ended (same texts as the web card; hours and day come from core). */
+export function lastHardLine(s: LastHardSession): string {
+  const day = s.daysAgo === 0 ? "today" : s.daysAgo === 1 ? "yesterday" : "weekday";
+  const params = { minutes: s.durationMin, weekday: t(`plan.weekday.d${s.weekday}` as MessageKey) };
+  return s.hoursAgo === null ? t(`dashboard.readiness.lastHard.${day}NoHours`, params) : t(`dashboard.readiness.lastHard.${day}`, { ...params, hours: s.hoursAgo });
+}
+
 /**
  * Today's readiness (easy / normal / rest) from the user's own wellness baseline. Health data: the caller renders it
  * only with the health consent. The verdict is always spelled out in words, never colour only.
  */
-export function ReadinessCard({ rows, today, recentLoad, plannedToday }: { rows: WellnessRow[]; today: string; recentLoad?: LoadStatus | null; plannedToday?: LongRunPlannedSession | null }) {
+export function ReadinessCard({ rows, today, recentLoad, plannedToday, lastHard }: { rows: WellnessRow[]; today: string; recentLoad?: LoadStatus | null; plannedToday?: LongRunPlannedSession | null; lastHard?: LastHardSession | null }) {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const view = readinessView(rows, today, recentLoad);
@@ -58,6 +66,7 @@ export function ReadinessCard({ rows, today, recentLoad, plannedToday }: { rows:
             </View>
           ) : null}
           {shortSleep ? <AppText>{t("dashboard.readiness.shortSleepHard", { slept: formatDecimalTrim(shortSleep.sleptHours, 1), usual: formatDecimalTrim(shortSleep.usualHours, 1) })}</AppText> : null}
+          {lastHard ? <AppText tone="muted">{lastHardLine(lastHard)}</AppText> : null}
           {view.confidence === "low" ? <AppText tone="muted">{t("dashboard.readiness.lowConfidence")}</AppText> : null}
           {view.hrvTrend ? <AppText tone="muted">{hrvTrendLine(view.hrvTrend)}</AppText> : null}
           <Button label={t("dashboard.readiness.why")} variant="secondary" onPress={() => setOpen((v) => !v)} />
