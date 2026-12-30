@@ -39,7 +39,7 @@ describe("Trends sections (#2168)", () => {
         </>,
       ),
     );
-    const link = [...host.querySelectorAll("a")].find((a) => a.textContent === "Sen")!;
+    const link = [...host.querySelectorAll("a")].find((a) => a.textContent === "Sen i regeneracja")!;
     await act(async () => link.click());
     await act(async () => new Promise((r) => setTimeout(r, 50)));
     expect(document.activeElement?.id).toBe("trendy-sleep");

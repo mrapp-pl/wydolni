@@ -23,6 +23,7 @@ import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/wee
 import { EXTRA_LOAD_DAYS, readinessHistory } from "@wydolni/core/readiness";
 import { toWellnessRows } from "@/components/dashboard/readiness-model";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
+import { restingHrBand } from "@wydolni/core/rhr-trend";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
 import { easyRunEffort } from "@wydolni/core/easy-run-effort";
 import { getUnit } from "@wydolni/core/catalog";
@@ -52,6 +53,7 @@ import { PrintButton } from "@/components/ui/PrintButton";
 import { goalRepos, HISTORY_DAYS } from "./model";
 import type { Domain } from "@wydolni/ui-tokens";
 import { type ChartSeries, TrendChart } from "./TrendChart";
+import { RhrBandCard } from "./RhrBandCard";
 import { WeightTrendCard } from "./WeightTrendCard";
 import { IntakeWeightCard } from "./IntakeWeightCard";
 import { NearViewport } from "@/components/ui/NearViewport";
@@ -201,6 +203,8 @@ export function TrendsScreen() {
   const strengthWeeks = data.strength && data.journal && weekLoad[0] ? strengthWeeksTable(data.strength, data.journal, weekLoad[0].weekStart, weekLoad.length) : null;
   const sleep = sleepConsistency(days, today);
   const balance = sleepBalance(days, today);
+  const rhrBand = restingHrBand(days, today);
+  const hasRhr = rhrBand.state !== "insufficient" || rhrBand.readings > 0 || rhrBand.latest !== undefined;
   const readinessDays = readinessHistory(toWellnessRows(days), today, 14, data.monthRuns.map((r) => ({ date: r.date, durationS: r.durationS })), data.strengthLoadRows ?? []);
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
@@ -349,7 +353,7 @@ export function TrendsScreen() {
       : section === "load"
         ? Boolean(effort) || weekLoad.length > 0
         : section === "sleep"
-          ? Boolean(sleep)
+          ? Boolean(sleep) || hasRhr
           : section === "week" || hasMetrics,
   );
 
@@ -541,7 +545,7 @@ export function TrendsScreen() {
         </>
       ) : null}
 
-      {sleep ? (
+      {sleep || hasRhr ? (
         <SectionTitle id={trendsSectionId("sleep")} size="lg" focusable>
           {t("goals.trends.sections.sleep")}
         </SectionTitle>
@@ -566,6 +570,7 @@ export function TrendsScreen() {
       ) : null}
 
       <ReadinessHistoryStrip history={readinessDays} />
+      {hasRhr ? <RhrBandCard model={rhrBand} /> : null}
 
       {hasMetrics ? (
         <>
