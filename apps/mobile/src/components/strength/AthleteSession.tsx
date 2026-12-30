@@ -81,7 +81,7 @@ async function syncStatus(rx: StrengthPrescription): Promise<void> {
 
 const isHttpUrl = (url: string) => /^https?:\/\/\S+$/i.test(url.trim());
 
-export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
+export function AthleteSessionScreen({ day = null, opened = null }: { day?: string | null; opened?: string | null }) {
   const [programId, setProgramId] = useState<string | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [rest, setRest] = useState<Rest | null>(null);
@@ -96,6 +96,12 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
   const signedIn = useAccount().status === "signedIn";
   const { height: windowHeight } = useWindowDimensions();
   const scrollRef = useRef<ScreenHandle>(null);
+  // "Gotowe plany" sends the new plan here, so it is the one shown and not an older one.
+  const [openedSeen, setOpenedSeen] = useState<string | null>(null);
+  if (opened !== openedSeen) {
+    setOpenedSeen(opened);
+    if (opened !== null) { setProgramId(opened); setSessionId(null); }
+  }
   const scrollY = useRef(0);
   const nextNode = useRef<ViewNode | null>(null);
   const restEnd = rest?.endsAt ?? null;
@@ -162,7 +168,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
           />
         ) : null}
         {chosen ? (
-          <SessionView key={chosen.session.id} items={chosen.items} history={data.history} reload={reload} startRest={startRest} nextNode={nextNode} seen={seen} seenAtOpen={seenAtOpen} onSeen={setSeen} />
+          <SessionView key={chosen.session.id} coached={isCoachProgram(program)} items={chosen.items} history={data.history} reload={reload} startRest={startRest} nextNode={nextNode} seen={seen} seenAtOpen={seenAtOpen} onSeen={setSeen} />
         ) : (
           <EmptyState icon="plan" text={t("strength.athlete.emptySession")} />
         )}
@@ -178,6 +184,7 @@ export function AthleteSessionScreen({ day = null }: { day?: string | null }) {
         {chosen ? <Button variant="secondary" label={t("strength.picker.open")} onPress={() => setPicking(true)} /> : null}
         {chosen ? <AccessoryChecklist block={data.program.accessory.find((a) => a.session.week === chosen.session.week) ?? null} week={chosen.session.week} reload={reload} /> : null}
         <StrengthTonnageStrip version={updatedAt} />
+        <TextLink label={t("strength.ready.open")} onPress={() => router.push("/silownia-plany")} underline />
         {signedIn ? null : <AppText variant="caption" tone="muted">{t("strength.athlete.localNote")}</AppText>}
         <TextLink label={t("strength.mobile.weekEntry")} onPress={() => router.push("/silownia-tydzien")} underline />
         <AppText variant="caption" tone="muted">{t("strength.mobile.webEditor")}</AppText>
@@ -262,7 +269,8 @@ function PastePlan({ onCreated }: { onCreated: (id: string, pick: boolean) => vo
   }
   return (
     <>
-      <EmptyState icon="plan" variant="page" title={t("strength.athlete.emptyTitle")} text={t("strength.mobile.emptyText")} />
+      <EmptyState icon="plan" variant="page" title={t("strength.athlete.emptyTitle")} text={t("strength.ready.emptyText")} />
+      <Button label={t("strength.ready.pick")} onPress={() => router.push("/silownia-plany")} />
       <Card>
         <Field label={t("strength.mobile.programTitle")} placeholder={t("strength.mobile.programPlaceholder")} value={title} onChangeText={setTitle} />
         <Field
@@ -274,14 +282,14 @@ function PastePlan({ onCreated }: { onCreated: (id: string, pick: boolean) => vo
           error={error}
           style={{ minHeight: space.xxl * 4, textAlignVertical: "top" }}
         />
-        <Button label={t("strength.mobile.create")} onPress={() => void create()} />
+        <Button variant="secondary" label={t("strength.mobile.create")} onPress={() => void create()} />
       </Card>
       <Button variant="secondary" label={t("strength.picker.fromLibraryPlan")} onPress={() => void fromLibrary()} />
     </>
   );
 }
 
-function SessionView({ items, history, reload, startRest, nextNode, seen, seenAtOpen, onSeen }: { items: Item[]; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; nextNode: RefObject<ViewNode | null>; seen: SeenReplies | null; seenAtOpen: SeenReplies | null; onSeen: (seen: SeenReplies) => void }) {
+function SessionView({ coached, items, history, reload, startRest, nextNode, seen, seenAtOpen, onSeen }: { coached: boolean; items: Item[]; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; nextNode: RefObject<ViewNode | null>; seen: SeenReplies | null; seenAtOpen: SeenReplies | null; onSeen: (seen: SeenReplies) => void }) {
   // Replies that were new when the session opened keep their marker while it is open; then they count as seen.
   const freshIds = useMemo(
     () => (seenAtOpen === null ? null : new Set(items.filter((i) => isReplyUnseen(i.log, seenAtOpen)).map((i) => i.prescription.id))),
@@ -314,7 +322,7 @@ function SessionView({ items, history, reload, startRest, nextNode, seen, seenAt
       )}
       {progress.complete ? <Notice><AppText>{t("strength.athlete.complete")}</AppText></Notice> : null}
       {items.map((item) => (
-        <ExerciseCard key={item.prescription.id} item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds?.has(item.prescription.id) ?? false} />
+        <ExerciseCard key={item.prescription.id} coached={coached} item={item} history={history} reload={reload} startRest={startRest} replyIsNew={freshIds?.has(item.prescription.id) ?? false} />
       ))}
     </NextSetContext.Provider>
   );
@@ -344,7 +352,7 @@ function Aside({ title, text }: { title: string; text: string }) {
   );
 }
 
-function ExerciseCard({ item, history, reload, startRest, replyIsNew }: { item: Item; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; replyIsNew: boolean }) {
+function ExerciseCard({ coached, item, history, reload, startRest, replyIsNew }: { coached: boolean; item: Item; history: ExerciseHistoryEntry[]; reload: () => void; startRest: (s: number | null) => void; replyIsNew: boolean }) {
   const { prescription: rx, log } = item;
   const [skipping, setSkipping] = useState(false);
   const [usedKg, setUsedKg] = useState<number | null>(null);
@@ -376,7 +384,7 @@ function ExerciseCard({ item, history, reload, startRest, replyIsNew }: { item: 
           </AppText>
         ) : null}
       </View>
-      {rx.coachComment.trim() !== "" ? <Aside title={t("strength.athlete.coachComment")} text={rx.coachComment} /> : null}
+      {rx.coachComment.trim() !== "" ? <Aside title={t(coached ? "strength.athlete.coachComment" : "strength.athlete.planNote")} text={rx.coachComment} /> : null}
       {isHttpUrl(rx.videoUrl) ? <TextLink label={t("strength.athlete.video")} onPress={() => void openExternal(rx.videoUrl.trim())} underline /> : null}
       <ExerciseHistory rx={rx} history={history} usedKg={usedKg} onUse={setUsedKg} />
 
