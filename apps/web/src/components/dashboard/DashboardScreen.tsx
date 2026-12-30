@@ -316,7 +316,7 @@ export function DashboardScreen() {
     />
   );
   const readinessCard = readiness && (ready || wellnessInUse) ? (
-    <ReadinessCard days={goals.data.days} today={today} recentLoad={load} advice={advice} plannedToday={plannedToday} />
+    <ReadinessCard days={goals.data.days} today={today} recentLoad={load} advice={advice} plannedToday={plannedToday} lastHard={data.lastHard} />
   ) : null;
   const foodCard = food ? (
     <FoodTodayCard
