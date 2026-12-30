@@ -18,7 +18,7 @@ import { HabitsToday } from "@/components/goals/Habits";
 import { goalRepos, type GoalsData } from "@/components/goals/model";
 import { YearPromoCard } from "@/components/journal/YearPromoCard";
 import type { GatedPurpose } from "@/components/legal/ConsentGate";
-import { useConsents } from "@/components/legal/useConsents";
+import { ConsentsProvider, useConsents } from "@/components/legal/useConsents";
 import { computeDay, useDayData, useRepos } from "@/components/nutrition/model";
 import { AdherenceCard, BreakReturnCard } from "@/components/plan/AdaptPanel";
 import { repos as planRepos, useLocalData } from "@/components/plan/data";
@@ -155,6 +155,14 @@ function greetingFor(hour: number | null): string {
  * tylko po zgodzie. O tym, które zdanie i która akcja wygrywa, decyduje core (`today-focus`), nie ten ekran.
  */
 export function DashboardScreen() {
+  return (
+    <ConsentsProvider value={useConsents()}>
+      <Today />
+    </ConsentsProvider>
+  );
+}
+
+function Today() {
   const { data, today, loadedAt, error, reload } = useLocalData(loadDashboard);
   const strengthLoad = useStrengthLoad(EXTRA_LOAD_DAYS);
   const strength = useStrengthToday();

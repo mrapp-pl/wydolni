@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import type { ConsentPurpose } from "@wydolni/core/legal-documents";
 import { createConsentsRepo, deleteConsentData, withdrawConsent, type ConsentStates } from "@wydolni/data/consents";
 import { t } from "@wydolni/ui-tokens/i18n";
@@ -26,13 +26,37 @@ export function onConsentsChanged(listener: () => void): () => void {
 /** Treść zgody pokazana Użytkownikowi — ta sama trafia do hasha dowodu (`text_hash`). */
 export const consentText = (purpose: ConsentPurpose) => t(`legal.consents.${purpose}.text`);
 
-export function useConsents() {
+export interface Consents {
+  states: ConsentStates | null;
+  onAccount: boolean;
+  grant(purpose: ConsentPurpose): Promise<void>;
+  withdraw(purpose: ConsentPurpose): ReturnType<typeof withdrawConsent>;
+  deleteData(purpose: ConsentPurpose): ReturnType<typeof deleteConsentData>;
+}
+
+const SharedConsents = createContext<Consents | null>(null);
+
+/**
+ * Hands the consents a screen has already read to everything below it, so its gates open together with the content
+ * instead of each reading the consents again and pushing the page down one by one.
+ */
+export const ConsentsProvider = SharedConsents.Provider;
+
+/** Consents from the nearest `ConsentsProvider`; without one, this component reads and watches them itself. */
+export function useConsents(): Consents {
+  const shared = useContext(SharedConsents);
+  const own = useOwnConsents(shared === null);
+  return shared ?? own;
+}
+
+function useOwnConsents(active: boolean): Consents {
   const [states, setStates] = useState<ConsentStates | null>(null);
   // Zgody idą za kontem: zalogowany → konto (record_consent), bez konta → to urządzenie.
   const [onAccount, setOnAccount] = useState(false);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
+    if (!active) return;
     const listener = () => setTick((n) => n + 1);
     const onStorage = (e: StorageEvent) => {
       if (e.key === null || e.key.endsWith(":consents")) listener();
@@ -43,9 +67,10 @@ export function useConsents() {
       listeners.delete(listener);
       window.removeEventListener("storage", onStorage);
     };
-  }, []);
+  }, [active]);
 
   useEffect(() => {
+    if (!active) return;
     let alive = true;
     const repo = createConsentsRepo(getStore());
     Promise.all([repo.states(), repo.onAccount()]).then(
@@ -59,7 +84,7 @@ export function useConsents() {
     return () => {
       alive = false;
     };
-  }, [tick]);
+  }, [active, tick]);
 
   const grant = useCallback(async (purpose: ConsentPurpose) => {
     await createConsentsRepo(getStore()).grant(purpose, { text: consentText(purpose), channel: "web" });
@@ -79,5 +104,5 @@ export function useConsents() {
     return removed;
   }, []);
 
-  return { states, onAccount, grant, withdraw, deleteData };
+  return useMemo(() => ({ states, onAccount, grant, withdraw, deleteData }), [states, onAccount, grant, withdraw, deleteData]);
 }

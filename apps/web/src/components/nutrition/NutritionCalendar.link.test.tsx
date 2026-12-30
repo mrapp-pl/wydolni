@@ -14,6 +14,7 @@ vi.mock("./ui", () => ({ useToday: () => TODAY }));
 vi.mock("./model", () => ({ useRepos: () => ({}) }));
 // Only the state of the consents is made up; the gate itself is the real one.
 vi.mock("@/components/legal/useConsents", () => ({
+  ConsentsProvider: ({ children }: { children: React.ReactNode }) => children,
   consentText: () => "",
   useConsents: () => ({ states: { nutrition_data: { granted: page.food, at: null }, health_data: { granted: true, at: null } }, onAccount: false, grant: vi.fn() }),
 }));
