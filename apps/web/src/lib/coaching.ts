@@ -49,6 +49,11 @@ export function useCoachesAnyone(): boolean {
   return useFact(coachesAnyone);
 }
 
+/** Like `useHasCoach`, but null until the answer is known: for a card that must not flash in front of a coached athlete. */
+export function useHasCoachOrPending(): boolean | null {
+  return useFactOrPending(anyCoach);
+}
+
 /** True when a coach wrote this account a strength plan that is not archived (false without an account). */
 export function useProgramFromCoach(): boolean {
   return useFact(programFromCoach);

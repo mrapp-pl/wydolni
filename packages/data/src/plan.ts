@@ -4,6 +4,7 @@
 import { addDays } from "@wydolni/core/calendar";
 import { getUnit, UNIT_CATEGORIES, type Level } from "@wydolni/core/catalog";
 import type { AdaptChange } from "@wydolni/core/plan-adapt";
+import { hasKnownStartTime } from "@wydolni/core/activity-model";
 import type { PlanDayEntry } from "@wydolni/core/meals";
 import { dayHrLimit, estimateWorkKm, formatKm, formatWorkKm, isFittedDay, parseWorkKm } from "@wydolni/core/plan-week";
 import { easyPacesOnly, shortenWarmUp } from "@wydolni/core/plan-paces";
@@ -414,9 +415,26 @@ export function createPlanRepo(store: KeyValueStore, options: CollectionOptions 
         .sort((a, b) => a.date.localeCompare(b.date));
     },
 
+    /** Logged sessions of the local dates `from`–`to`, with the instant of the start: input for the "last hard session" line. */
+    async recentSessions(from: string, to: string): Promise<RecentSession[]> {
+      const rows = await activities.listBetween("local_date", from, to, (a) => a.user_id === LOCAL_USER_ID);
+      return rows.map((a) => ({ startedAt: a.started_at, durationS: a.duration_s ?? null, distanceKm: a.distance_m == null ? null : a.distance_m / 1000, rpe: a.rpe ?? null, sport: a.sport, timeKnown: hasKnownStartTime(a) }));
+    },
+
     exportAll: () => days.exportAll(),
     clear: () => days.clear(),
   };
+}
+
+/** One logged session with its start instant (see `lastHardSession` in core). */
+export interface RecentSession {
+  startedAt: string;
+  durationS: number | null;
+  distanceKm: number | null;
+  rpe: number | null;
+  sport: string;
+  /** false for a manual entry saved without a time */
+  timeKnown: boolean;
 }
 
 export type PlanRepo = ReturnType<typeof createPlanRepo>;

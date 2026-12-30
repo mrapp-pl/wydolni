@@ -123,6 +123,12 @@ describe("suggestExercises", () => {
     expect(suggestExercises("pompka")[0]?.key).toBe("push-up");
   });
 
+  it("matches from the start of a word, not inside one", () => {
+    expect(suggestExercises("rdl", Infinity).map((e) => e.nameEn.toLowerCase()).filter((n) => n.includes("hurdle"))).toEqual([]);
+    expect(suggestExercises("rumu")[0]?.key).toBe("romanian-deadlift");
+    expect(suggestExercises("goblet").map((e) => e.key)).toContain("goblet-squat");
+  });
+
   it("requires every query word to match", () => {
     const keys = suggestExercises("martwy jednonóż").map((e) => e.key);
     expect(keys).toEqual(["single-leg-rdl"]);

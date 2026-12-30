@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { View } from "react-native";
 import { addDays, weekDates } from "@wydolni/core/calendar";
-import { fuelHintKey } from "@wydolni/core/fuel-check";
 import { MIN_LOGGED_DAYS_FOR_SUMMARY, type RunRestIntake, runRestDiffKind } from "@wydolni/core/nutrition-week";
 import { pluralPl } from "@wydolni/core/text";
 import type { NutritionRepo } from "@wydolni/data/nutrition";
@@ -19,6 +18,7 @@ import { Card } from "@/components/ui/Card";
 import { LoadErrorState } from "@/components/ui/LoadErrorState";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { useStrengthOn } from "@/lib/coaching";
+import { FuelWeekTable } from "./FuelWeekTable";
 import { dayLabel, dayShort, fmt } from "./parts";
 
 interface Props {
@@ -29,6 +29,10 @@ interface Props {
   /** the data the screen already loaded (profile, settings, plan, wellness, week types) */
   input: Omit<WeekSummaryInput, "day">;
   health: boolean;
+  /** health-data consent: the fuel table (diet next to training) is hidden without it */
+  consent: boolean;
+  /** opens a day's meal log (tap on a fuel row) */
+  onPickDay: (day: string) => void;
 }
 
 const runRestLine = (a: RunRestIntake["run"]) => ({ kcal: fmt(a.kcal, 0), carbs: fmt(a.carbsG, 0), protein: fmt(a.proteinG, 0) });
@@ -53,7 +57,7 @@ function RunRestBlock({ data }: { data: RunRestIntake }) {
   );
 }
 
-export function WeekCard({ day, nutrition, store, input, health }: Props) {
+export function WeekCard({ day, nutrition, store, input, health, consent, onPickDay }: Props) {
   const [anchor, setAnchor] = useState(day);
   const [result, setResult] = useState<WeekSummaryResult | null>(null);
   const [failed, setFailed] = useState(false);
@@ -137,24 +141,7 @@ export function WeekCard({ day, nutrition, store, input, health }: Props) {
             <AppText key={l}>{l}</AppText>
           ))}
           {current.runRest ? <RunRestBlock data={current.runRest} /> : null}
-          {current.fuel.length > 0 ? (
-            <>
-              <AppText variant="label" accessibilityRole="header">
-                {t("nutrition.weekSummary.fuel.title")}
-              </AppText>
-              {current.fuel.map((r) => {
-                const kind = t(`nutrition.dayKind.${r.kind}`).toLowerCase();
-                return (
-                  <AppText key={r.day}>
-                    {t("nutrition.weekSummary.fuel.line", { day: dayLabel(r.day), kind: r.strength ? t("nutrition.weekSummary.fuel.withStrength", { kind }) : kind, carbs: fuelAmount(r.carbs), protein: fuelAmount(r.protein) })}
-                  </AppText>
-                );
-              })}
-              <AppText variant="caption" tone="muted">
-                {t(`nutrition.weekSummary.fuel.${fuelHintKey(current.fuel)}`)}
-              </AppText>
-            </>
-          ) : null}
+          {consent && current.fuel.length > 0 ? <FuelWeekTable rows={current.fuel} onPickDay={onPickDay} /> : null}
           {current.strengthFuel.length > 0 ? (
             <>
               <AppText variant="label" accessibilityRole="header">

@@ -173,6 +173,8 @@ export const plDashboard = {
     dayTipPlanned: "{day}: plan {planned} km",
     dayTipRest: "{day}: wolne",
     dayTipTrained: "{day}: trening zrobiony",
+    strength: "Siła {label}",
+    strengthDone: "Siła {label} · zrobiona",
     steps: "Kroki · 7 dni",
     stepsTip: "{day}: {steps} kroków",
     stepsNone: "{day}: brak zapisu",
@@ -326,6 +328,14 @@ export const plDashboard = {
       rest: "Wiele sygnałów odbiega od Twojej normy — rozważ dziś odpoczynek albo bardzo lekki ruch.",
     },
     lowConfidence: "Mało danych do porównania z Twoją normą — traktuj to jako luźną wskazówkę.",
+    lastHard: {
+      today: "Ostatni długi lub mocny trening: dziś, {hours} h temu ({minutes} min)",
+      yesterday: "Ostatni długi lub mocny trening: wczoraj, {hours} h temu ({minutes} min)",
+      weekday: "Ostatni długi lub mocny trening: {weekday}, {hours} h temu ({minutes} min)",
+      todayNoHours: "Ostatni długi lub mocny trening: dziś ({minutes} min)",
+      yesterdayNoHours: "Ostatni długi lub mocny trening: wczoraj ({minutes} min)",
+      weekdayNoHours: "Ostatni długi lub mocny trening: {weekday} ({minutes} min)",
+    },
     hrvTrend: {
       within: "HRV (śr. 7 dni): {mean} ms — w Twoim zwykłym zakresie ({low}–{high} ms)",
       above: "HRV (śr. 7 dni): {mean} ms — powyżej Twojego zwykłego zakresu ({low}–{high} ms)",

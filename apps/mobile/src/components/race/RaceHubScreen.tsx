@@ -17,7 +17,7 @@ import { raceTaperCard } from "@wydolni/core/taper";
 import { raceWeekSleep } from "@wydolni/core/race-week";
 import { formatDuration, formatPace } from "@wydolni/core/time";
 import { createFuelRepo, isValidFuelInput } from "@wydolni/data/fuel";
-import { loadRaceHub } from "@wydolni/data/race-hub";
+import { loadRaceHub, raceHubKeySessions } from "@wydolni/data/race-hub";
 import { createRacesRepo, raceKm, type RaceFuelSettings } from "@wydolni/data/races";
 import { shoeName } from "@wydolni/data/shoes";
 import { space } from "@wydolni/ui-tokens";
@@ -42,6 +42,7 @@ import { Screen } from "@/components/ui/Screen";
 import { store } from "@/lib/data";
 import { shareRaceIcs } from "./exportRaceIcs";
 import { GoalCheckCard, ReadinessCard } from "./GoalCards";
+import { KeySessionsCard } from "./KeySessionsCard";
 import { RaceMorningCard } from "./RaceMorningCard";
 import { TaperCard } from "./TaperCard";
 import { COURSE_VS_TRAINING, courseVsTrainingClimb } from "@wydolni/core/course-vs-training";
@@ -138,6 +139,7 @@ export function RaceHubScreen({ id }: { id: string }) {
   });
   const block = raceBlockSummary({ raceDate: race.race_date, today, days: hub.planDays, executed: hub.executed, previousRaceDate: hub.previousRaceDate });
   const sleep = finished ? null : raceWeekSleep(hub.sleepNights, race.race_date, today);
+  const keySessions = finished ? null : raceHubKeySessions(hub, today);
   const taper = raceTaperCard({ priority: race.priority, finished, raceDate: race.race_date, today, days: hub.planDays, level: athlete.level });
   const goalCards = raceGoalCards({
     priority: race.priority,
@@ -295,6 +297,7 @@ export function RaceHubScreen({ id }: { id: string }) {
         </Card>
       ) : null}
       {taper ? <TaperCard preview={taper} /> : null}
+      {keySessions ? <KeySessionsCard sessions={keySessions} /> : null}
       {goalCards.readiness && race.goal_time_s ? <ReadinessCard readiness={goalCards.readiness} goalS={race.goal_time_s} /> : null}
       {goalCards.goalCheck && race.goal_time_s ? <GoalCheckCard check={goalCards.goalCheck} goalS={race.goal_time_s} /> : null}
 

@@ -289,6 +289,7 @@ export const plJournal = {
     fatigueHint: "średnia z 7 dni",
     formHint: "kondycja − zmęczenie",
     chart: "Kondycja i zmęczenie",
+    progress: "Masz zebrane {done} z {of} tygodni.",
     state: {
       noData: "Dodaj treningi, a pokażemy, jak rośnie Twoja kondycja.",
       building: "Zbieramy dane — ocena formy pojawi się po 4 tygodniach treningów.",

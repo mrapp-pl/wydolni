@@ -12,6 +12,9 @@ export const weekdayShort = (date: string) => t(`plan.weekdayShort.d${isoWeekday
 export const weekdayLong = (date: string) => t(`plan.weekday.d${isoWeekday(date)}` as MessageKey);
 export const dayMonth = (date: string) => `${Number(date.slice(8, 10))} ${t(`plan.monthGenitive.m${Number(date.slice(5, 7))}` as MessageKey)}`;
 export const dayLabel = (date: string) => `${weekdayShort(date)} ${dayMonth(date)}`;
+/** "2–8 listopada", or both months when the span crosses them. */
+export const daySpan = (from: string, to: string) =>
+  from.slice(0, 7) === to.slice(0, 7) ? `${Number(from.slice(8, 10))}–${dayMonth(to)}` : `${dayMonth(from)} – ${dayMonth(to)}`;
 
 /** „32 min” / „1 h 36 min” (approxDuration w core, co do minuty). */
 export function durationLabel(seconds: number): string {

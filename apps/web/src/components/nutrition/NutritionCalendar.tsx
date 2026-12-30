@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { addMonths, formatDayLabel, formatMonthLabel, linkedDay, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
-import { type CalendarTextEnv, cellLabel as sharedCellLabel, raceLines, trainingParts } from "@wydolni/core/calendar-text";
+import { type CalendarTextEnv, cellLabel as sharedCellLabel, plannedText, raceLines, trainingParts, weekRowLabel } from "@wydolni/core/calendar-text";
 import { addDays } from "@wydolni/core/local-day";
 import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary } from "@wydolni/core/nutrition-calendar";
 import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
@@ -21,6 +21,7 @@ import { useMonthData } from "./calendar-model";
 import { fmt } from "./format";
 import { useRepos } from "./model";
 import { useSwipeStep } from "@/lib/use-swipe-step";
+import { neighbourDay } from "@wydolni/core/calendar-nav";
 import { useToday } from "./ui";
 import { CatchUpStrip } from "./CatchUpStrip";
 import { CalendarDay } from "./CalendarDay";
@@ -39,20 +40,9 @@ const textEnv: CalendarTextEnv = { t: (key, params) => t(key as MessageKey, para
 /** One spoken label per cell (shared with the phone via core). */
 export const cellLabel = (c: NutritionCalendarCell, health: boolean): string => sharedCellLabel(textEnv, c, health);
 
-/** Planned session of the day: "Bieg progowy · 10 km"; empty when the plan names none. */
-function plannedText(c: NutritionCalendarCell): string {
-  return [c.plannedTitle, c.plannedDistanceM !== null ? t("nutrition.calendar.plannedKm", { value: fmt(c.plannedDistanceM / 1000, 1) }) : null].filter((x) => x !== null).join(" · ");
-}
-
 /** Lines of a week row: the planned session, or the kinds of training when it has no title, and the races. */
 function rowLines(c: NutritionCalendarCell): string[] {
-  return [plannedText(c) || trainingParts(textEnv, c).join(", "), ...raceLines(textEnv, c)].filter(Boolean);
-}
-
-/** Spoken label of a week row: the cell label and the planned session, which the row shows as text. */
-function rowLabel(c: NutritionCalendarCell, health: boolean): string {
-  const plan = plannedText(c);
-  return [cellLabel(c, health), ...(plan ? [t("nutrition.calendar.plannedSession", { title: plan })] : [])].join(". ");
+  return [plannedText(textEnv, c) || trainingParts(textEnv, c).join(", "), ...raceLines(textEnv, c)].filter(Boolean);
 }
 
 /** Today is marked with an inset ring so the keyboard focus outline (same accent colour) stays distinguishable. */
@@ -151,6 +141,10 @@ export function NutritionCalendar() {
     setPickedDay(date);
     setSheetDay(date);
   };
+  /** Previous/next day in the open sheet; the calendar follows so a day from the next week or month loads. */
+  const stepSheetDay = (dir: -1 | 1) => {
+    if (sheetDay) openDay(neighbourDay(sheetDay, dir));
+  };
   const sheetCell = data && sheetDay ? (data.weeks.flat().find((c) => c.date === sheetDay) ?? null) : null;
 
   return (
@@ -185,7 +179,7 @@ export function NutritionCalendar() {
                         type="button"
                         data-date={c.date}
                         onClick={() => openDay(c.date)}
-                        aria-label={rowLabel(c, health)}
+                        aria-label={weekRowLabel(textEnv, c, health)}
                         aria-current={c.date === today ? "date" : undefined}
                         className={[
                           "flex min-h-14 w-full items-center gap-3 rounded-lg bg-lane px-3 py-2 text-left text-sm text-ink hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent",
@@ -277,7 +271,7 @@ export function NutritionCalendar() {
       </ConsentGate>
       {/* The same consent as the calendar behind it: a link with a day must not open the sheet over a closed gate. */}
       <ConsentGate purpose="nutrition_data" fallback={null}>
-        <DaySheet open={sheetCell !== null} onClose={closeSheet} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
+        <DaySheet open={sheetDay !== null} onClose={closeSheet} onStep={stepSheetDay} stepLabels={{ prev: t("nutrition.calendar.prevDay"), next: t("nutrition.calendar.nextDay") }} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
           {sheetCell ? <CalendarDay key={sheetCell.date} cell={sheetCell} repos={repos} health={health} today={today} onChanged={reload} /> : null}
         </DaySheet>
       </ConsentGate>

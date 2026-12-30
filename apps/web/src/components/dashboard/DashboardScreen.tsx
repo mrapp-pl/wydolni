@@ -4,6 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import { warsawHour } from "@wydolni/core/activity-model";
 import { isModuleOn } from "@wydolni/core/app-modules";
 import { firstSteps, isFirstRun } from "@wydolni/core/first-run";
+import { loggedRunRowId } from "@wydolni/core/run-note";
 import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { applyTilePrefs } from "@wydolni/core/tile-prefs";
 import { daysSinceWeighIns, hasOpenRunLog, keepsFoodDiary, todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
@@ -26,6 +27,7 @@ import { MissedCard } from "@/components/plan/MissedCard";
 import { isRaceDay } from "@/components/plan/PlanDayCard";
 import { Loading, SectionTitle, Segmented } from "@/components/plan/ui";
 import { StrengthTodayView, useStrengthToday } from "@/components/strength/StrengthTodayCard";
+import { GymInviteCard } from "@/components/strength/GymInviteCard";
 import { useStrengthLoad } from "@/components/strength/useStrengthLoad";
 import { Card } from "@/components/ui/Card";
 import { Disclosure } from "@/components/ui/Disclosure";
@@ -314,7 +316,7 @@ export function DashboardScreen() {
     />
   );
   const readinessCard = readiness && (ready || wellnessInUse) ? (
-    <ReadinessCard days={goals.data.days} today={today} recentLoad={load} advice={advice} plannedToday={plannedToday} />
+    <ReadinessCard days={goals.data.days} today={today} recentLoad={load} advice={advice} plannedToday={plannedToday} lastHard={data.lastHard} />
   ) : null;
   const foodCard = food ? (
     <FoodTodayCard
@@ -369,11 +371,13 @@ export function DashboardScreen() {
               rows={todays}
               athlete={data.athlete}
               executedKm={executedToday}
+              runRowId={loggedRunRowId(sessionRows, executed)}
               raceName={raceName}
               weekHasPlan={data.days.length > 0}
               trained={data.trainedDates.includes(today)}
               tomorrow={loadedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(loadedAt))) : null}
               actions={rowIn === "run" ? actionRow : null}
+              onChanged={reload}
             />
           ) : null}
           {strengthFirst || strengthToday ? strengthCard : null}
@@ -399,6 +403,8 @@ export function DashboardScreen() {
       </div>
 
       {stepsDismissed ? null : <FirstStepsCard list={steps} running={showRun} folded onDismiss={() => setStepsDismissed(true)} />}
+
+      {showRun && data.hasUpcomingPlan ? <GymInviteCard /> : null}
 
       {/* 4. Look-backs and goals: folded, each opens its own screen. */}
       <Disclosure summary={t("dashboard.focus.rest")}>

@@ -312,7 +312,8 @@ describe("resolveNutritionDay", () => {
     expect(r).toMatchObject({ kind: "rest", weightKg: 74, waterTargetMl: 2450, waterMlPerKg: 33 });
     expect(r.target?.kcal).toBeGreaterThan(1500);
     expect(resolveNutritionDay({ ...base, settings: { ...s, water_ml_per_kg: 35 } }).waterTargetMl).toBe(2600);
-    expect(resolveNutritionDay({ ...base, settings: null })).toMatchObject({ target: null, waterTargetMl: 0 });
+    expect(r.waterBonusMl).toBe(0);
+    expect(resolveNutritionDay({ ...base, settings: null })).toMatchObject({ target: null, waterTargetMl: 0, waterBonusMl: 0 });
   });
 
   // Dzień z ruchem (kroki): w dzień bez żadnej aktywności zapotrzebowanie = BMR i deficytu nie ma z czego zdjąć.

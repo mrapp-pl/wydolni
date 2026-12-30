@@ -36,6 +36,22 @@ test("a day opens from the keyboard, takes weight and sleep and returns the focu
   await expect(yesterday).toHaveAttribute("aria-label", /waga 67,3 kg/);
 });
 
+test("the day sheet steps to the neighbouring day and keeps the keyboard", async ({ page }) => {
+  await seedPanel(page);
+  await page.goto(`/app/zywienie/kalendarz?dzien=${day}`);
+  const sheet = page.getByRole("dialog");
+  const heading = (date: string) => sheet.getByRole("heading", { name: formatDayLabel(date, "weekdayDate") });
+  await expect(heading(day)).toBeVisible();
+  await sheet.getByRole("button", { name: "Poprzedni dzień" }).click();
+  await expect(heading(addDays(day, -1))).toBeVisible();
+  // From a control inside the day, which the step replaces: the arrows must keep working.
+  await sheet.getByRole("button", { name: /wagę i sen/ }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(heading(day)).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(heading(todayLocal())).toBeVisible();
+});
+
 test("month cells fit a 390 px phone without sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedPanel(page);

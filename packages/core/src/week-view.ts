@@ -4,6 +4,20 @@
 import { weekDates } from "./calendar";
 import { round1 } from "./round";
 
+/** A planned session of a day, already named by the caller (the same names as on the plan screen). */
+export interface WeekViewSession {
+  name: string;
+  /** catalogue code, e.g. "P1"; null for a race or an own workout */
+  code: string | null;
+  race: boolean;
+}
+
+/** A strength session with a date ("A", "B", …). */
+export interface WeekViewStrength {
+  label: string;
+  done: boolean;
+}
+
 export interface WeekViewDay {
   date: string;
   plannedKm: number;
@@ -15,13 +29,17 @@ export interface WeekViewDay {
   mealsLogged: boolean;
   /** a finished training of any kind, also without running (false when `trainedDates` was not given) */
   trained: boolean;
+  sessions: WeekViewSession[];
+  strength: WeekViewStrength[];
+  /** nothing planned and nothing done */
+  free: boolean;
 }
 
 export interface WeekView {
   days: WeekViewDay[];
   plannedKm: number;
   doneKm: number;
-  /** true when no day has a plan or a run */
+  /** true when no day has a plan, a strength session or a run */
   empty: boolean;
 }
 
@@ -35,6 +53,8 @@ export interface WeekViewInput {
   loggedDates?: readonly string[];
   /** dates with any finished training, e.g. a strength session: such a day is not a free day even without kilometres */
   trainedDates?: readonly string[];
+  sessions?: readonly (WeekViewSession & { date: string })[];
+  strength?: readonly (WeekViewStrength & { date: string })[];
 }
 
 function sumByDate(items: { date: string; km: number }[]): Map<string, number> {
@@ -46,7 +66,7 @@ function sumByDate(items: { date: string; km: number }[]): Map<string, number> {
   return map;
 }
 
-export function weekView({ date, today, planned, done, loggedDates = [], trainedDates = [] }: WeekViewInput): WeekView {
+export function weekView({ date, today, planned, done, loggedDates = [], trainedDates = [], sessions = [], strength = [] }: WeekViewInput): WeekView {
   const plannedBy = sumByDate(planned);
   const doneBy = sumByDate(done);
   const logged = new Set(loggedDates);
@@ -54,12 +74,15 @@ export function weekView({ date, today, planned, done, loggedDates = [], trained
   const days = weekDates(date).map((d) => {
     const plannedKm = round1(plannedBy.get(d) ?? 0);
     const doneKm = round1(doneBy.get(d) ?? 0);
-    return { date: d, plannedKm, doneKm, isToday: d === today, missed: plannedKm > 0 && doneKm === 0 && d < today, mealsLogged: logged.has(d), trained: trained.has(d) };
+    const daySessions = sessions.filter((s) => s.date === d).map(({ name, code, race }) => ({ name, code, race }));
+    const dayStrength = strength.filter((s) => s.date === d).map(({ label, done }) => ({ label, done }));
+    const free = plannedKm === 0 && doneKm === 0 && daySessions.length === 0 && dayStrength.length === 0 && !trained.has(d);
+    return { date: d, plannedKm, doneKm, isToday: d === today, missed: plannedKm > 0 && doneKm === 0 && d < today, mealsLogged: logged.has(d), trained: trained.has(d), sessions: daySessions, strength: dayStrength, free };
   });
   return {
     days,
     plannedKm: round1(days.reduce((s, d) => s + d.plannedKm, 0)),
     doneKm: round1(days.reduce((s, d) => s + d.doneKm, 0)),
-    empty: days.every((d) => d.plannedKm === 0 && d.doneKm === 0),
+    empty: days.every((d) => d.plannedKm === 0 && d.doneKm === 0 && d.sessions.length === 0 && d.strength.length === 0),
   };
 }

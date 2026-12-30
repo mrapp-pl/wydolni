@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayMark } from "./WeekStrip";
 
-const day = (over = {}) => ({ date: "2026-12-02", plannedKm: 0, doneKm: 0, isToday: false, missed: false, mealsLogged: false, trained: false, ...over });
+const day = (over = {}) => ({ date: "2026-12-02", plannedKm: 0, doneKm: 0, isToday: false, missed: false, mealsLogged: false, trained: false, sessions: [], strength: [], free: false, ...over });
 
 describe("WeekStrip dayMark", () => {
   it("gives one distinct mark per state", () => {
