@@ -9,6 +9,7 @@ import {
   planWeekViolations,
   type StoredPlanDay,
   unitMainZone,
+  usualWeeklyKm,
   weekNumbers,
 } from "./plan-week";
 import { zonePace } from "./paces";
@@ -94,6 +95,28 @@ describe("weekNumbers", () => {
       [{ date: "2026-11-05", distanceKm: 9.4 }],
     );
     expect(n).toEqual({ plannedKm: 35, doneKm: 9.4, sessions: 3, doneSessions: 2, quality: 2, longKm: 16 });
+  });
+});
+
+describe("weekNumbers — hills", () => {
+  it("hill repeats count as a hard session, easy hills do not", () => {
+    const days = ["P3", "G2", "G8", "D5"].map((unit, i) => ({ date: `2026-11-0${i + 2}`, distanceKm: 10, unit, kind: "run" as const, status: "planned" as const }));
+    expect(weekNumbers(days, []).quality).toBe(2);
+  });
+});
+
+describe("usualWeeklyKm", () => {
+  const run = (date: string, distanceKm: number) => ({ date, distanceKm });
+  it("mean of the last four full weeks; this week does not count", () => {
+    const done = [run("2026-11-02", 30), run("2026-11-10", 20), run("2026-11-15", 20), run("2026-11-18", 44), run("2026-11-29", 46), run("2026-12-01", 90)];
+    expect(usualWeeklyKm(done, "2026-12-02")).toBe(40);
+  });
+  it("starts at the first week with a run and counts a week off after it", () => {
+    expect(usualWeeklyKm([run("2026-11-10", 30), run("2026-11-24", 30)], "2026-12-02")).toBe(20);
+  });
+  it("says nothing with one week or none", () => {
+    expect(usualWeeklyKm([run("2026-11-24", 30)], "2026-12-02")).toBeNull();
+    expect(usualWeeklyKm([], "2026-12-02")).toBeNull();
   });
 });
 

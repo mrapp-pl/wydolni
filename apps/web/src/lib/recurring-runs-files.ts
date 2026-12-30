@@ -1,25 +1,13 @@
-// Katalog biegów cyklicznych (#74): pliki content/cykliczne/*.json czytane przy budowie. Tylko serwer.
-// Błędny plik nie wywraca strony — jest pomijany (test w CI wskazuje go z nazwy).
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+// Recurring runs (#74): content/cykliczne/*.json, bundled at build time (see catalog-files.test.ts for why not node:fs).
+// Server only. A file that fails validation is skipped here; the test in CI names it.
 import { parseRecurringRun, type RecurringRun } from "@wydolni/core/recurring-runs";
-import { contentPaths } from "@wydolni/agents/repo";
+import type { CatalogFiles } from "./catalog-files";
 
-export function readRecurringRuns(dir = join(contentPaths().root, "cykliczne")): RecurringRun[] {
-  let names: string[];
-  try {
-    names = readdirSync(dir).filter((n) => n.endsWith(".json")).sort();
-  } catch {
-    return [];
-  }
-  const runs: RecurringRun[] = [];
-  for (const name of names) {
-    try {
-      const parsed = parseRecurringRun(JSON.parse(readFileSync(join(dir, name), "utf8")));
-      if (parsed.ok) runs.push(parsed.run);
-    } catch {
-      // niepoprawny JSON — pomijamy
-    }
-  }
-  return runs;
+const FILES: CatalogFiles = import.meta.glob("../../../../content/cykliczne/*.json", { eager: true, import: "default" });
+
+export function readRecurringRuns(files: CatalogFiles = FILES): RecurringRun[] {
+  return Object.values(files).flatMap((data) => {
+    const parsed = parseRecurringRun(data);
+    return parsed.ok ? [parsed.run] : [];
+  });
 }

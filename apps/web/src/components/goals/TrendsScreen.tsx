@@ -20,6 +20,8 @@ import { trendsWeekDeltas, weekDeltaParams } from "@wydolni/core/week-deltas";
 import { monthDeltaParams, monthDeltas, monthStrength, monthWindows } from "@wydolni/core/month-deltas";
 import { monthRecords } from "@wydolni/core/month-records";
 import { kmDiffKind, weekConsistency, weekSentenceKind } from "@wydolni/core/week-consistency";
+import { EXTRA_LOAD_DAYS, readinessHistory } from "@wydolni/core/readiness";
+import { toWellnessRows } from "@/components/dashboard/readiness-model";
 import { sleepBalance } from "@wydolni/core/sleep-balance";
 import { restingHrBand } from "@wydolni/core/rhr-trend";
 import { sleepConsistency } from "@wydolni/core/sleep-consistency";
@@ -57,6 +59,7 @@ import { IntakeWeightCard } from "./IntakeWeightCard";
 import { NearViewport } from "@/components/ui/NearViewport";
 import { WeekLoadIntakeCard } from "./WeekLoadIntakeCard";
 import { SleepNightsStrip } from "./SleepNightsStrip";
+import { ReadinessHistoryStrip } from "./ReadinessHistoryStrip";
 import { RunnerFormCards } from "./RunnerFormCards";
 import { TrendsSectionChips, trendsSectionId } from "./TrendsSections";
 import { missingText } from "./WeightGoalCard";
@@ -104,7 +107,7 @@ const trainingTime = (minutes: number) => {
 
 async function load(today: string, strengthOn: boolean) {
   const r = goalRepos();
-  const [trends, goal, runs, planRows, monthRuns, strength, strengthHistory, races, hrZones, monthLift, journal, strengthWeek] = await Promise.all([
+  const [trends, goal, runs, planRows, monthRuns, strength, strengthHistory, races, hrZones, monthLift, journal, strengthWeek, strengthLoadRows] = await Promise.all([
     r.trends.load(addDays(today, -HISTORY_DAYS), today, today),
     r.goals.activeOf("weight"),
     planRepos().plan.executed(addDays(today, -(HISTORY_DAYS - 1)), today),
@@ -120,10 +123,12 @@ async function load(today: string, strengthOn: boolean) {
     loadJournal(),
     // Module sessions of this week for the training-time line.
     strengthOn ? strengthLoadIn(getStore(), startOfWeek(today), today).catch(() => null) : [],
+    // Module sessions as load for the readiness strip: 14 days shown + the 28-day load window of the earliest one (same rows as the Today card).
+    strengthOn ? strengthLoadIn(getStore(), addDays(today, -(14 + EXTRA_LOAD_DAYS - 2)), today).catch(() => null) : [],
   ]);
   const strengthDays = strengthDaysFromLogs(strengthHistory.map((h) => ({ ...h.log, plannedRir: h.plannedRir }))).filter((d) => d.date >= addDays(today, -14));
   const weekTime = journal && strengthWeek && weekTimeByKind(journal, strengthWeek, startOfWeek(today));
-  return { ...trends, runs, planRows, monthRuns, strength, strengthDays, journal, weekTime, monthLift, raceDates: races.map((x) => x.race_date), hrZones, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
+  return { ...trends, runs, planRows, monthRuns, strength, strengthDays, journal, weekTime, monthLift, raceDates: races.map((x) => x.race_date), hrZones, strengthLoadRows, weightTargetKg: goal && goal.direction !== "maintain" ? goal.target_value : null };
 }
 
 
@@ -200,6 +205,7 @@ export function TrendsScreen() {
   const balance = sleepBalance(days, today);
   const rhrBand = restingHrBand(days, today);
   const hasRhr = rhrBand.state !== "insufficient" || rhrBand.readings > 0 || rhrBand.latest !== undefined;
+  const readinessDays = readinessHistory(toWellnessRows(days), today, 14, data.monthRuns.map((r) => ({ date: r.date, durationS: r.durationS })), data.strengthLoadRows ?? []);
   const from = s.days[0]!;
   const insights = trendInsights(days.filter((d) => d.day >= from));
   // TDEE tygodniowe na dni tygodnia (tylko wynik z Twoich danych — wzór nie jest „trendem”).
@@ -563,6 +569,7 @@ export function TrendsScreen() {
         </Card>
       ) : null}
 
+      <ReadinessHistoryStrip history={readinessDays} />
       {hasRhr ? <RhrBandCard model={rhrBand} /> : null}
 
       {hasMetrics ? (

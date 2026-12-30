@@ -2514,11 +2514,78 @@ export type Database = {
       }
     }
     Views: {
+      linked_meals: {
+        Row: {
+          amount_unit: string | null
+          carbs_g: number | null
+          created_at: string | null
+          day: string | null
+          eaten_at: string | null
+          fat_g: number | null
+          fiber_g: number | null
+          food_id: string | null
+          grams: number | null
+          id: string | null
+          kcal: number | null
+          meal_type: Database["public"]["Enums"]["meal_type"] | null
+          name: string | null
+          protein_g: number | null
+          recipe_id: string | null
+          servings: number | null
+          sodium_mg: number | null
+          sugar_g: number | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
       linked_profiles: {
         Row: {
           display_name: string | null
           id: string | null
           level: Database["public"]["Enums"]["athlete_level"] | null
+        }
+        Relationships: []
+      }
+      linked_race_results: {
+        Row: {
+          created_at: string | null
+          id: string | null
+          official_time_s: number | null
+          race_id: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
+      linked_races: {
+        Row: {
+          created_at: string | null
+          distance_m: number | null
+          goal_time_s: number | null
+          id: string | null
+          name: string | null
+          priority: Database["public"]["Enums"]["race_priority"] | null
+          race_date: string | null
+          status: Database["public"]["Enums"]["race_status"] | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Relationships: []
+      }
+      linked_wellness_days: {
+        Row: {
+          created_at: string | null
+          day: string | null
+          hrv_ms: number | null
+          id: string | null
+          resting_hr: number | null
+          sleep_minutes: number | null
+          source: Database["public"]["Enums"]["data_source"] | null
+          steps: number | null
+          updated_at: string | null
+          user_id: string | null
+          weight_kg: number | null
         }
         Relationships: []
       }

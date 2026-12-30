@@ -127,6 +127,7 @@ export const plNutrition = {
     legend: { onTarget: "✓ zielony: w celu (±5%)", under: "↓ żółty: poniżej celu", over: "↑ czerwony: powyżej celu", open: "Bez koloru: dzisiaj, dzień w trakcie", partial: "~ przy liczbie kcal: dzień mógł być zapisany tylko częściowo", trained: "● trening zrobiony · ○ zaplanowany · ✕ niezrealizowany", race: "⚑ start (zapisany w kalendarzu startów)", marks: "Dwa kółka: waga i sen — pełne = zapisane, sam obrys = brak zapisu" },
     marks: {
       ring: "Kółko: zjedzone kalorie na tle celu dnia. Szare = brak wpisu, kropkowane = brak celu.",
+      bar: "Pasek: zjedzone kalorie na tle celu dnia. Pusty = brak wpisu, kreskowany = brak celu.",
       done: "Pełny znak: trening zrobiony",
       planned: "Sam obrys: trening w planie",
       body: "Dwie kropki: waga i sen, pełna = zapisane",
@@ -382,6 +383,7 @@ export const plNutrition = {
       search: "Szukaj",
       line: "Wpisz linijkę",
       plate: "Waga talerza",
+      usual: "Zwykłe",
       templates: "Szablony",
       recipe: "Przepisy",
       quick: "Szybkie kcal",
@@ -406,6 +408,13 @@ export const plNutrition = {
       confirm: "Dodaj do posiłku",
       saveFailed: "Nie udało się zapisać. Spróbuj ponownie.",
       added: { one: "Dodano {count} produkt z talerza.", few: "Dodano {count} produkty z talerza.", many: "Dodano {count} produktów z talerza.", other: "Dodano {count} produktu z talerza." },
+    },
+    usual: {
+      hint: "Twoje ostatnie produkty. Zaznacz, popraw gramy o 10 g i zapisz jednym przyciskiem.",
+      empty: "Nie ma jeszcze ostatnich produktów. Wyszukaj produkt albo dodaj szybkie kcal.",
+      portionG: "{grams} g",
+      source: "z Twoich ostatnich wpisów",
+      added: { one: "Dodano {count} produkt.", few: "Dodano {count} produkty.", many: "Dodano {count} produktów.", other: "Dodano {count} produktu." },
     },
     line: {
       label: "Opisz posiłek jednym zdaniem",
@@ -665,6 +674,7 @@ export const plNutrition = {
     fiberOk: "cel 30 g osiągnięty",
     fiberLow: "brakuje {value} g do 30 g",
     proteinSpread: "Białko tego dnia: {pct}% ({grams} g z {total} g) przypadło na jeden posiłek ({meal}). Można je rozłożyć na kilka posiłków.",
+    proteinUseful: "Posiłki z co najmniej {threshold} g białka: {count} z {total}.",
     missing: "Bez danych o sodzie, cukrach lub błonniku: {count} poz. — sumy mogą być zaniżone.",
     note: "Krótkie uwagi przy posiłku (białko, błonnik, przetworzenie, cukry, sód) to opis składu, nie ocena zdrowia ani zalecenie. Przed akcentem biały ryż czy pieczywo nie dostają uwagi o błonniku. Liczy się cukier dodany, z soków i słodyczy — cukier z całych owoców i nabiału jest tylko opisany, a „mało białka” pokazujemy dopiero w posiłku od 250 kcal.",
     reasons: {
@@ -1026,6 +1036,8 @@ export const plNutrition = {
     lead: "Wpis z wybranego dnia. Progi tętna spoczynkowego i HRV liczymy z Twojej historii (ostatnie 28 dni).",
     weight: "Waga (kg)",
     steps: "Kroki",
+    /** Under the wellness fields (#2238): the 7 days before the viewed day, same average as the Today steps card. */
+    stepsAverage: "Kroki: średnio {value} dziennie w 7 poprzednich dniach.",
     sleep: "Sen (h)",
     rhr: "Tętno spoczynkowe",
     hrv: "HRV (ms)",
