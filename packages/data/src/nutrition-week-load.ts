@@ -99,6 +99,7 @@ export async function loadWeekSummary(
   let weightKg: number | null = null;
   const fuelInputs: FuelDayInput[] = [];
   let waterTargetMl = 0;
+  const waterDayTargets = new Map<string, number>();
   const longRunDates: string[] = [];
   const days: NutritionWeekDay[] = dates.map((date, i) => {
     const meals = mealsByDay[i] ?? [];
@@ -118,7 +119,10 @@ export async function loadWeekSummary(
       week: data.week,
       strength, // same target as the day card (#2103)
     });
-    if (resolved.waterTargetMl > 0) waterTargetMl = resolved.waterTargetMl;
+    if (resolved.waterTargetMl > 0) {
+      waterTargetMl = resolved.waterTargetMl - resolved.waterBonusMl;
+      waterDayTargets.set(date, resolved.waterTargetMl); // each day against its own target, training top-up included
+    }
     if (resolved.kind === "long") longRunDates.push(date);
     if (meals.length > 0 && resolved.weightKg !== null) weightKg = resolved.weightKg;
     const eaten = mealTotals(meals);
@@ -183,7 +187,7 @@ export async function loadWeekSummary(
         runs: { km: km(runList), prevKm: weekOver && prevActivities ? km(prevActivities.filter((a) => RUN_SPORTS.has(a.sport))) : null, runDays: new Set(runList.map((a) => a.local_date)).size },
       })
     : [];
-  const water = waterWeekSummary({ dates, water: waterRows, targetMl: waterTargetMl, longRunDates });
+  const water = waterWeekSummary({ dates, water: waterRows, targetMl: waterTargetMl, dayTargets: waterDayTargets, longRunDates });
   const pending = summaryPending(days.filter((d) => d.logged).length, days.filter((d) => d.logged && d.open !== true).length);
   const fuelWeek = fuelCheck(fuelInputs);
   return { week: from, value, observations, water, fuel: fuelRows(fuelWeek), strengthFuel: strengthFuelRows(fuelWeek), logged: days.filter((d) => d.logged).length, total: days.length, missing: value === null && pending.kind === "more" ? pending.n : 0, summaryTomorrow: pending.kind === "tomorrow", coverage7: coverageDates.length > 0 ? loggingCoverageLine(coverageLogged, today) : null, runRest, carbsByDayType: carbsPerKgByDayType(days, weightKg), eatingWindow: eatingWindow(dates.map((date, i) => ({ date, meals: mealsByDay[i] ?? [] })), today) };

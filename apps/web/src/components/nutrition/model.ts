@@ -203,6 +203,7 @@ export interface DayModel {
   quality: DayQuality;
   waterTargetMl: number;
   waterMlPerKg: number;
+  waterBonusMl: number;
   trend: WeightTrend;
   recovery: RecoveryAssessment | null;
   baseline: { rhr?: number; hrv?: number };
@@ -242,6 +243,7 @@ export function computeDay(data: DayData): DayModel {
     quality,
     waterTargetMl: r.waterTargetMl,
     waterMlPerKg: r.waterMlPerKg,
+    waterBonusMl: r.waterBonusMl,
     trend: weightTrend(data.wellness, data.day),
     recovery: recoveryForDay(data.wellness, data.day, thresholds),
     baseline: { rhr: thresholds.rhrBaseline, hrv: thresholds.hrvBaseline },
