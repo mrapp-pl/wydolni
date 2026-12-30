@@ -47,7 +47,7 @@ export function ImportedDataSummary() {
               </p>
             ))}
             <div className="flex flex-wrap gap-x-4 text-sm">
-              <a href="#garmin-import-title" className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 font-semibold text-ink underline">{t(`${p}.staleAction` as MessageKey)}</a>
+              <a href="#health-imports" className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 font-semibold text-ink underline">{t(`${p}.staleAction` as MessageKey)}</a>
               <TextButton tone="muted" className="px-0" onClick={() => setDismissed(true)}>{t(`${p}.staleDismiss` as MessageKey)}</TextButton>
             </div>
           </div>
@@ -55,7 +55,7 @@ export function ImportedDataSummary() {
         {rows.length === 0 ? (
           <div className="flex flex-col gap-2">
             <p className="text-sm text-muted">{t(`${p}.empty` as MessageKey)}</p>
-            <a href="#garmin-import-title" className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-sm font-semibold text-ink underline">{t(`${p}.emptyAction` as MessageKey)}</a>
+            <a href="#health-imports" className="inline-flex min-h-10 items-center pointer-coarse:min-h-11 text-sm font-semibold text-ink underline">{t(`${p}.emptyAction` as MessageKey)}</a>
           </div>
         ) : (
           <ul className="flex flex-col gap-3">

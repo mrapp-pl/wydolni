@@ -1,6 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
+import { grantHealthConsent } from "./fixtures/consent";
 import { test } from "./fixtures/interactive";
 import { zipStored } from "../../../packages/data/src/xlsx";
 
@@ -18,6 +19,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto("/app/polaczenia");
+    await grantHealthConsent(page);
     const card = page.locator("section, div").filter({ has: page.getByRole("heading", { name: /Import z Fitbit/ }) }).last();
     await page.getByLabel("Jednostka wagi na koncie Fitbit").selectOption("lb");
     await page.getByTestId("fitbit-file-input").setInputFiles([
@@ -50,6 +52,7 @@ test("fitbit takeout import: a Takeout ZIP is read without unzipping", async ({ 
     ["Takeout/Mail/All mail.mbox", enc.encode("From x")],
   ]);
   await page.goto("/app/polaczenia");
+  await grantHealthConsent(page);
   await page.getByTestId("fitbit-file-input").setInputFiles({ name: "takeout-20261215.zip", mimeType: "application/zip", buffer: Buffer.from(zip) });
   await expect(page.getByText("Dni z danymi — sen: 1 · tętno spoczynkowe: 1.")).toBeVisible();
 });
