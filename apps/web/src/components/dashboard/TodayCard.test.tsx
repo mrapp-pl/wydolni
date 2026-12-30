@@ -154,3 +154,20 @@ describe("Today card: valid description lists", () => {
     expect(groups(render([row({})]))[0]).toContain("DT DD");
   });
 });
+
+describe("the logged run on a day with two sessions (#2442)", () => {
+  it("shows the km and asks about the run under the session that was run, not under the one ahead", () => {
+    const ahead = row({ id: "pm", title: "Second run" });
+    const done = row({ id: "am", title: "First run", status: "done" });
+    for (const rows of [[ahead, done], [done, ahead]]) {
+      const html = renderToStaticMarkup(<TodayCard rows={rows} athlete={athlete} executedKm={10} runRowId="am" raceName={() => undefined} weekHasPlan />);
+      const [first, second] = [html.indexOf("First run"), html.indexOf("Second run")];
+      const part = first < second ? html.slice(first, second) : html.slice(first);
+      const km = t("dashboard.today.fromJournal", { km: "10" });
+      expect(html.split(km)).toHaveLength(2);
+      expect(part).toContain(km);
+      expect(html.split("<textarea")).toHaveLength(2);
+      expect(part).toContain("<textarea");
+    }
+  });
+});

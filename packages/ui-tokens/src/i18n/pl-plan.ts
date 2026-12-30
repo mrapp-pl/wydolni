@@ -374,6 +374,15 @@ export const plPlan = {
     saved: { one: "Zapisano {count} trening. Pierwszy: {date}.", few: "Zapisano {count} treningi. Pierwszy: {date}.", many: "Zapisano {count} treningów. Pierwszy: {date}.", other: "Zapisano {count} treningu. Pierwszy: {date}." },
     close: "Zwiń",
   },
+  runNote: {
+    label: "Jak poszło?",
+    coachHint: "Trener z dostępem do Twojego planu zobaczy tę notatkę.",
+    save: "Zapisz notatkę",
+    saved: "Twoja notatka",
+    edit: "Zmień notatkę",
+    cancel: "Anuluj",
+    storedNow: "Teraz zapisane:",
+  },
   today: {
     title: "Dziś",
     planned: "Na dziś",
