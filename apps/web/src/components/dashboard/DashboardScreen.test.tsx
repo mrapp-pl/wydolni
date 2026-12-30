@@ -11,6 +11,8 @@ import { DashboardScreen } from "./DashboardScreen";
 // The whole Today screen for invented people (#2316): which button is the main one and that it shows once.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
+
 const read = vi.hoisted(() => ({ fails: false }));
 vi.mock("@/components/strength/data", async (original) => {
   const real = await original<typeof import("@/components/strength/data")>();
@@ -160,4 +162,14 @@ describe("Today screen", () => {
       expect(primaries(host)).toEqual([t("strength.today.open")]);
     });
   }, 15_000);
+
+  it("invites a runner without strength training to it, without a second main button (#2439)", async () => {
+    const runner = await open("two-runs", "morning");
+    expect(labels(runner, t("strength.invite.pick"))).toBe(1);
+    expect(primaries(runner)).not.toContain(t("strength.invite.pick"));
+  });
+
+  it("does not invite someone who already has strength training (#2439)", async () => {
+    expect(labels(await open("run-strength", "morning"), t("strength.invite.pick"))).toBe(0);
+  });
 });

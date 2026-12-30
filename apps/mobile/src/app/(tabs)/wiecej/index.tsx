@@ -7,6 +7,7 @@ import { AppText } from "@/components/ui/AppText";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Screen } from "@/components/ui/Screen";
 import { useStrengthOn } from "@/lib/coaching";
+import { GymInviteCard } from "@/components/strength/GymInviteCard";
 import { useModules } from "@/lib/modules";
 import { useAppTheme } from "@/theme";
 
@@ -109,6 +110,7 @@ export default function MoreScreen() {
   return (
     <Screen>
       <AppText tone="muted">{t("panel.more.lead")}</AppText>
+      <GymInviteCard />
       {visible.map((group) => (
         <MoreGroup key={group.label} label={group.label} items={group.items} />
       ))}
