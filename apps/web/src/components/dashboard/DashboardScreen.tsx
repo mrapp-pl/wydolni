@@ -6,7 +6,7 @@ import { isModuleOn } from "@wydolni/core/app-modules";
 import { firstSteps, isFirstRun } from "@wydolni/core/first-run";
 import { tomorrowPreview } from "@wydolni/core/plan-tomorrow";
 import { applyTilePrefs } from "@wydolni/core/tile-prefs";
-import { hasOpenRunLog, todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
+import { hasOpenRunLog, loggedRunRowId, todayActions, todayAdvice, todaySession, weighInDue } from "@wydolni/core/today-focus";
 import { EXTRA_LOAD_DAYS } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
 import { grantedFrom } from "@wydolni/data/consents";
@@ -371,6 +371,7 @@ export function DashboardScreen() {
               rows={todays}
               athlete={data.athlete}
               executedKm={executedToday}
+              runRowId={loggedRunRowId(sessionRows, executed)}
               raceName={raceName}
               weekHasPlan={data.days.length > 0}
               trained={data.trainedDates.includes(today)}

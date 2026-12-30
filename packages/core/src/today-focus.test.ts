@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { longRunDayHint } from "./long-run-day-hint";
-import { hasOpenRunLog, type LoggedRuns, todayActions, todayAdvice, todaySession, weighInDue, type TodayActionsInput, type TodaySession } from "./today-focus";
+import { hasOpenRunLog, loggedRunRowId, type LoggedRuns, todayActions, todayAdvice, todaySession, weighInDue, type TodayActionsInput, type TodaySession } from "./today-focus";
 
 const ok = (verdict: "easy" | "normal" | "rest") => ({ verdict, confidence: "ok" as const });
 const SESSIONS: TodaySession[] = ["planned", "race", "done", "rest", "none"];
@@ -216,6 +216,20 @@ describe("two runs a day", () => {
   it("a run made up for another day's session leaves today's own session open", () => {
     expect(hasOpenRunLog([row("planned", "pm")], runs([8], ["yesterday"]))).toBe(false);
     expect(hasOpenRunLog([row("planned", "pm")], runs([8]))).toBe(true);
+  });
+
+  it("the logged run is tied to its own session in either order of the rows", () => {
+    for (const rows of [day, [...day].reverse()]) {
+      expect(loggedRunRowId(rows, runs([10]))).toBe("am");
+      expect(loggedRunRowId(rows, runs([10], ["am"]))).toBe("am");
+      expect(loggedRunRowId(rows, runs([10, 6]))).toBe("pm");
+      expect(loggedRunRowId(rows, undefined)).toBeNull();
+    }
+    const open = [row("planned", "pm", 6), row("planned", "am")];
+    expect(loggedRunRowId(open, runs([10], ["am"]))).toBe("am");
+    expect(loggedRunRowId([row("planned", "pm")], runs([8]))).toBe("pm");
+    expect(loggedRunRowId([row("planned", "pm")], runs([8], ["yesterday"]))).toBeNull();
+    expect(loggedRunRowId([row("skipped")], runs([5]))).toBe("am");
   });
 
   it("a run on a free or skipped day counts, no run never does", () => {

@@ -58,6 +58,18 @@ export function hasOpenRunLog(rows: readonly SessionRow[], runs: LoggedRuns | un
   return runs.distanceKm > done.reduce((sum, r) => sum + (r.plannedKm ?? 0), 0) * (1 + PLAN_MATCH_TOLERANCE);
 }
 
+/**
+ * Which of today's rows the logged run belongs to; null = none of them. Rows of one day come in no fixed order, so "the
+ * first one" may be the session still ahead. An open row only when `hasOpenRunLog` says a run stands behind it.
+ */
+export function loggedRunRowId(rows: readonly (SessionRow & { id: string })[], runs: LoggedRuns | undefined): string | null {
+  if (!runs) return null;
+  const open = rows.filter((r) => r.status === "planned");
+  if (open.length > 0 && hasOpenRunLog(rows, runs)) return (open.find((r) => runs.planDayIds.includes(r.id)) ?? open[0]!).id;
+  const over = rows.filter((r) => r.status === "done" || r.status === "changed");
+  return (over.find((r) => runs.planDayIds.includes(r.id)) ?? over[0] ?? rows.find((r) => r.status === "skipped"))?.id ?? null;
+}
+
 export type AdviceContext = TodaySession | "long" | "changing";
 
 export interface TodayAdviceInput {

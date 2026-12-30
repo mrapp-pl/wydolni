@@ -33,7 +33,7 @@ import { TodayFoodCard } from "@/components/nutrition/TodayFoodCard";
 import { YesterdayNudgeCard } from "@/components/nutrition/YesterdayNudgeCard";
 import { EXTRA_LOAD_DAYS, readinessView } from "@wydolni/core/readiness";
 import { runLoadStatus } from "@wydolni/core/training-load";
-import { hasOpenRunLog } from "@wydolni/core/today-focus";
+import { hasOpenRunLog, loggedRunRowId } from "@wydolni/core/today-focus";
 import { ReadinessCard } from "@/components/plan/ReadinessCard";
 import { MoodCard } from "@/components/plan/MoodCard";
 import { StepsWeekCard } from "@/components/plan/StepsWeekCard";
@@ -124,7 +124,9 @@ export default function TodayScreen() {
   const todays = data.days.filter((d) => d.day === today);
   const doneToday = data.executed.find((e) => e.date === today);
   // The run still ahead today, as on the web Today card: race days, finished or skipped days and a run already in the journal are not judged.
-  const runLogged = hasOpenRunLog(todays.map((d) => ({ status: d.status, race: isRaceDay(d), id: d.id, plannedKm: planDayKm(d) })), doneToday);
+  const sessionRows = todays.map((d) => ({ status: d.status, race: isRaceDay(d), id: d.id, plannedKm: planDayKm(d) }));
+  const runLogged = hasOpenRunLog(sessionRows, doneToday);
+  const runRowId = loggedRunRowId(sessionRows, doneToday);
   const plannedRow = runLogged ? undefined : todays.find((d) => d.status === "planned" && d.catalog_unit_id !== null);
   const plannedToday = plannedRow ? { kind: "run" as const, unit: catalogCodeFromId(plannedRow.catalog_unit_id) } : null;
   const tomorrow = updatedAt !== null ? tomorrowPreview(data.upcomingDays, today, warsawHour(new Date(updatedAt))) : null;
@@ -205,16 +207,16 @@ export default function TodayScreen() {
       <Card>
         <AppText variant="title">{t("plan.today.planned")}</AppText>
         {todays.length > 0 ? (
-          todays.map((row, i) => (
+          todays.map((row) => (
             <View key={row.id} style={{ gap: space.xs }}>
               <PlanDayItem
                 row={row}
                 athlete={data.athlete}
-                executedKm={i === 0 && doneToday ? doneToday.distanceKm : null}
+                executedKm={doneToday && row.id === runRowId ? doneToday.distanceKm : null}
                 raceName={data.upcoming.find((r) => r.id === row.race_id)?.name}
                 onChanged={reload}
               />
-              {asksRunNote({ status: row.status, ran: i === 0 && !!doneToday }) ? <RunNote row={row} onChanged={reload} /> : null}
+              {asksRunNote({ status: row.status, ran: row.id === runRowId }) ? <RunNote row={row} onChanged={reload} /> : null}
             </View>
           ))
         ) : (

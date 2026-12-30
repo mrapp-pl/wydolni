@@ -303,6 +303,7 @@ export function TodayCard({
   rows,
   athlete,
   executedKm,
+  runRowId = null,
   raceName,
   weekHasPlan,
   trained = false,
@@ -313,6 +314,8 @@ export function TodayCard({
   rows: PlanDayRow[];
   athlete: Athlete;
   executedKm: number | null;
+  /** the session the logged run belongs to (core `loggedRunRowId`) */
+  runRowId?: string | null;
   raceName: (id: string | null) => string | undefined;
   weekHasPlan: boolean;
   /** a finished training today, also without running: a day without a planned run is then not called free */
@@ -337,7 +340,7 @@ export function TodayCard({
       </SectionTitle>
 
       {rows.length > 0 ? (
-        rows.map((row, i) => <Workout key={row.id} row={row} athlete={athlete} executedKm={i === 0 ? executedKm : null} raceName={raceName(row.race_id)} onNoteSaved={onChanged} />)
+        rows.map((row) => <Workout key={row.id} row={row} athlete={athlete} executedKm={row.id === runRowId ? executedKm : null} raceName={raceName(row.race_id)} onNoteSaved={onChanged} />)
       ) : weekHasPlan ? (
         <div className="flex items-center gap-3">
           <DomainIcon domain="rest" icon="moon" />
