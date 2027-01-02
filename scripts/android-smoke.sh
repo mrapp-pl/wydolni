@@ -43,7 +43,7 @@ tap "Ułożyć pierwszy plan"
 shot first-plan
 tap "Ułóż plan"
 shot plan
-for path in kalendarz zywienie dziennik silownia logowanie; do
+for path in kalendarz zywienie dziennik starty cele trendy wiecej silownia logowanie; do
   adb shell am start -W -a android.intent.action.VIEW -d "wydolni:///$path" "$app" > /dev/null
   sleep 6
   shot "$path"

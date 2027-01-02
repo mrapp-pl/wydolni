@@ -395,6 +395,7 @@ export const pl = {
   },
   common: {
     ok: "OK",
+    back: "Wróć",
     discardTitle: "Odrzucić zmiany?",
     discardKeep: "Wróć do formularza",
     discardAction: "Odrzuć",
