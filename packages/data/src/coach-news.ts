@@ -3,9 +3,11 @@
 // workout. Counting and the "seen" rule live in @wydolni/core/coach-news. Read-only.
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { ThreadComment } from "@wydolni/core/activity-comments";
+import { sortThread, type ThreadComment } from "@wydolni/core/activity-comments";
 import type { NoteLog } from "@wydolni/core/strength-execution";
 import { newsSince, type CommentThread, type PlanNewsDay } from "@wydolni/core/coach-news";
+import { type ActivityComment, COMMENT_COLUMNS, type CommentRow, toComment } from "./activity-comments";
+import { coachDisplayName } from "./strength-coach";
 import { chunks, FILTER_CHUNK, type WydolniClient } from "./supabase";
 
 export interface NewsThread extends CommentThread {
@@ -102,4 +104,42 @@ export async function strengthNotes(client: WydolniClient, athleteIds: readonly 
     await db.from("strength_exercise_logs").select("id, athlete_id, athlete_note, coach_reply").in("athlete_id", [...athleteIds]).eq("coach_reply", "").neq("athlete_note", "").order("updated_at", { ascending: false }),
   );
   return rows.map((r) => ({ id: r.id, athleteId: r.athlete_id, athleteNote: r.athlete_note, coachReply: r.coach_reply }));
+}
+
+/** One workout of the signed-in athlete with its whole recent conversation, oldest message first. */
+export interface CoachTalkThread extends NewsThread {
+  comments: ActivityComment[];
+}
+
+/** Recent conversations under the user's own workouts, the most recently written first. */
+export async function coachTalks(client: WydolniClient, me: string, today: string): Promise<CoachTalkThread[]> {
+  const db = client as unknown as SupabaseClient;
+  const rows = rowsOf<CommentRow>(
+    await db
+      .from("comments")
+      .select(COMMENT_COLUMNS)
+      .not("activity_id", "is", null)
+      .eq("status", "visible")
+      .gte("created_at", newsSince(today))
+      .order("created_at", { ascending: false })
+      .limit(MAX_COMMENTS),
+  );
+  const byActivity = new Map<string, ActivityComment[]>();
+  for (const r of rows) if (r.activity_id) byActivity.set(r.activity_id, [...(byActivity.get(r.activity_id) ?? []), toComment(r)]);
+  if (byActivity.size === 0) return [];
+  // Comments under an athlete's workout come back too when the user coaches someone; `user_id` leaves only their own.
+  const parts = await Promise.all(
+    chunks([...byActivity.keys()], FILTER_CHUNK).map((ids) => db.from("activities").select("id, user_id, title, sport, local_date").eq("user_id", me).in("id", ids)),
+  );
+  return parts
+    .flatMap((part) => rowsOf<{ id: string; user_id: string; title: string | null; sport: string; local_date: string }>(part))
+    .map((a) => ({ activityId: a.id, ownerId: a.user_id, title: a.title, sport: a.sport, day: a.local_date, comments: sortThread(byActivity.get(a.id) ?? []) }))
+    .sort((a, b) => b.comments.at(-1)!.createdAt.localeCompare(a.comments.at(-1)!.createdAt));
+}
+
+/** Who coaches the user now (the oldest active link); null = nobody. The name may be empty when the coach gave none. */
+export async function activeCoach(client: WydolniClient, me: string): Promise<{ id: string; name: string | null } | null> {
+  const db = client as unknown as SupabaseClient;
+  const id = rowsOf<{ coach_id: string }>(await db.from("coach_links").select("coach_id").eq("athlete_id", me).eq("status", "active").order("created_at", { ascending: true }).limit(1))[0]?.coach_id;
+  return id ? { id, name: await coachDisplayName(client, id) } : null;
 }

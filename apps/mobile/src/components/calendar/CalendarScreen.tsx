@@ -276,11 +276,6 @@ export function CalendarScreen() {
                 {t(`nutrition.calendar.marks.${k}`)}
               </AppText>
             ))}
-            {health && view === "month" ? (
-              <AppText variant="caption" tone="muted">
-                {t("nutrition.calendar.legend.marks")}
-              </AppText>
-            ) : null}
             {data.weeks.flat().some((x) => x.races.length > 0) ? (
               <AppText variant="caption" tone="muted">
                 {`⚑ ${t("nutrition.calendar.marks.race")}`}
@@ -308,7 +303,7 @@ export function CalendarScreen() {
                 {food ? null : <AppText tone="muted">{t("nutrition.calendar.foodOff")}</AppText>}
                 <Button
                   label={t(food ? "nutrition.calendar.openDay" : "nutrition.calendar.foodOffAction")}
-                  variant={food ? "primary" : "secondary"}
+                  variant="secondary"
                   onPress={() => {
                     setSheetDay(null);
                     router.push({ pathname: "/zywienie", params: { day: sheetDay } });

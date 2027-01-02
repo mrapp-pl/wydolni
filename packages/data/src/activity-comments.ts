@@ -13,11 +13,11 @@ export interface ActivityComment extends ThreadComment {
   editedAt: string | null;
 }
 
-type CommentRow = { id: string; author_id: string; activity_id: string | null; body: string; created_at: string; edited_at: string | null };
+export type CommentRow = { id: string; author_id: string; activity_id: string | null; body: string; created_at: string; edited_at: string | null };
 
-const COLUMNS = "id, author_id, activity_id, body, created_at, edited_at";
+export const COMMENT_COLUMNS = "id, author_id, activity_id, body, created_at, edited_at";
 
-const toComment = (r: CommentRow): ActivityComment => ({ id: r.id, authorId: r.author_id, body: r.body, createdAt: r.created_at, editedAt: r.edited_at });
+export const toComment = (r: CommentRow): ActivityComment => ({ id: r.id, authorId: r.author_id, body: r.body, createdAt: r.created_at, editedAt: r.edited_at });
 
 export function createActivityCommentsRepo(client: WydolniClient) {
   const db = client as unknown as SupabaseClient;
@@ -27,7 +27,7 @@ export function createActivityCommentsRepo(client: WydolniClient) {
     async list(activityId: string): Promise<CoachResult<ActivityComment[]>> {
       const { data, error } = await db
         .from("comments")
-        .select(COLUMNS)
+        .select(COMMENT_COLUMNS)
         .eq("activity_id", activityId)
         .eq("status", "visible")
         .order("created_at", { ascending: true })
@@ -40,7 +40,7 @@ export function createActivityCommentsRepo(client: WydolniClient) {
     async add(activityId: string, authorId: string, text: string): Promise<CoachResult<ActivityComment>> {
       const body = commentBody(text);
       if (body === null) return { ok: false, reason: "failed" };
-      const { data, error } = await db.from("comments").insert({ activity_id: activityId, author_id: authorId, body }).select(COLUMNS).single();
+      const { data, error } = await db.from("comments").insert({ activity_id: activityId, author_id: authorId, body }).select(COMMENT_COLUMNS).single();
       if (error) return coachErrorResult(error);
       return { ok: true, data: toComment(data as CommentRow) };
     },

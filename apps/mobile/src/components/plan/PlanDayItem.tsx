@@ -17,6 +17,7 @@ import { type Athlete, repos } from "./data";
 import { dayLabel, dayPaceText } from "./format";
 import { Badge } from "@/components/ui/Badge";
 import { BigNumber } from "@/components/ui/BigNumber";
+import { CoachBubble } from "@/components/coach/Bubble";
 import { IconTile } from "@/components/ui/IconTile";
 import { useToast } from "@/components/ui/Toast";
 import { Row } from "@/components/ui/Row";
@@ -155,6 +156,7 @@ export function PlanDayItem({
         </AppText>
       ) : null}
       {ownText ? <AppText>{ownText}</AppText> : null}
+      {row.coach_note ? <CoachBubble text={row.coach_note} author={t("coachHub.plan.coachNote")} /> : null}
       {executedKm !== null ? (
         <AppText variant="caption" tone="ok">
           {t("plan.day.executed", { km: formatKm(executedKm) })}

@@ -95,3 +95,20 @@ export function parseSeenComments(raw: string | null): Record<string, string> {
     return {};
   }
 }
+
+/** Keeps the stored map small: only the most recently seen threads. */
+const SEEN_MAX = 300;
+
+/** The "seen" map after opening a thread whose newest comment is from `newestAt`; the same object when nothing changes. */
+export function withSeenThread(seen: Record<string, string>, key: string, newestAt: string | null): Record<string, string> {
+  if (!newestAt || (seen[key] ?? "") >= newestAt) return seen;
+  return Object.fromEntries(
+    Object.entries({ ...seen, [key]: newestAt })
+      .sort((a, b) => (a[1] < b[1] ? 1 : -1))
+      .slice(0, SEEN_MAX),
+  );
+}
+
+/** Entries of the same map that are not threads: one's own plan changed by a coach, an athlete's card. */
+export const planSeenKey = (userId: string) => `plan:${userId}`;
+export const athleteSeenKey = (athleteId: string) => `athlete:${athleteId}`;

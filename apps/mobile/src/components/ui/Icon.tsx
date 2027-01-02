@@ -35,6 +35,7 @@ const symbols = {
   copy: { ios: "doc.on.doc", android: "content_copy", web: "content_copy" },
   list: { ios: "list.bullet", android: "list", web: "list" },
   edit: { ios: "pencil", android: "edit", web: "edit" },
+  coach: { ios: "bubble.left.and.bubble.right", android: "forum", web: "forum" },
   run: { ios: "figure.run", android: "directions_run", web: "directions_run" },
   steps: { ios: "figure.walk", android: "steps", web: "steps" },
 } as const satisfies Record<string, SymbolName>;

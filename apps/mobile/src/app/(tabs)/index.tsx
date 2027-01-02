@@ -60,6 +60,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { BigNumber } from "@/components/ui/BigNumber";
 import { ProgressMeter } from "@/components/ui/ProgressMeter";
 import { TextLink } from "@/components/ui/TextLink";
+import { FromCoachCard } from "@/components/coach/FromCoachCard";
 import { WeekStrip } from "@/components/plan/WeekStrip";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
@@ -316,6 +317,7 @@ export default function TodayScreen() {
         {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       </View>
       {firstRun ? <FirstRunCard userType={mode} onDismiss={() => setFirstRunSkipped(true)} /> : null}
+      <FromCoachCard />
       {/* Order by moment (ux-kierunek §5.1, #2160, as on the web home #925): state, plan, food, then the rest. */}
       {data.wellnessRows ? <ReadinessCard rows={data.wellnessRows} today={today} recentLoad={runLoadStatus(data.loadDays, today, strengthLoad)} plannedToday={plannedToday} lastHard={data.lastHard} /> : null}
       {primary ? (

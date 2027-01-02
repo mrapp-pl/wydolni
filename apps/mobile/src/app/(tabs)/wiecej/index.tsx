@@ -7,10 +7,13 @@ import { AppText } from "@/components/ui/AppText";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { IconTile } from "@/components/ui/IconTile";
 import { Screen } from "@/components/ui/Screen";
-import { useStrengthOn } from "@/lib/coaching";
+import { useHasCoach, useStrengthOn } from "@/lib/coaching";
 import { GymInviteCard } from "@/components/strength/GymInviteCard";
 import { useModules } from "@/lib/modules";
 import { useAppTheme } from "@/theme";
+
+/** Shown only to someone who has a coach. */
+const COACH_HREF = "/trener";
 
 type MoreItem = { href: Href; label: MessageKey; icon: IconName; module?: AppModule };
 
@@ -25,6 +28,7 @@ const groups: { label: MessageKey; domain?: Domain; items: MoreItem[] }[] = [
     domain: "move",
     items: [
       { href: "/plan", label: "nav.plan", icon: "plan", module: "running" },
+      { href: COACH_HREF, label: "coachHub.talk.title", icon: "coach" },
       { href: "/silownia", label: "nav.strength", icon: "strength", module: "strength" },
       { href: "/starty", label: "nav.races", icon: "races", module: "running" },
       { href: "/wiecej/buty", label: "nav.shoes", icon: "shoes", module: "running" },
@@ -100,10 +104,11 @@ export default function MoreScreen() {
   const { modules } = useModules();
   // A strength plan written by a coach opens the entry even when the module was never chosen.
   const { on: strengthOn } = useStrengthOn();
+  const coached = useHasCoach();
   const shown = (module?: AppModule) => (module === "strength" ? strengthOn : isModuleVisible(modules, module));
   // Wyłączony moduł tylko znika z menu (adresy działają, dane zostają); grupa bez pozycji znika razem z nimi.
   const visible = groups
-    .map((group) => ({ ...group, items: group.items.filter((item) => shown(item.module)) }))
+    .map((group) => ({ ...group, items: group.items.filter((item) => shown(item.module) && (item.href !== COACH_HREF || coached === true)) }))
     .filter((group) => group.items.length > 0);
   return (
     <Screen>
