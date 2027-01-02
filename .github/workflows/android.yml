@@ -58,12 +58,36 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           bash scripts/android-smoke.sh apps/mobile/android/app/build/outputs/apk/release/app-release.apk smoke
+      # TEMPORARY: small pictures in the log.
+      - if: always()
+        run: |
+          cat > shots.cjs <<'JS'
+          const fs = require("fs"), sharp = require("sharp");
+          (async () => { for (const f of fs.readdirSync("smoke").filter((n) => n.endsWith(".png"))) {
+            const b = await sharp("smoke/" + f).resize(540).jpeg({ quality: 70 }).toBuffer();
+            const s = b.toString("base64"); for (let i = 0; i * 4000 < s.length; i++) console.log("SHOT", f, i, s.slice(i * 4000, i * 4000 + 4000));
+          } })();
+          JS
+          node shots.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: android-smoke
           path: smoke
           retention-days: 7
+
+  # TEMPORARY: only the start of the virtual phone.
+  boot:
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sed '/^adb install/,$d' scripts/android-smoke.sh | bash -s none smoke
+          echo BOOT OK
 
   release:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
