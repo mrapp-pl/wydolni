@@ -50,6 +50,7 @@ jobs:
       - name: Build the bundle and the test package
         env:
           KEYSTORE_PASSWORD: throwaway
+          ARCHITECTURES: x86_64
           VERSION_CODE: ${{ github.run_number }}
         run: bash scripts/android-build.sh bundleRelease assembleRelease
       - name: Start the app on a virtual phone

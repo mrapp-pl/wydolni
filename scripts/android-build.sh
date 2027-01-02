@@ -14,16 +14,19 @@ node -e '
 '
 CI=1 npx expo prebuild --platform android --no-install
 cd android
-env "ORG_GRADLE_PROJECT_android.injected.signing.store.file=$RUNNER_TEMP/upload.p12" \
-  "ORG_GRADLE_PROJECT_android.injected.signing.store.password=$KEYSTORE_PASSWORD" \
-  "ORG_GRADLE_PROJECT_android.injected.signing.key.alias=upload" \
-  "ORG_GRADLE_PROJECT_android.injected.signing.key.password=$KEYSTORE_PASSWORD" \
-  NODE_ENV=production \
-  ./gradlew --no-daemon --console=plain "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" "${@/#/:app:}"
+# All phone architectures by default; the pull request check builds only the one of the virtual phone.
+NODE_ENV=production ./gradlew --no-daemon --console=plain \
+  "-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g" \
+  ${ARCHITECTURES:+"-PreactNativeArchitectures=$ARCHITECTURES"} \
+  "-Pandroid.injected.signing.store.file=$RUNNER_TEMP/upload.p12" \
+  "-Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD" \
+  -Pandroid.injected.signing.key.alias=upload \
+  "-Pandroid.injected.signing.key.password=$KEYSTORE_PASSWORD" \
+  "${@/#/:app:}"
 
 # The bundle must carry our key, not the public debug key of the template.
 aab=app/build/outputs/bundle/release/app-release.aab
-fingerprint() { grep -m1 "SHA256:" | tr -d ' \t'; }
+fingerprint() { awk '/SHA256:/ && !found { found = $2 } END { print found }'; }
 ours=$(keytool -list -v -keystore "$RUNNER_TEMP/upload.p12" -storepass:env KEYSTORE_PASSWORD -alias upload | fingerprint)
 built=$(keytool -printcert -jarfile "$aab" | fingerprint)
 [ -n "$ours" ] && [ "$ours" = "$built" ] || { echo "::error::the bundle is not signed with the upload key"; exit 1; }
