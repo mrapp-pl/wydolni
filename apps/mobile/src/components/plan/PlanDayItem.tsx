@@ -16,6 +16,9 @@ import { useAppTheme } from "@/theme";
 import { type Athlete, repos } from "./data";
 import { dayLabel, dayPaceText } from "./format";
 import { Badge } from "@/components/ui/Badge";
+import { BigNumber } from "@/components/ui/BigNumber";
+import { CoachBubble } from "@/components/coach/Bubble";
+import { IconTile } from "@/components/ui/IconTile";
 import { useToast } from "@/components/ui/Toast";
 import { Row } from "@/components/ui/Row";
 
@@ -106,14 +109,22 @@ export function PlanDayItem({
   const ownText = planDayOwnText(row);
   return (
     <View style={{ gap: space.xs }}>
-      <Row>
-        {race ? <Badge tone="accent">{t("plan.day.race")}</Badge> : null}
-        <AppText variant="label" style={{ flexShrink: 1 }}>
-          {head.text}
-        </AppText>
-        {head.km !== null ? <AppText variant="number">{formatKm(head.km)} km</AppText> : null}
-        <Badge tone={tone(row.status)}>{t(`plan.status.${row.status}`)}</Badge>
-      </Row>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <IconTile icon={race ? "races" : "run"} domain="move" size={44} />
+        {/* The distance goes under the name when both do not fit (long race names, large text). */}
+        <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm }}>
+          <AppText variant="title" style={{ flexGrow: 1, flexShrink: 1 }}>
+            {head.text}
+          </AppText>
+          {head.km !== null ? <BigNumber value={formatKm(head.km)} unit="km" size="tile" /> : null}
+        </View>
+      </View>
+      {race || row.status !== "planned" ? (
+        <Row>
+          {race ? <Badge tone="accent">{t("plan.day.race")}</Badge> : null}
+          {row.status !== "planned" ? <Badge tone={tone(row.status)}>{t(`plan.status.${row.status}`)}</Badge> : null}
+        </Row>
+      ) : null}
       {catalog ? (
         // Etykieta katalogu prowadzi do ekranu jednostki (opis, cel, tempa z profilu). Mały tekst, ale cel dotyku 44 px.
         <Pressable
@@ -145,6 +156,7 @@ export function PlanDayItem({
         </AppText>
       ) : null}
       {ownText ? <AppText>{ownText}</AppText> : null}
+      {row.coach_note ? <CoachBubble text={row.coach_note} author={t("coachHub.plan.coachNote")} /> : null}
       {executedKm !== null ? (
         <AppText variant="caption" tone="ok">
           {t("plan.day.executed", { km: formatKm(executedKm) })}

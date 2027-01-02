@@ -99,6 +99,8 @@ export const plNutrition = {
       weight: { done: "Waga: zapisana", partly: "Waga: częściowo", empty: "Waga: brak" },
       sleep: { done: "Sen: zapisany", partly: "Sen: częściowo", empty: "Sen: brak" },
     },
+    foodOff: "Jedzenie pojawi się tutaj, gdy włączysz dziennik żywienia.",
+    foodOffAction: "Włącz dziennik żywienia",
     openDay: "Otwórz dziennik dnia",
     day: {
       training: "Trening",

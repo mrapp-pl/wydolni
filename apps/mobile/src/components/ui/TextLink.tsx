@@ -9,13 +9,19 @@ type Props = {
   variant?: "body" | "caption" | "label";
   underline?: boolean;
   tone?: "accent" | "muted";
+  /** Set when the text opens or closes something below it: then it is a button with that state, not a link. */
+  expanded?: boolean;
+  /** Spoken name when the visible word alone does not say what it is about. */
+  accessibilityLabel?: string;
 };
 
 /** Link w treści: cały obszar ma min. 44 px wysokości (layout.touch), nie tylko linijka tekstu. */
-export function TextLink({ label, onPress, variant = "body", underline = false, tone = "accent" }: Props) {
+export function TextLink({ label, onPress, variant = "body", underline = false, tone = "accent", expanded, accessibilityLabel }: Props) {
   return (
     <Pressable
-      accessibilityRole="link"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole={expanded === undefined ? "link" : "button"}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
       onPress={onPress}
       style={{ minHeight: layout.touch, minWidth: layout.touch, justifyContent: "center", alignSelf: "flex-start" }}
     >

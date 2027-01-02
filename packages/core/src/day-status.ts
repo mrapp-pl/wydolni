@@ -15,10 +15,10 @@ export interface DayStatusItem {
 
 const MARK = { done: "●", partly: "◐", empty: "○" } as const;
 
-export function dayStatusItems(c: Pick<NutritionCalendarCell, "logged" | "completeness" | "training" | "weightKg" | "sleepLogged">, health: boolean): DayStatusItem[] {
+export function dayStatusItems(c: Pick<NutritionCalendarCell, "logged" | "completeness" | "training" | "weightKg" | "sleepLogged">, health: boolean, food = true): DayStatusItem[] {
   const item = (key: DayStatusKey, state: DayStatusState): DayStatusItem => ({ key, state, mark: MARK[state] });
   const items = [
-    item("food", !c.logged ? "empty" : c.completeness === "partial" ? "partly" : "done"),
+    ...(food ? [item("food", !c.logged ? "empty" : c.completeness === "partial" ? "partly" : "done")] : []),
     // planned and not yet done = partly; missed or no plan = empty (the missed state is spelled out in the day lines)
     item("training", c.training === "done" ? "done" : c.training === "planned" ? "partly" : "empty"),
   ];

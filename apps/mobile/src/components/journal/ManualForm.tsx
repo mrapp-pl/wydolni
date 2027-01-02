@@ -39,7 +39,7 @@ function Chip({ label, selected, onPress }: { label: string; selected: boolean; 
         minHeight: layout.touch,
         justifyContent: "center",
         paddingHorizontal: space.md,
-        borderRadius: radius.control,
+        borderRadius: radius.pill,
         borderWidth: borderWidth.hairline,
         borderColor: selected ? c.ink : c.line,
         backgroundColor: selected ? c.ink : c.surface,

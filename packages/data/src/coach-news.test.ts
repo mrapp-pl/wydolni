@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { athletesActivity, commentThreads, planChanges, strengthNotes, strengthReplies } from "./coach-news";
+import { activeCoach, athletesActivity, coachTalks, commentThreads, planChanges, strengthNotes, strengthReplies } from "./coach-news";
 import type { WydolniClient } from "./supabase";
 
 type Row = Record<string, unknown>;
@@ -108,4 +108,45 @@ it("strengthNotes: when the answer is cut, the newest notes are still there", as
   const notes = await strengthNotes(client({ strength_exercise_logs: [...old, row("new", "2026-12-22T08:00:00Z")] }), ["ola"]);
   expect(notes).toHaveLength(MAX_ROWS);
   expect(notes[0]?.id).toBe("new");
+});
+
+describe("coachTalks", () => {
+  const row = (id: string, at: string, over: Row = {}) => ({ id, author_id: "coach", activity_id: "a1", status: "visible", body: id, edited_at: null, created_at: at, ...over });
+
+  it("gives both sides of the talk under own workouts only, newest talk first and messages in order", async () => {
+    const talks = await coachTalks(
+      client({
+        comments: [
+          row("2", "2026-12-21T11:00:00Z", { author_id: "me" }),
+          row("1", "2026-12-21T10:00:00Z"),
+          row("3", "2026-12-22T10:00:00Z", { activity_id: "a3" }),
+          row("4", "2026-12-22T10:00:00Z", { activity_id: "a2" }),
+          row("5", "2026-12-22T12:00:00Z", { status: "hidden" }),
+          row("6", "2026-10-01T10:00:00Z"),
+        ],
+        activities: [
+          { id: "a1", user_id: "me", title: "Tempo", sport: "run", local_date: "2026-12-21" },
+          { id: "a2", user_id: "ola", title: null, sport: "run", local_date: "2026-12-20" },
+          { id: "a3", user_id: "me", title: null, sport: "run", local_date: "2026-12-22" },
+        ],
+      }),
+      "me",
+      today,
+    );
+    expect(talks.map((x) => [x.activityId, x.comments.map((c) => c.body)])).toEqual([["a3", ["3"]], ["a1", ["1", "2"]]]);
+  });
+
+  it("a refusal is an error, no comments are an empty list", async () => {
+    await expect(coachTalks(client({}, ["comments"]), "me", today)).rejects.toThrow();
+    expect(await coachTalks(client({}), "me", today)).toEqual([]);
+  });
+});
+
+describe("activeCoach", () => {
+  it("gives the coach of an active link with a name, null for an ended one", async () => {
+    const link = { athlete_id: "me", coach_id: "c1", status: "active", created_at: "2026-12-01T00:00:00Z" };
+    const linked_profiles = [{ id: "c1", display_name: "Trener Testowy" }];
+    expect(await activeCoach(client({ coach_links: [link], linked_profiles }), "me")).toEqual({ id: "c1", name: "Trener Testowy" });
+    expect(await activeCoach(client({ coach_links: [{ ...link, status: "ended" }], linked_profiles }), "me")).toBeNull();
+  });
 });

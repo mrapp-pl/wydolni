@@ -25,30 +25,30 @@ export function FoodBarMark({ cell }: { cell: Pick<NutritionCalendarCell, "logge
 }
 
 /** One kind of training: a filled disc when done, only the outline while it is (or was) in the plan. */
-export function SessionDot({ kind, done }: { kind: DaySessionMark["kind"]; done: boolean }) {
+export function SessionDot({ kind, done, size = 16 }: { kind: DaySessionMark["kind"]; done: boolean; size?: number }) {
   const { c } = useAppTheme();
   return (
     <View
       importantForAccessibility="no-hide-descendants"
       accessibilityElementsHidden
-      style={{ width: 16, height: 16, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: done ? c.move : c.lineStrong, backgroundColor: done ? c.move : "transparent" }}
+      style={{ width: size, height: size, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", borderWidth: 1, borderColor: done ? c.move : c.lineStrong, backgroundColor: done ? c.move : "transparent" }}
     >
-      <Icon name={KIND_ICON[kind]} size={10} color={done ? c.bg : c.muted} />
+      <Icon name={KIND_ICON[kind]} size={Math.round(size * 0.62)} color={done ? c.onAccent : c.muted} />
     </View>
   );
 }
 
 /** Training of the day; on a race day the flag stands for the run, so the row never grows. */
-export function SessionDots({ cell }: { cell: Pick<NutritionCalendarCell, "sessions" | "races"> }) {
+export function SessionDots({ cell, size }: { cell: Pick<NutritionCalendarCell, "sessions" | "races">; size?: number }) {
   const { c } = useAppTheme();
   const race = cell.races.length > 0;
   return (
     <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 2, minHeight: 16 }}>
-      {race ? <AppText variant="caption" style={{ color: c.move }}>⚑</AppText> : null}
+      {race ? <AppText variant={size ? "title" : "caption"} style={{ color: c.move }}>⚑</AppText> : null}
       {(cell.sessions ?? [])
         .filter((s) => !(race && s.kind === "run"))
         .map((s) => (
-          <SessionDot key={s.kind} kind={s.kind} done={s.state === "done"} />
+          <SessionDot key={s.kind} kind={s.kind} done={s.state === "done"} size={size} />
         ))}
     </View>
   );

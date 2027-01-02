@@ -4,7 +4,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PanResponder, Pressable, View } from "react-native";
-import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
+import { addMonths, formatDayLabel, formatMonthLabel, startOfMonth, weekRangeLabels, weekdayShort } from "@wydolni/core/calendar";
 import { isHorizontalDrag, showTodayButton, swipeStep } from "@wydolni/core/calendar-nav";
 import { addDays, localDay } from "@wydolni/core/local-day";
 import { type NutritionCalendarCell, type NutritionCalendarMonth, calendarWeekOf, calendarWeekSummary, statusMark } from "@wydolni/core/nutrition-calendar";
@@ -14,7 +14,6 @@ import { createWellnessRepo } from "@wydolni/data/wellness";
 import { borderWidth, layout, radius, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { StrengthDayLinks } from "@/components/strength/StrengthDayLinks";
-import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { fmt } from "@/components/nutrition/parts";
 import { AppText } from "@/components/ui/AppText";
@@ -34,13 +33,15 @@ import { UpdatedLine } from "@/components/ui/UpdatedLine";
 import { store } from "@/lib/data";
 import { useAppTheme } from "@/theme";
 import { useStrengthOn } from "@/lib/coaching";
+import { useModules } from "@/lib/modules";
+import { isModuleVisible } from "@wydolni/core/app-modules";
 import { cellLabel, dayLines, weekRow, weekRowLabel } from "./calendarText";
 
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 type View_ = "week" | "month";
 
-function useMonth(month: string, health: boolean | null, today: string) {
+function useMonth(month: string, health: boolean | null, today: string, food: boolean) {
   const repos = useMemo(() => ({ store, nutrition: createNutritionRepo(store), wellness: createWellnessRepo(store) }), []);
   const [state, setState] = useState<{ month: string; data: NutritionCalendarMonth | null; failed: boolean; updatedAt: number | null } | null>(null);
   const [version, setVersion] = useState(0);
@@ -52,7 +53,7 @@ function useMonth(month: string, health: boolean | null, today: string) {
   useEffect(() => {
     if (health === null) return;
     let cancelled = false;
-    loadMonth(repos, month, health, today, strengthOn).then(
+    loadMonth(repos, month, health, today, strengthOn, food).then(
       (data) => {
         if (cancelled) return;
         setRefreshFailed(false);
@@ -64,13 +65,13 @@ function useMonth(month: string, health: boolean | null, today: string) {
     return () => {
       cancelled = true;
     };
-  }, [repos, month, health, today, version, strengthOn]);
+  }, [repos, month, health, today, version, strengthOn, food]);
   /** Pull-to-refresh: reloads the month; on error the old data stays and only `refreshFailed` is set. */
   const refresh = useCallback(async () => {
     if (health === null) return;
     setRefreshing(true);
     try {
-      const data = await loadMonth(repos, month, health, today, strengthOn);
+      const data = await loadMonth(repos, month, health, today, strengthOn, food);
       setRefreshFailed(false);
       setState({ month, data, failed: false, updatedAt: Date.now() });
     } catch {
@@ -78,7 +79,7 @@ function useMonth(month: string, health: boolean | null, today: string) {
     } finally {
       setRefreshing(false);
     }
-  }, [repos, month, health, today, strengthOn]);
+  }, [repos, month, health, today, strengthOn, food]);
   const current = state && state.month === month ? state : null;
   return { data: current?.data ?? null, failed: current?.failed ?? false, updatedAt: current?.updatedAt ?? null, refreshing, refreshFailed, refresh, retry: () => { setState(null); setVersion((v) => v + 1); } };
 }
@@ -88,15 +89,8 @@ function weekLabel(week: NutritionCalendarCell[] | null): string {
   return range ? t("nutrition.calendar.weekRange", range) : "";
 }
 
+/** Trainings and races need no consent. Meals are read and shown only with the nutrition consent, weight and sleep with the health one. */
 export function CalendarScreen() {
-  return (
-    <ConsentGate purpose="nutrition_data" screen>
-      <CalendarBody />
-    </ConsentGate>
-  );
-}
-
-function CalendarBody() {
   const { c } = useAppTheme();
   const router = useRouter();
   const today = localDay();
@@ -115,7 +109,9 @@ function CalendarBody() {
   const focus = picked ?? today;
   const { states } = useConsents();
   const health = states ? states.health_data.granted === true : null;
-  const { data, failed, retry, refresh, refreshing, refreshFailed, updatedAt } = useMonth(startOfMonth(focus), health, today);
+  const food = states?.nutrition_data.granted === true;
+  const { modules } = useModules();
+  const { data, failed, retry, refresh, refreshing, refreshFailed, updatedAt } = useMonth(startOfMonth(focus), health, today, food);
 
   const step = (dir: -1 | 1) => setPicked(view === "week" ? addDays(focus, dir * 7) : addMonths(startOfMonth(focus), dir));
   // Horizontal swipe changes the period (arrows stay); a vertical drag still scrolls and the day sheet is a separate Modal.
@@ -137,7 +133,9 @@ function CalendarBody() {
   const statusLine = !shown
     ? ""
     : [
-        shown.loggedDays === 0
+        !food
+          ? ""
+          : shown.loggedDays === 0
           ? t(weekSummary ? "nutrition.calendar.weekEmpty" : "nutrition.calendar.empty")
           : shown.averageKcal === null
             ? t(weekSummary ? "nutrition.calendar.weekSummaryToday" : "nutrition.calendar.summaryToday")
@@ -175,6 +173,7 @@ function CalendarBody() {
       {updatedAt !== null ? <UpdatedLine updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
       {showTodayButton(view, focus, today) ? <Button variant="secondary" label={t("nutrition.calendar.today")} onPress={() => setPicked(null)} /> : null}
       <Segmented
+        hideLabel
         label={t("nutrition.calendar.view.label")}
         value={view}
         onChange={setView}
@@ -188,37 +187,43 @@ function CalendarBody() {
       ) : (
         <View {...swipe.panHandlers}>
         <Card>
-          <AppText tone="muted" accessibilityLiveRegion="polite">
-            {statusLine}
-          </AppText>
           {view === "week" ? (
-            <View accessibilityRole="list" accessibilityLabel={label} style={{ gap: space.xs }}>
-              {(week ?? []).map((cell) => {
-                const row = weekRow(cell, health === true, today);
+            <View accessibilityRole="list" accessibilityLabel={label}>
+              {(week ?? []).map((cell, index) => {
+                const row = weekRow(cell, health === true, today, food);
+                const now = cell.date === today;
                 return (
                   <Pressable
                     key={cell.date}
                     accessibilityRole="button"
-                    accessibilityLabel={weekRowLabel(cell, health === true)}
-                    accessibilityState={{ selected: cell.date === today }}
+                    accessibilityLabel={weekRowLabel(cell, health === true, food)}
+                    accessibilityState={{ selected: now }}
                     onPress={() => setSheetDay(cell.date)}
+                    android_ripple={{ color: c.lane }}
                     style={{ minHeight: layout.touch }}
                   >
                     {/* The layout sits on a View: a row that must hold on the web build too, not only on a device. */}
-                    <View style={{ minHeight: layout.touch, paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.control, backgroundColor: c.lane, borderWidth: cell.date === today ? borderWidth.focus : 0, borderColor: c.accent, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.sm }}>
-                      <AppText variant="label" style={{ minWidth: layout.touch + space.md }}>
-                        {formatDayLabel(cell.date, { weekday: "short", day: "numeric" })}
-                      </AppText>
+                    <View style={{ minHeight: layout.touch, paddingVertical: space.sm, borderTopWidth: index === 0 ? 0 : borderWidth.hairline, borderTopColor: c.line, flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: space.md }}>
+                      <View style={{ minWidth: layout.touch, alignItems: "center", paddingVertical: space.xs, borderRadius: radius.control, backgroundColor: now ? c.ink : "transparent" }}>
+                        <AppText variant="caption" tone="muted" style={now ? { color: c.bg } : undefined}>
+                          {weekdayShort(cell.date).replace(".", "")}
+                        </AppText>
+                        <AppText variant="title" style={now ? { color: c.bg } : undefined}>
+                          {String(Number(cell.date.slice(8)))}
+                        </AppText>
+                      </View>
                       {/* A basis, not flex: 1 — with large text the two lines move under the date instead of being squeezed. */}
                       <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: layout.touch * 4 }}>
-                        <AppText variant="label">{row.title}</AppText>
+                        <AppText variant="label" tone={cell.sessions?.length || cell.races.length > 0 ? "ink" : "muted"}>
+                          {row.title}
+                        </AppText>
                         {row.detail ? (
                           <AppText variant="caption" tone="muted">
                             {row.detail}
                           </AppText>
                         ) : null}
                       </View>
-                      <SessionDots cell={cell} />
+                      <SessionDots cell={cell} size={28} />
                     </View>
                   </Pressable>
                 );
@@ -239,19 +244,19 @@ function CalendarBody() {
                     <Pressable
                       key={cell.date}
                       accessibilityRole="button"
-                      accessibilityLabel={cellLabel(cell, health === true)}
+                      accessibilityLabel={cellLabel(cell, health === true, food)}
                       accessibilityState={{ selected: cell.date === today }}
                       onPress={() => {
                         setPicked(cell.date);
                         setSheetDay(cell.date);
                       }}
-                      style={{ flex: 1, minHeight: 56, minWidth: 0, alignItems: "center", justifyContent: "space-between", paddingVertical: space.xs, borderRadius: radius.control, backgroundColor: c.lane, opacity: cell.inMonth ? 1 : 0.4, borderWidth: cell.date === today ? borderWidth.focus : 0, borderColor: c.accent }}
+                      style={{ flex: 1, minHeight: 56, minWidth: 0, alignItems: "center", justifyContent: "space-between", paddingVertical: space.xs, borderRadius: radius.control, backgroundColor: cell.date === today ? c.accentSoft : c.zebra, opacity: cell.inMonth ? 1 : 0.4, borderWidth: cell.date === today ? borderWidth.focus : 0, borderColor: c.accent }}
                     >
                       <AppText variant="caption" importantForAccessibility="no-hide-descendants">
                         {String(Number(cell.date.slice(8)))}
-                        {statusMark(cell)}
+                        {food ? statusMark(cell) : ""}
                       </AppText>
-                      <FoodBarMark cell={cell} />
+                      {food ? <FoodBarMark cell={cell} /> : null}
                       <SessionDots cell={cell} />
                     </Pressable>
                   ))}
@@ -260,17 +265,17 @@ function CalendarBody() {
             </View>
           )}
           <View style={{ gap: space.xs }}>
+            {statusLine ? (
+              <AppText variant="caption" tone="muted" accessibilityLiveRegion="polite">
+                {statusLine}
+              </AppText>
+            ) : null}
             {/* The food bar is drawn only in the month grid. */}
-            {(view === "month" ? (["bar", "done", "planned"] as const) : (["done", "planned"] as const)).map((k) => (
+            {(view === "month" && food ? (["bar", "done", "planned"] as const) : (["done", "planned"] as const)).map((k) => (
               <AppText key={k} variant="caption" tone="muted">
                 {t(`nutrition.calendar.marks.${k}`)}
               </AppText>
             ))}
-            {health && view === "month" ? (
-              <AppText variant="caption" tone="muted">
-                {t("nutrition.calendar.legend.marks")}
-              </AppText>
-            ) : null}
             {data.weeks.flat().some((x) => x.races.length > 0) ? (
               <AppText variant="caption" tone="muted">
                 {`⚑ ${t("nutrition.calendar.marks.race")}`}
@@ -285,21 +290,27 @@ function CalendarBody() {
         {sheetCell && sheetDay ? (
           <>
             <AppText variant="title">{formatDayLabel(sheetDay, "weekdayDate")}</AppText>
-            <DayStatusStrip cell={sheetCell} health={health === true} />
+            <DayStatusStrip cell={sheetCell} health={health === true} food={food} />
             <View style={{ gap: space.xs }}>
-              {dayLines(sheetCell, health === true).map((line) => (
+              {dayLines(sheetCell, health === true, food).map((line) => (
                 <AppText key={line}>{line}</AppText>
               ))}
             </View>
             <StrengthDayLinks day={sheetDay} onOpen={() => setSheetDay(null)} />
             {health === true && sheetDay <= today ? <DayBody key={sheetDay} day={sheetDay} onSaved={() => void refresh()} /> : null}
-            <Button
-              label={t("nutrition.calendar.openDay")}
-              onPress={() => {
-                setSheetDay(null);
-                router.push({ pathname: "/zywienie", params: { day: sheetDay } });
-              }}
-            />
+            {food || isModuleVisible(modules, "nutrition") ? (
+              <>
+                {food ? null : <AppText tone="muted">{t("nutrition.calendar.foodOff")}</AppText>}
+                <Button
+                  label={t(food ? "nutrition.calendar.openDay" : "nutrition.calendar.foodOffAction")}
+                  variant="secondary"
+                  onPress={() => {
+                    setSheetDay(null);
+                    router.push({ pathname: "/zywienie", params: { day: sheetDay } });
+                  }}
+                />
+              </>
+            ) : null}
             <Button variant="secondary" label={t("nutrition.calendar.closeDay")} onPress={() => setSheetDay(null)} />
           </>
         ) : null}

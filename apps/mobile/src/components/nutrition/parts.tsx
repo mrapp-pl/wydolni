@@ -57,9 +57,9 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
                 minHeight: layout.touch,
                 paddingHorizontal: space.md,
                 justifyContent: "center",
-                borderRadius: radius.control,
+                borderRadius: radius.pill,
                 borderWidth: borderWidth.hairline,
-                borderColor: selected ? c.ink : c.lineStrong,
+                borderColor: selected ? c.ink : c.line,
                 backgroundColor: selected ? c.ink : c.surface,
               }}
             >
@@ -75,7 +75,7 @@ export function Chips<T extends string>({ label, options, value, onChange }: { l
 }
 
 /** Pasek postępu (0…1). */
-export function Bar({ value, tone = "accent" }: { value: number; tone?: "accent" | "ok" | "warn" | "bad" }) {
+export function Bar({ value, tone = "accent" }: { value: number; tone?: "accent" | "food" | "body" | "ok" | "warn" | "bad" }) {
   const { c } = useAppTheme();
   return (
     <View style={{ height: 8, borderRadius: radius.pill, backgroundColor: c.lane, overflow: "hidden" }}>

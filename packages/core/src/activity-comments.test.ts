@@ -6,7 +6,7 @@ import {
   countUnreadComments,
   lastCommentAt,
   linkifyComment,
-  parseSeenComments,
+  parseSeenComments, withSeenThread,
   safeHttpsUrl,
   sortThread,
 } from "./activity-comments";
@@ -105,5 +105,19 @@ describe("parseSeenComments", () => {
     expect(parseSeenComments("[1]")).toEqual({});
     expect(parseSeenComments("{")).toEqual({});
     expect(parseSeenComments(null)).toEqual({});
+  });
+});
+
+describe("withSeenThread", () => {
+  it("moves the mark only forward and keeps the 300 most recent threads", () => {
+    const seen = { a: "2026-12-20T10:00:00.000Z" };
+    expect(withSeenThread(seen, "a", "2026-12-19T10:00:00.000Z")).toBe(seen);
+    expect(withSeenThread(seen, "a", null)).toBe(seen);
+    expect(withSeenThread(seen, "b", "2026-12-21T10:00:00.000Z")).toEqual({ ...seen, b: "2026-12-21T10:00:00.000Z" });
+    const full = Object.fromEntries(Array.from({ length: 300 }, (_, i) => [`t${i}`, `2026-12-20T10:00:${String(i).padStart(3, "0")}Z`]));
+    const next = withSeenThread(full, "new", "2026-12-22T10:00:00.000Z");
+    expect(Object.keys(next)).toHaveLength(300);
+    expect(next.new).toBeTruthy();
+    expect(next.t0).toBeUndefined();
   });
 });

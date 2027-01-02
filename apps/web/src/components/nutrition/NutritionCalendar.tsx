@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { addMonths, formatDayLabel, formatMonthLabel, linkedDay, startOfMonth, weekRangeLabels } from "@wydolni/core/calendar";
 import { type CalendarTextEnv, cellLabel as sharedCellLabel, plannedText, raceLines, trainingParts, weekRowLabel } from "@wydolni/core/calendar-text";
 import { addDays } from "@wydolni/core/local-day";
 import { type CalendarGridKey, type NutritionCalendarCell, calendarGridMove, calendarWeekOf, calendarWeekSummary } from "@wydolni/core/nutrition-calendar";
 import { type MessageKey, t } from "@wydolni/ui-tokens/i18n";
-import { ConsentGate } from "@/components/legal/ConsentGate";
 import { useConsents } from "@/components/legal/useConsents";
 import { PanelPage } from "@/components/panel/PanelPage";
 import { Button } from "@/components/ui/Button";
@@ -67,7 +67,10 @@ export function NutritionCalendar() {
   const repos = useRepos();
   const { states } = useConsents();
   const health = states?.health_data.granted === true;
-  const { data, error, retry, reload } = useMonthData(repos, month, states ? states.health_data.granted : null, today);
+  // Trainings and races need no consent; meals are read and shown only with the nutrition consent.
+  const food = states?.nutrition_data.granted === true;
+  const env: CalendarTextEnv = { ...textEnv, food };
+  const { data, error, retry, reload } = useMonthData(repos, month, states ? states.health_data.granted : null, today, food);
 
   const step = (dir: -1 | 1) => {
     if (!focus) return;
@@ -115,7 +118,9 @@ export function NutritionCalendar() {
   const statusLine = !shown
     ? ""
     : [
-        shown.loggedDays === 0
+        !food
+          ? ""
+          : shown.loggedDays === 0
           ? t(visibleWeek ? "nutrition.calendar.weekEmpty" : "nutrition.calendar.empty")
           : shown.averageKcal === null
             ? t(visibleWeek ? "nutrition.calendar.weekSummaryToday" : "nutrition.calendar.summaryToday")
@@ -149,7 +154,6 @@ export function NutritionCalendar() {
 
   return (
     <PanelPage title={t("nutrition.calendar.title")} action={action} back={{ href: "/app/zywienie", label: t("panel.nutrition.title") }}>
-      <ConsentGate purpose="nutrition_data">
         <Card>
           {!data ? (
             <Loading text={t("common.loading")} error={error} onRetry={retry} skeleton="calendar" />
@@ -158,8 +162,8 @@ export function NutritionCalendar() {
               <p className="text-sm text-muted" role="status">
                 {statusLine}
               </p>
-              {today ? <CatchUpStrip repos={repos} today={today} health={health} onOpenDay={openDay} /> : null}
-              <CalendarEmptyAction empty={shown?.loggedDays === 0} />
+              {today && food ? <CatchUpStrip repos={repos} today={today} health={health} onOpenDay={openDay} /> : null}
+              <CalendarEmptyAction empty={food && shown?.loggedDays === 0} />
               <SegmentedRadio
                 label={t("nutrition.calendar.view.label")}
                 hideLabel
@@ -179,7 +183,7 @@ export function NutritionCalendar() {
                         type="button"
                         data-date={c.date}
                         onClick={() => openDay(c.date)}
-                        aria-label={weekRowLabel(textEnv, c, health)}
+                        aria-label={weekRowLabel(env, c, health)}
                         aria-current={c.date === today ? "date" : undefined}
                         className={[
                           "flex min-h-14 w-full items-center gap-3 rounded-lg bg-lane px-3 py-2 text-left text-sm text-ink hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent",
@@ -232,7 +236,7 @@ export function NutritionCalendar() {
                           tabIndex={c.date === focus ? 0 : -1}
                           onKeyDown={(e) => onGridKey(e, c.date)}
                           onClick={() => openDay(c.date)}
-                          aria-label={cellLabel(c, health)}
+                          aria-label={sharedCellLabel(env, c, health)}
                           aria-current={c.date === today ? "date" : undefined}
                           className={[
                             "flex min-h-16 min-w-0 flex-col items-center justify-between gap-0.5 rounded-lg bg-lane px-0.5 py-1 text-xs text-ink hover:outline hover:outline-1 hover:outline-line-strong focus-visible:outline-2 focus-visible:outline-accent",
@@ -252,7 +256,7 @@ export function NutritionCalendar() {
                 </div>
               )}
               <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
-                <li>{t("nutrition.calendar.marks.ring")}</li>
+                {food ? <li>{t("nutrition.calendar.marks.ring")}</li> : null}
                 <li className="flex items-center gap-1.5">
                   <SessionMark kind="run" done />
                   <SessionMark kind="strength" done />
@@ -265,16 +269,20 @@ export function NutritionCalendar() {
                 {view === "month" && health ? <li>{t("nutrition.calendar.marks.body")}</li> : null}
                 {data.weeks.flat().some((c) => c.races.length > 0) ? <li>⚑ {t("nutrition.calendar.marks.race")}</li> : null}
               </ul>
+              {food ? null : (
+                <p className="text-sm text-muted">
+                  {t("nutrition.calendar.foodOff")}{" "}
+                  <Link href="/app/zywienie" className="inline-flex min-h-11 items-center font-semibold text-accent underline-offset-2 hover:underline">
+                    {t("nutrition.calendar.foodOffAction")}
+                  </Link>
+                </p>
+              )}
             </div>
           )}
         </Card>
-      </ConsentGate>
-      {/* The same consent as the calendar behind it: a link with a day must not open the sheet over a closed gate. */}
-      <ConsentGate purpose="nutrition_data" fallback={null}>
         <DaySheet open={sheetDay !== null} onClose={closeSheet} onStep={stepSheetDay} stepLabels={{ prev: t("nutrition.calendar.prevDay"), next: t("nutrition.calendar.nextDay") }} title={sheetDay ? dayTitle(sheetDay) : ""} closeLabel={t("nutrition.calendar.closeDay")}>
-          {sheetCell ? <CalendarDay key={sheetCell.date} cell={sheetCell} repos={repos} health={health} today={today} onChanged={reload} /> : null}
+          {sheetCell ? <CalendarDay key={sheetCell.date} cell={sheetCell} repos={repos} health={health} food={food} today={today} onChanged={reload} /> : null}
         </DaySheet>
-      </ConsentGate>
     </PanelPage>
   );
 }

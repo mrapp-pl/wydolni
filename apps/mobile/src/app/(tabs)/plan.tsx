@@ -33,6 +33,7 @@ import { ErrorText } from "@/components/ui/ErrorText";
 import { Field } from "@/components/ui/Field";
 import { ScreenRefresh } from "@/components/ui/ScreenRefresh";
 import { UpdatedLine } from "@/components/ui/UpdatedLine";
+import { useMarkPlanSeen } from "@/components/coach/useCoachTalk";
 import { Screen } from "@/components/ui/Screen";
 import { useAppTheme } from "@/theme";
 
@@ -148,6 +149,7 @@ function Generator({ athlete, races, today, onSaved }: { athlete: Athlete; races
 }
 
 export default function PlanScreen() {
+  useMarkPlanSeen();
   const { c } = useAppTheme();
   const [icsNote, setIcsNote] = useState<string | null>(null);
   const { on: strengthOn } = useStrengthOn();

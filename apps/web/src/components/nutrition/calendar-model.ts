@@ -8,7 +8,7 @@ import { useStrengthOn } from "@/lib/coaching";
 import type { Repos } from "./model";
 
 /** Month data + retry; `data` is null while loading, when the month changes or after a failed load (`error`). */
-export function useMonthData(repos: Repos, month: string | null, health: boolean | null, today: string | null) {
+export function useMonthData(repos: Repos, month: string | null, health: boolean | null, today: string | null, food = true) {
   const [state, setState] = useState<{ month: string; data: NutritionCalendarMonth | null; failed: boolean } | null>(null);
   const [version, setVersion] = useState(0);
   // Strength module on: the day targets in the month include the session minutes, as on the day screen (#2103).
@@ -16,7 +16,7 @@ export function useMonthData(repos: Repos, month: string | null, health: boolean
   useEffect(() => {
     if (!month || health === null) return;
     let cancelled = false;
-    void loadMonth(repos, month, health, today, strengthOn).then(
+    void loadMonth(repos, month, health, today, strengthOn, food).then(
       (data) => {
         if (!cancelled) setState({ month, data, failed: false });
       },
@@ -28,7 +28,7 @@ export function useMonthData(repos: Repos, month: string | null, health: boolean
     return () => {
       cancelled = true;
     };
-  }, [repos, month, health, today, version, strengthOn]);
+  }, [repos, month, health, today, version, strengthOn, food]);
   const current = state && state.month === month ? state : null;
   const retry = () => {
     setState(null);
@@ -40,13 +40,13 @@ export function useMonthData(repos: Repos, month: string | null, health: boolean
 }
 
 /** What the day sheet shows beyond the calendar cell; read only when a sheet opens. `data` keeps its value during a reload. */
-export function useCalendarDay(repos: Repos, day: string, health: boolean) {
+export function useCalendarDay(repos: Repos, day: string, health: boolean, food = true) {
   const [data, setData] = useState<CalendarDayDetail | null>(null);
   const [error, setError] = useState(false);
   const [version, setVersion] = useState(0);
   useEffect(() => {
     let cancelled = false;
-    void loadCalendarDay(repos, day, health).then(
+    void loadCalendarDay(repos, day, health, food).then(
       (next) => {
         if (cancelled) return;
         setData(next);

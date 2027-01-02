@@ -25,6 +25,7 @@ import { useAppTheme } from "@/theme";
 import { activityTitle, durationText, formatDecimal, formatDuration, formatKm, formatPace, kmText, longDate, rate, sportLabel } from "./format";
 import { EfficiencyLineCard } from "./EfficiencyLineCard";
 import { BestEffortsCard } from "./BestEffortsCard";
+import { CoachThread } from "@/components/coach/CoachThread";
 import { CompareRunCard } from "./CompareRunCard";
 import { FitnessUpdateCard } from "./FitnessUpdateCard";
 import { HrBandsCard } from "./HrBandsCard";
@@ -291,6 +292,8 @@ export function ActivityDetailScreen({ id }: { id: string }) {
         </View>
         <LastMealLine activity={a} />
       </Section>
+
+      <CoachThread activityId={a.id} />
 
       {rhythmPaces.length >= 3 ? (
         <View style={{ gap: space.xs }}>

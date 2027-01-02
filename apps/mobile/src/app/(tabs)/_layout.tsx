@@ -1,8 +1,9 @@
 import { useEffect } from "react";
+import { router } from "expo-router";
 import { BottomTabBar, Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
-import { Text, View, useWindowDimensions, type ColorValue } from "react-native";
+import { Pressable, Text, View, useWindowDimensions, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { fontSize, nativeFontFamily } from "@wydolni/ui-tokens";
+import { fontSize, layout, radius, nativeFontFamily, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { isModuleVisible } from "@wydolni/core/app-modules";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -10,9 +11,17 @@ import { useReportTabBarHeight } from "@/components/ui/Toast";
 import { useModules } from "@/lib/modules";
 import { useAppTheme } from "@/theme";
 
+/** The active tab has a soft pill behind its icon, so it is not told by colour alone. */
+const TAB_PILL_WIDTH = 52;
+
 function tabIcon(name: IconName) {
-  return function TabIcon({ color }: { color: ColorValue }) {
-    return <Icon name={name} size={24} color={color} />;
+  return function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
+    const { c } = useAppTheme();
+    return (
+      <View style={{ width: TAB_PILL_WIDTH, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: focused ? c.accentSoft : "transparent" }}>
+        <Icon name={name} size={24} color={color} />
+      </View>
+    );
   };
 }
 
@@ -49,6 +58,30 @@ function MeasuredTabBar(props: BottomTabBarProps) {
 }
 
 /**
+ * A route of the tabs without its own button. Not `href: null`: since Expo SDK 58 that closes the route, and
+ * every link to it lands on Today.
+ */
+const NO_BUTTON = { tabBarButton: () => null, tabBarItemStyle: { display: "none" } } as const;
+
+/** Back arrow on the screens opened from Today or Więcej: the bar below does not show where they belong. */
+function BackButton() {
+  const { c } = useAppTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t("common.back")}
+      onPress={() => (router.canGoBack() ? router.back() : router.navigate("/"))}
+      style={{ minWidth: layout.touch, minHeight: layout.touch, marginLeft: space.xs, alignItems: "center", justifyContent: "center" }}
+    >
+      <View style={{ transform: [{ rotate: "180deg" }] }}>
+        <Icon name="chevronRight" size={24} color={c.ink} />
+      </View>
+    </Pressable>
+  );
+}
+const SUBSCREEN = { ...NO_BUTTON, headerLeft: () => <BackButton /> } as const;
+
+/**
  * Dolne zakładki: Dziś / Kalendarz / Jedzenie / Dziennik / Więcej (Kalendarz zajął miejsce Planu; kolejność jak na pasku web) (te same cele co w panelu web, ux-kierunek §4). Plan, Cele i Starty zostają trasami w zakładkach (adresy bez zmian), ale bez
  * przycisku na pasku: wchodzi się do nich z kart na Dziś i z „Więcej”.
  */
@@ -61,23 +94,26 @@ export default function TabsLayout() {
   const nutritionTab = !ready || isModuleVisible(modules, "nutrition");
   return (
     <Tabs
+      backBehavior="history"
       tabBar={(props) => <MeasuredTabBar {...props} />}
       screenOptions={{
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.muted,
-        tabBarStyle: { borderTopColor: c.line, ...(width > height ? {} : { height: TAB_BAR_HEIGHT + bottom }) },
+        tabBarIconStyle: { width: TAB_PILL_WIDTH },
+        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line, ...(width > height ? {} : { height: TAB_BAR_HEIGHT + bottom }) },
         tabBarLabel: TabLabel,
         headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: nativeFontFamily.body.semibold },
+        headerTitleAlign: "left",
+        headerTitleStyle: { fontFamily: nativeFontFamily.body.bold, fontSize: fontSize.xl },
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("nav.today"), tabBarIcon: tabIcon("today") }} />
       <Tabs.Screen name="kalendarz" options={{ title: t("nav.calendar"), tabBarIcon: tabIcon("calendar") }} />
-      <Tabs.Screen name="zywienie" options={{ title: t("nav.nutrition"), tabBarIcon: tabIcon("nutrition"), ...(nutritionTab ? {} : { href: null }) }} />
+      <Tabs.Screen name="zywienie" options={{ title: t("nav.nutrition"), tabBarIcon: tabIcon("nutrition"), ...(nutritionTab ? {} : SUBSCREEN) }} />
       <Tabs.Screen name="dziennik" options={{ title: t("nav.journal"), tabBarIcon: tabIcon("journal") }} />
-      <Tabs.Screen name="plan" options={{ title: t("nav.plan"), tabBarIcon: tabIcon("plan"), href: null }} />
-      <Tabs.Screen name="cele" options={{ title: t("nav.goals"), tabBarIcon: tabIcon("goals"), href: null }} />
-      <Tabs.Screen name="starty" options={{ title: t("nav.races"), tabBarIcon: tabIcon("races"), href: null }} />
+      <Tabs.Screen name="plan" options={{ title: t("nav.plan"), tabBarIcon: tabIcon("plan"), ...SUBSCREEN }} />
+      <Tabs.Screen name="cele" options={{ title: t("nav.goals"), tabBarIcon: tabIcon("goals"), ...SUBSCREEN }} />
+      <Tabs.Screen name="starty" options={{ title: t("nav.races"), tabBarIcon: tabIcon("races"), ...SUBSCREEN }} />
       <Tabs.Screen
         name="wiecej"
         options={{ title: t("nav.more"), tabBarIcon: tabIcon("more"), headerShown: false }}

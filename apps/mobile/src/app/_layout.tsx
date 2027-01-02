@@ -76,6 +76,7 @@ export default function RootLayout() {
         <Stack.Screen name="dziennik/[id]" options={{ title: t("nav.journal") }} />
         <Stack.Screen name="katalog/[kod]" options={{ title: t("nav.catalog") }} />
         <Stack.Screen name="start/[id]" options={{ title: t("nav.races") }} />
+        <Stack.Screen name="trener" options={{ title: t("coachHub.talk.title"), headerBackButtonDisplayMode: "minimal" }} />
         <Stack.Screen name="trendy" options={{ title: t("nav.trends"), headerBackButtonDisplayMode: "minimal" }} />
         <Stack.Screen name="silownia" options={{ title: t("strength.athlete.title"), headerBackButtonDisplayMode: "minimal" }} />
         <Stack.Screen name="silownia-tydzien" options={{ title: t("strength.mobile.weekTitle"), headerBackButtonDisplayMode: "minimal" }} />

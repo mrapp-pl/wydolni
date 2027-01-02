@@ -204,6 +204,25 @@ export const plCoachHub = {
   athlete: {
     planComing: "Gdy trener doda trening do Twojego planu, zobaczysz go tutaj.",
   },
+  /** Phone: everything from the coach in one place. */
+  talk: {
+    title: "Trener",
+    yourCoach: "Twój trener",
+    tips: "Wskazówki do najbliższych treningów",
+    threads: "Rozmowy pod treningami",
+    emptyTitle: "Jeszcze nie ma wiadomości",
+    emptyText: "Napisz do trenera pod dowolnym treningiem w dzienniku. Odpowiedzi zobaczysz tutaj i na ekranie Dziś.",
+    openJournal: "Otwórz dziennik",
+    noCoachTitle: "Nie masz jeszcze trenera",
+    noCoachText: "Gdy przyjmiesz zaproszenie od trenera, zobaczysz tu jego wskazówki i Wasze rozmowy.",
+    reply: "Odpowiedz",
+    replyLabel: "Odpowiedz: {title}, {day}",
+    all: "Cała rozmowa",
+    earlier: "Wcześniejsze wiadomości: {count}",
+    removed: "Wiadomość usunięta",
+    quickLabel: "Szybka odpowiedź",
+    quick: { easy: "Poszło lekko.", right: "Było w sam raz.", hard: "Było ciężko.", question: "Mam pytanie: " },
+  },
   detail: {
     back: "Treningi podopiecznego",
     readOnly: "Podgląd treningu podopiecznego. Opis, jednostkę i buty zmienia sportowiec.",

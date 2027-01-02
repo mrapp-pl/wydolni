@@ -36,6 +36,20 @@ describe("loadMonth", () => {
     expect(withConsent.weeks.flat().find((c) => c.date === "2026-12-03")?.weightKg).toBe(70);
   });
 
+  it("keeps trainings and races without the nutrition consent and reads no meals", async () => {
+    const store = memoryStore();
+    const nutrition = createNutritionRepo(store);
+    const wellness = createWellnessRepo(store);
+    await nutrition.addMeal({ day: "2026-12-02", meal_type: "lunch", name: "Obiad", kcal: 700 });
+    await createRacesRepo(store).add({ name: "Bieg Mikołajkowy", raceDate: "2026-12-06", distanceKm: 10, priority: "B" });
+    const closed = () => Promise.reject(new Error("read without consent"));
+    const guarded = { ...nutrition, mealsBetween: closed, nutritionDaysBetween: closed, getSettings: closed, profileBody: closed };
+    const month = await loadMonth({ store, nutrition: guarded, wellness }, "2026-12-07", false, "2026-12-07", false, false);
+    const cells = month.weeks.flat();
+    expect(cells.every((c) => !c.logged && c.targetKcal === null)).toBe(true);
+    expect(cells.find((c) => c.date === "2026-12-06")?.races).toHaveLength(1);
+  });
+
   it("puts saved races on their day (any status) and ignores races outside the grid", async () => {
     const store = memoryStore();
     const nutrition = createNutritionRepo(store);

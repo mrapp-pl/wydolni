@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { nativeFontFamily } from "@wydolni/ui-tokens";
+import { fontSize, nativeFontFamily } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 
 export default function MoreLayout() {
@@ -11,7 +11,7 @@ export default function MoreLayout() {
         headerBackButtonDisplayMode: "minimal",
       }}
     >
-      <Stack.Screen name="index" options={{ title: t("nav.more") }} />
+      <Stack.Screen name="index" options={{ title: t("nav.more"), headerTitleStyle: { fontFamily: nativeFontFamily.body.bold, fontSize: fontSize.xl } }} />
       <Stack.Screen name="buty" options={{ title: t("nav.shoes") }} />
       <Stack.Screen name="kalkulatory" options={{ title: t("nav.calculators") }} />
       <Stack.Screen name="katalog" options={{ title: t("nav.catalog") }} />

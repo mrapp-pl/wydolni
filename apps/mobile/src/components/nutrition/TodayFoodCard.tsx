@@ -17,6 +17,7 @@ import { useStrengthOn } from "@/lib/coaching";
 import { AppText } from "@/components/ui/AppText";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { IconTile } from "@/components/ui/IconTile";
 import { Bar, Note, fmt } from "./parts";
 
 const nutrition = createNutritionRepo(store);
@@ -129,13 +130,18 @@ export function TodayFoodCard({ today }: { today: string }) {
 
   return (
     <Card>
-      <AppText variant="title">{t("dashboard.tiles.kcal.label")}</AppText>
-      <AppText variant="numberLarge" accessibilityLiveRegion="polite">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <IconTile icon="nutrition" domain="food" size={44} />
+        <View style={{ flex: 1 }}>
+          <AppText variant="caption" tone="muted">{t("dashboard.tiles.kcal.label")}</AppText>
+      <AppText variant="heading" accessibilityLiveRegion="polite">
         {food.targetKcal !== null ? `${fmt(food.eatenKcal, 0)} / ${fmt(food.targetKcal, 0)} ${t("dashboard.tiles.kcal.unit")}` : `${fmt(food.eatenKcal, 0)} ${t("dashboard.tiles.kcal.unit")}`}
       </AppText>
+        </View>
+      </View>
       {food.targetKcal !== null && food.remaining !== null ? (
         <View style={{ gap: space.xs }}>
-          <Bar value={food.ratio} tone={over ? "warn" : "accent"} />
+          <Bar value={food.ratio} tone={over ? "warn" : "food"} />
           <AppText tone="muted">
             {over ? t("dashboard.tiles.kcal.over", { kcal: fmt(-food.remaining, 0) }) : t("dashboard.tiles.kcal.left", { kcal: fmt(food.remaining, 0) })}
           </AppText>
@@ -143,12 +149,12 @@ export function TodayFoodCard({ today }: { today: string }) {
       ) : null}
       {food.proteinTarget !== null && food.proteinTarget > 0 ? (
         <View style={{ gap: space.xs }}>
-          <Bar value={food.proteinEaten / food.proteinTarget} />
+          <Bar value={food.proteinEaten / food.proteinTarget} tone="food" />
           <AppText tone="muted">{`${t("nutrition.macros.protein")}: ${fmt(food.proteinEaten, 0)} / ${fmt(food.proteinTarget, 0)} g`}</AppText>
         </View>
       ) : null}
       <View style={{ gap: space.xs }}>
-        {water.target > 0 ? <Bar value={water.ratio} /> : null}
+        {water.target > 0 ? <Bar value={water.ratio} tone="body" /> : null}
         <AppText tone="muted" accessibilityLiveRegion="polite">
           {water.target > 0
             ? `${t("nutrition.water.title")}: ${t("nutrition.water.progress", { ml: fmt(water.ml, 0), target: fmt(water.target, 0) })}`

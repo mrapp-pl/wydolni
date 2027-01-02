@@ -11,17 +11,17 @@ export interface CalendarDayDetail {
   plan: PlanDayRow[];
   /** logged activities, earliest first */
   activities: ActivityRow[];
-  /** null = no meal logged */
+  /** null = no meal logged, or no nutrition consent (nothing is read) */
   meals: Nutrients | null;
   /** null without the consent (nothing is read) */
   body: { weightKg: number | null; sleepMinutes: number | null } | null;
 }
 
-export async function loadCalendarDay(repos: Pick<MonthRepos, "nutrition" | "wellness">, day: string, health: boolean): Promise<CalendarDayDetail> {
+export async function loadCalendarDay(repos: Pick<MonthRepos, "nutrition" | "wellness">, day: string, health: boolean, food = true): Promise<CalendarDayDetail> {
   const [plan, activities, meals, wellness] = await Promise.all([
     repos.nutrition.planDaysBetween(day, day),
     repos.nutrition.activitiesBetween(day, day),
-    repos.nutrition.mealsBetween(day, day),
+    food ? repos.nutrition.mealsBetween(day, day) : Promise.resolve([]),
     health ? repos.wellness.range(day, day) : Promise.resolve([]),
   ]);
   const row = wellness[0];

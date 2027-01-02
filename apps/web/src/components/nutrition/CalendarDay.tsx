@@ -81,8 +81,8 @@ function PlannedSession({ row, raceName }: { row: PlanDayRow; raceName?: string 
 }
 
 /** Content of the calendar day sheet: training, food, weight and sleep of one day, each with the way to add or change it. */
-export function CalendarDay({ cell, repos, health, today, onChanged }: { cell: NutritionCalendarCell; repos: Repos; health: boolean; today: string | null; onChanged: () => void }) {
-  const { data, error, reload, showBody } = useCalendarDay(repos, cell.date, health);
+export function CalendarDay({ cell, repos, health, food = true, today, onChanged }: { cell: NutritionCalendarCell; repos: Repos; health: boolean; food?: boolean; today: string | null; onChanged: () => void }) {
+  const { data, error, reload, showBody } = useCalendarDay(repos, cell.date, health, food);
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
   const editRef = useRef<HTMLButtonElement>(null);
@@ -154,6 +154,7 @@ export function CalendarDay({ cell, repos, health, today, onChanged }: { cell: N
         </p>
       </Part>
 
+      {food ? (
       <Part title={t("nutrition.calendar.day.food")}>
         {data.meals ? (
           <div className="flex flex-col gap-1 text-sm text-ink">
@@ -173,6 +174,7 @@ export function CalendarDay({ cell, repos, health, today, onChanged }: { cell: N
           {t("nutrition.calendar.openDay")}
         </Link>
       </Part>
+      ) : null}
 
       {data.body && past ? (
         <Part title={t("nutrition.calendar.day.body")}>
