@@ -51,6 +51,9 @@ jobs:
         env:
           KEYSTORE_PASSWORD: throwaway
           ARCHITECTURES: x86_64
+          # Accounts on, as in the release, but pointing at nothing: shows the sign-in form, reaches no server.
+          EXPO_PUBLIC_SUPABASE_URL: http://127.0.0.1:9
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: none
           VERSION_CODE: ${{ github.run_number }}
         run: bash scripts/android-build.sh bundleRelease assembleRelease
       - name: Start the app on a virtual phone

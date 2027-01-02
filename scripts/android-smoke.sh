@@ -29,7 +29,21 @@ shot() {
   adb shell pidof "$app" > /dev/null || { echo "::error::the app is not running on: $1"; failed=1; }
 }
 shot start
-for path in kalendarz zywienie silownia plan starty logowanie; do
+# The way a person goes: from the first card to the plan screen, by touch.
+tap() {
+  local spot
+  adb shell uiautomator dump /sdcard/ui.xml > /dev/null || true
+  spot=$(adb exec-out cat /sdcard/ui.xml | tr '>' '\n' | grep -F "$1" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ' || true)
+  [ -n "$spot" ] || { echo "::error::no \"$1\" on the screen"; failed=1; return 0; }
+  set -- $spot
+  adb shell input tap $((($1 + $3) / 2)) $((($2 + $4) / 2))
+  sleep 4
+}
+tap "Ułożyć pierwszy plan"
+shot first-plan
+tap "Ułóż plan"
+shot plan
+for path in kalendarz zywienie dziennik silownia logowanie; do
   adb shell am start -W -a android.intent.action.VIEW -d "wydolni:///$path" "$app" > /dev/null
   sleep 6
   shot "$path"
