@@ -8,10 +8,11 @@ import { readinessInputsCheck } from "@wydolni/core/readiness-inputs";
 import { type HrvTrend, signalVsBaseline } from "@wydolni/core/signal-baseline";
 import type { LoadStatus } from "@wydolni/core/training-load";
 import type { WellnessRow } from "@wydolni/core/wellness";
+import { space } from "@wydolni/ui-tokens";
 import { t, tp, type MessageKey } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "@/components/ui/AppText";
-import { Badge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { IconTile } from "@/components/ui/IconTile";
+import { TextLink } from "@/components/ui/TextLink";
 import { Card } from "@/components/ui/Card";
 import { formatDecimalTrim } from "@wydolni/core/calculators";
 
@@ -48,13 +49,18 @@ export function ReadinessCard({ rows, today, recentLoad, plannedToday, lastHard 
   const usual = signalVsBaseline(rows, today).filter((s) => s.state !== "noToday");
   return (
     <Card>
-      <AppText variant="title">{t("dashboard.readiness.title")}</AppText>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: space.md }}>
+        <IconTile icon="today" domain="rest" size={44} />
+        <View style={{ flex: 1 }}>
+          <AppText variant="caption" tone="muted">{t("dashboard.readiness.title")}</AppText>
+          {view.kind === "ready" ? <AppText variant="heading">{t(`dashboard.readiness.verdict.${view.verdict}`)}</AppText> : null}
+        </View>
+      </View>
       {hint ? <AppText tone="muted">{t(`dashboard.readiness.inputsHint.${hint}`)}</AppText> : null}
       {view.kind === "none" ? (
         <AppText tone="muted">{t("dashboard.readiness.none")}</AppText>
       ) : (
         <>
-          <Badge>{t(`dashboard.readiness.verdict.${view.verdict}`)}</Badge>
           <AppText>{t(`dashboard.readiness.sentence.${view.verdict}`)}</AppText>
           {longRun ? (
             <View>
@@ -69,7 +75,10 @@ export function ReadinessCard({ rows, today, recentLoad, plannedToday, lastHard 
           {lastHard ? <AppText tone="muted">{lastHardLine(lastHard)}</AppText> : null}
           {view.confidence === "low" ? <AppText tone="muted">{t("dashboard.readiness.lowConfidence")}</AppText> : null}
           {view.hrvTrend ? <AppText tone="muted">{hrvTrendLine(view.hrvTrend)}</AppText> : null}
-          <Button label={t("dashboard.readiness.why")} variant="secondary" onPress={() => setOpen((v) => !v)} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space.xl }}>
+            <TextLink variant="label" label={t("dashboard.readiness.why")} expanded={open} onPress={() => setOpen((v) => !v)} />
+            <TextLink variant="label" label={t("dashboard.readiness.breakdown.title")} expanded={showAll} onPress={() => setShowAll((v) => !v)} />
+          </View>
           {open ? (
             view.reasons.length === 0 ? (
               <AppText tone="muted">{t("dashboard.readiness.noReasons")}</AppText>
@@ -81,7 +90,6 @@ export function ReadinessCard({ rows, today, recentLoad, plannedToday, lastHard 
               ))
             )
           ) : null}
-          <Button label={t("dashboard.readiness.breakdown.title")} variant="secondary" onPress={() => setShowAll((v) => !v)} />
           {showAll
             ? signals.map((sig) => (
                 <AppText key={sig.key}>

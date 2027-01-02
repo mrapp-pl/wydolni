@@ -3,7 +3,7 @@ import { dataFreshness } from "@wydolni/core/data-freshness";
 import { t, tp } from "@wydolni/ui-tokens/i18n";
 import { AppText } from "./AppText";
 
-/** Cicha linia „Zaktualizowano …” pod nagłówkiem ekranu; po nieudanym odświeżeniu mówi, że widać stare dane. */
+/** Cicha linia „Zaktualizowano …” pod nagłówkiem ekranu; świeże dane nie potrzebują podpisu, więc wtedy jej nie ma; po nieudanym odświeżeniu mówi, że widać stare dane. */
 export function UpdatedLine({ updatedAt, refreshFailed = false }: { updatedAt: number; refreshFailed?: boolean }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -11,11 +11,10 @@ export function UpdatedLine({ updatedAt, refreshFailed = false }: { updatedAt: n
     return () => clearInterval(id);
   }, []);
   const f = dataFreshness(updatedAt, now);
+  if (f.kind === "now" && !refreshFailed) return null;
   const text = refreshFailed
     ? t("common.refreshFailed")
-    : f.kind === "now"
-      ? t("common.updatedNow")
-      : f.kind === "minutes"
+    : f.kind === "minutes"
         ? tp("common.updatedMinutes", f.count)
         : f.kind === "hours"
           ? tp("common.updatedHours", f.count)

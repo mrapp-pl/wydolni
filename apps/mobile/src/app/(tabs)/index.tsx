@@ -57,6 +57,10 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorText } from "@/components/ui/ErrorText";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { BigNumber } from "@/components/ui/BigNumber";
+import { ProgressMeter } from "@/components/ui/ProgressMeter";
+import { TextLink } from "@/components/ui/TextLink";
+import { WeekStrip } from "@/components/plan/WeekStrip";
 import { Icon } from "@/components/ui/Icon";
 import { QuickLogRow } from "@/components/ui/QuickLogRow";
 import { Screen } from "@/components/ui/Screen";
@@ -264,9 +268,9 @@ export default function TodayScreen() {
         )}
         {tomorrow ? <TomorrowLine preview={tomorrow} t10k={data.athlete.zones.t10k} raceName={(id) => data.upcoming.find((r) => r.id === id)?.name} /> : null}
         {icsCandidates.length > 0 ? (
-          <Button
+          <TextLink
             label={t("plan.today.icsShare")}
-            variant="secondary"
+            variant="label"
             onPress={async () => {
               const result = await sharePlanWeekIcs(icsCandidates, { from: today, to: today }, { strength: strengthOn });
               setIcsNote(
@@ -295,8 +299,8 @@ export default function TodayScreen() {
       <QuickLogRow
         accessibilityLabel={t("nutrition.quickLog.label")}
         actions={[
-          { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=meal") },
-          { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.ink} />, onPress: () => router.navigate("/zywienie?focus=water") },
+          { key: "meal", label: t("nutrition.quickLog.meal"), icon: <Icon name="nutrition" size={18} color={c.food} />, onPress: () => router.navigate("/zywienie?focus=meal") },
+          { key: "water", label: t("nutrition.quickLog.water"), icon: <Icon name="water" size={18} color={c.body} />, onPress: () => router.navigate("/zywienie?focus=water") },
         ]}
       />
       <TodayFoodCard today={today} />
@@ -306,7 +310,7 @@ export default function TodayScreen() {
   return (
     <Screen refreshControl={<ScreenRefresh refreshing={refreshing} onRefresh={refresh} />}>
       <View style={{ gap: space.xs }}>
-        <AppText tone="muted">
+        <AppText variant="label" tone="muted">
           {weekdayLong(today)}, {dayMonth(today)}
         </AppText>
         {updatedAt !== null ? <RefreshStatus updatedAt={updatedAt} refreshFailed={refreshFailed} /> : null}
@@ -332,9 +336,15 @@ export default function TodayScreen() {
       {mode === "lifestyle" ? planBlock : foodBlock}
       <Card>
         <AppText variant="title">{t("plan.today.week")}</AppText>
+        <WeekStrip today={today} days={weekDates(today).map((date) => ({ date, planned: planByDay.has(date), done: executedByDay.has(date) || data.days.some((d) => d.day === date && d.status === "done") }))} />
+        {n.plannedKm > 0 ? (
+          <ProgressMeter domain="move" value={n.doneKm} target={n.plannedKm} label={`${t("plan.week.doneKm")}: ${formatKm(n.doneKm)} km, ${t("plan.week.plannedKm")}: ${formatKm(n.plannedKm)} km`}>
+            <BigNumber value={formatKm(n.doneKm)} unit={`/ ${formatKm(n.plannedKm)} km`} />
+          </ProgressMeter>
+        ) : (
+          <Stat size="card" label={t("plan.week.doneKm")} value={formatKm(n.doneKm)} unit="km" />
+        )}
         <Row>
-          <Stat grid label={t("plan.week.plannedKm")} value={`${formatKm(n.plannedKm)} km`} />
-          <Stat grid label={t("plan.week.doneKm")} value={`${formatKm(n.doneKm)} km`} />
           <Stat grid label={t("plan.week.sessions")} value={t("plan.week.sessionsValue", { done: n.doneSessions, total: n.sessions })} />
           <Stat grid label={t("plan.week.quality")} value={String(n.quality)} />
         </Row>

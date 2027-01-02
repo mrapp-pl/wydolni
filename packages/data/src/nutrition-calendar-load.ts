@@ -22,7 +22,8 @@ export interface MonthRepos {
   wellness: WellnessRepo;
 }
 
-export async function loadMonth(repos: MonthRepos, date: string, health: boolean, today: string | null, strengthOn = false): Promise<NutritionCalendarMonth> {
+/** `food` = nutrition consent. Without it the month keeps trainings and races, and no meal, setting or target is read. */
+export async function loadMonth(repos: MonthRepos, date: string, health: boolean, today: string | null, strengthOn = false, food = true): Promise<NutritionCalendarMonth> {
   const grid = monthGrid(date);
   const from = grid[0]![0]!;
   const to = grid[grid.length - 1]![6]!;
@@ -35,15 +36,15 @@ export async function loadMonth(repos: MonthRepos, date: string, health: boolean
     racesByDay.set(r.race_date, list);
   }
   const [meals, nutritionDays, planDays, activities, settings, profile, wellness, goal, strengthDays, strengthMinutes] = await Promise.all([
-    repos.nutrition.mealsBetween(from, to),
-    repos.nutrition.nutritionDaysBetween(from, to),
+    food ? repos.nutrition.mealsBetween(from, to) : Promise.resolve([]),
+    food ? repos.nutrition.nutritionDaysBetween(from, to) : Promise.resolve([]),
     repos.nutrition.planDaysBetween(from, to),
     repos.nutrition.activitiesBetween(from, to),
-    repos.nutrition.getSettings(),
-    repos.nutrition.profileBody(),
+    food ? repos.nutrition.getSettings() : Promise.resolve(null),
+    food ? repos.nutrition.profileBody() : Promise.resolve(null),
     // 35 days of baseline before the grid for the latest weight; weight is health data, so only with consent
     health ? repos.wellness.range(addDays(from, -35), to) : Promise.resolve([]),
-    health ? activeGoalEnergy(repos.store, localDay()) : Promise.resolve(null),
+    health && food ? activeGoalEnergy(repos.store, localDay()) : Promise.resolve(null),
     strengthCalendarDays(repos.store, from, to).catch(() => []),
     strengthMinutesReader(repos.store, strengthOn),
   ]);

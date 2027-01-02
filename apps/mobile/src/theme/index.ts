@@ -26,7 +26,8 @@ export function navigationTheme(scheme: ColorScheme): Theme {
     colors: {
       primary: c.accent,
       background: c.bg,
-      card: c.surface,
+      // Headers sit on the page itself, without a white bar; the tab bar sets its own surface.
+      card: c.bg,
       text: c.ink,
       border: c.line,
       notification: c.bad,

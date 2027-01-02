@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import { BottomTabBar, Tabs, type BottomTabBarProps } from "expo-router/js-tabs";
 import { Pressable, Text, View, useWindowDimensions, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { fontSize, layout, nativeFontFamily, space } from "@wydolni/ui-tokens";
+import { fontSize, layout, radius, nativeFontFamily, space } from "@wydolni/ui-tokens";
 import { t } from "@wydolni/ui-tokens/i18n";
 import { isModuleVisible } from "@wydolni/core/app-modules";
 import { Icon, type IconName } from "@/components/ui/Icon";
@@ -11,9 +11,17 @@ import { useReportTabBarHeight } from "@/components/ui/Toast";
 import { useModules } from "@/lib/modules";
 import { useAppTheme } from "@/theme";
 
+/** The active tab has a soft pill behind its icon, so it is not told by colour alone. */
+const TAB_PILL_WIDTH = 52;
+
 function tabIcon(name: IconName) {
-  return function TabIcon({ color }: { color: ColorValue }) {
-    return <Icon name={name} size={24} color={color} />;
+  return function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
+    const { c } = useAppTheme();
+    return (
+      <View style={{ width: TAB_PILL_WIDTH, height: 28, borderRadius: radius.pill, alignItems: "center", justifyContent: "center", backgroundColor: focused ? c.accentSoft : "transparent" }}>
+        <Icon name={name} size={24} color={color} />
+      </View>
+    );
   };
 }
 
@@ -91,10 +99,12 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: c.accent,
         tabBarInactiveTintColor: c.muted,
-        tabBarStyle: { borderTopColor: c.line, ...(width > height ? {} : { height: TAB_BAR_HEIGHT + bottom }) },
+        tabBarIconStyle: { width: TAB_PILL_WIDTH },
+        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line, ...(width > height ? {} : { height: TAB_BAR_HEIGHT + bottom }) },
         tabBarLabel: TabLabel,
         headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: nativeFontFamily.body.semibold },
+        headerTitleAlign: "left",
+        headerTitleStyle: { fontFamily: nativeFontFamily.body.bold, fontSize: fontSize.xl },
       }}
     >
       <Tabs.Screen name="index" options={{ title: t("nav.today"), tabBarIcon: tabIcon("today") }} />

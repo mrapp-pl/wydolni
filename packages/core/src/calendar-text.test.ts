@@ -132,3 +132,15 @@ describe("weekRow (#2443)", () => {
     expect(weekRow(env, c, false, today).title).toBe("Calendar.race(A,10,0)");
   });
 });
+
+describe("without the nutrition consent", () => {
+  const off: CalendarTextEnv = { ...env, food: false };
+  const day: NutritionCalendarCell = { ...logged, completeness: "partial", keyDayCarbs: "low", plannedTitle: "Bieg progowy", plannedDistanceM: 10000, training: "planned" };
+  it("no text says anything about meals, also that they are missing", () => {
+    for (const c of [day, { ...base, training: "planned" as const }]) {
+      const all = [cellLabel(off, c, true), weekRowLabel(off, c, true), ...dayLines(off, c, true), JSON.stringify(weekRow(off, c, true, c.date))].join(" ");
+      expect(all).not.toMatch(/kcal|notLogged|noMeals|status\.|partial|Target|keyDay|raceWeek/);
+      expect(all).toContain("calendar.training.planned");
+    }
+  });
+});

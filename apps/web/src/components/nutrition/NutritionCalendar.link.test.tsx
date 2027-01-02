@@ -12,7 +12,6 @@ const page = vi.hoisted(() => ({ day: "", food: false, months: [] as (string | n
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams({ dzien: page.day }) }));
 vi.mock("./ui", () => ({ useToday: () => TODAY }));
 vi.mock("./model", () => ({ useRepos: () => ({}) }));
-// Only the state of the consents is made up; the gate itself is the real one.
 vi.mock("@/components/legal/useConsents", () => ({
   consentText: () => "",
   useConsents: () => ({ states: { nutrition_data: { granted: page.food, at: null }, health_data: { granted: true, at: null } }, onAccount: false, grant: vi.fn() }),
@@ -20,7 +19,7 @@ vi.mock("@/components/legal/useConsents", () => ({
 vi.mock("@/components/panel/PanelPage", () => ({ PanelPage: ({ children }: { children: React.ReactNode }) => <main>{children}</main> }));
 vi.mock("./CatchUpStrip", () => ({ CatchUpStrip: () => null }));
 vi.mock("./WeekRampTag", () => ({ WeekRampTag: () => null }));
-vi.mock("./CalendarDay", () => ({ CalendarDay: ({ cell }: { cell: { date: string } }) => <p id="day">{cell.date}</p> }));
+vi.mock("./CalendarDay", () => ({ CalendarDay: ({ cell, food }: { cell: { date: string }; food: boolean }) => <p id="day" data-food={food}>{cell.date}</p> }));
 vi.mock("next/link", () => ({ default: ({ children, href }: { children: React.ReactNode; href: string }) => <a href={href}>{children}</a> }));
 vi.mock("./calendar-model", () => ({
   useMonthData: (_r: unknown, month: string | null) => {
@@ -58,12 +57,11 @@ describe("NutritionCalendar opened from a link with a day", () => {
     expect(open("2026-12-02", true).querySelector("dialog[open] #day")?.textContent).toBe("2026-12-02");
   });
 
-  it("without the food consent shows only the gate, also when the health consent is given", () => {
+  it("without the food consent opens the day for trainings and says nothing about meals", () => {
     const host = open("2026-12-02", false);
-    expect(host.querySelector("dialog")).toBeNull();
-    expect(host.querySelector("#day")).toBeNull();
-    expect(host.querySelectorAll('input[type="checkbox"]')).toHaveLength(1);
-    expect(host.textContent).toContain("Dziennik żywienia to Dane o zdrowiu");
+    expect(host.querySelector<HTMLElement>("dialog[open] #day")?.dataset.food).toBe("false");
+    expect(host.textContent).not.toMatch(/kcal|posiłk/);
+    expect(host.querySelector('a[href="/app/zywienie"]')?.textContent).toBe("Włącz dziennik żywienia");
   });
 
   it.each(["0000-01-01", "2026-02-30", "9999-12-31"])("ignores the impossible day %s and stays on the current month", (day) => {
